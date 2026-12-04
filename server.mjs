@@ -2,7 +2,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {createReviewerHandler} from './reviewer-links.mjs';
-import {historicalPrice} from './market-data.mjs';
+import {historicalPrice,tokenMetadata} from './market-data.mjs';
 import {renderUi} from './render-ui.mjs';
 const reviewerLinks=createReviewerHandler(process.env.VERCEL?undefined:process.env.STATABLE_LOCAL_REVIEW_DIR);
 
@@ -33,6 +33,10 @@ export async function handleRequest(req, res) {
         const publishableKey=process.env.SUPABASE_PUBLISHABLE_KEY;
         if(!supabaseUrl||!publishableKey?.startsWith('sb_publishable_'))return send(503,{error:'Account sign-in is not configured yet.'});
         return send(200,{url:supabaseUrl,publishableKey});
+      }
+      if(url.pathname==='/api/token-metadata'){
+        const result=await tokenMetadata(url.searchParams.get('mints'));
+        return send(result.status,result.data);
       }
       if(url.pathname==='/api/balances'){
         const address=url.searchParams.get('address')||'';

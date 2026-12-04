@@ -4,7 +4,7 @@ import {Readable} from 'node:stream';
 import {mkdtemp} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {historicalPrice} from '../market-data.mjs';
+import {historicalPrice,tokenMetadata} from '../market-data.mjs';
 import {verifyStatement} from '../statement-evidence.mjs';
 import {createReviewerHandler} from '../reviewer-links.mjs';
 
@@ -73,6 +73,19 @@ test('Analyst configuration uses the Pro host and makes provider errors explicit
     if(prior===undefined)delete process.env.STATABLE_COINGECKO_PRO_KEY;
     else process.env.STATABLE_COINGECKO_PRO_KEY=prior;
   }
+});
+
+test('token names are mapped by requested mint, with unknown mints left unnamed',async()=>{
+  const requested='2'.repeat(44),unknown='3'.repeat(44);
+  const result=await tokenMetadata(requested+','+unknown,async url=>{
+    assert.match(url,/\/onchain\/networks\/solana\/tokens\/multi\//);
+    return Response.json({data:[
+      {attributes:{address:requested,name:'Example Token',symbol:'EX'}},
+      {attributes:{address:'4'.repeat(44),name:'Unrequested Token',symbol:'SKIP'}}
+    ]});
+  });
+  assert.deepEqual(result.data.tokens,[{mint:requested,name:'Example Token',symbol:'EX'}]);
+  assert.equal((await tokenMetadata('not-a-mint')).status,400);
 });
 
 test('publication requires an account and an opaque link can be revoked',async()=>{

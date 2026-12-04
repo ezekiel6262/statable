@@ -371,20 +371,37 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 .bars .tr{height:8px;border-radius:8px;background:var(--paper2);overflow:hidden}.bars .tr i{display:block;height:100%;border-radius:8px;transition:width .8s cubic-bezier(.2,.7,.2,1)}
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}}
 @media(max-width:560px){.kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi{padding:14px}.kpi .v{font-size:20px}.kpi .l,.kpi .d{font-size:12.5px}.panel{padding:16px}.g2{gap:10px;margin-top:10px}}
+.wallet-board{display:grid;gap:16px;min-width:0}
+.wallet-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;padding:16px 20px}
+.wallet-toolbar>div,.wallet-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.wallet-window{font-size:13px;color:var(--ink2);padding:5px 9px;background:var(--paper2);border-radius:8px}
+.wallet-status{margin:0 2px;color:var(--ink2);font-size:13px}
+.wallet-board .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.wallet-board .kpi .v{font-size:clamp(18px,2.1vw,29px);overflow-wrap:anywhere;white-space:normal}
+.wallet-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px}
+.wallet-panel{min-width:0;padding:18px 20px}.wallet-panel h3{font-size:16px;margin:0 0 6px}.wallet-panel>p{font-size:13px;margin:0 0 12px}
+.wallet-table-wrap{overflow-x:auto}
+.wallet-table{width:100%;border-collapse:collapse;font-size:13px}
+.wallet-table th,.wallet-table td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.wallet-table th{color:var(--ink3);font-weight:500;white-space:nowrap}
+.wallet-table td.r,.wallet-table th.r{text-align:right}
+.wallet-table tr:last-child td{border-bottom:0}
+.wallet-token{display:grid;gap:2px;min-width:86px;overflow-wrap:anywhere}.wallet-token small{font-size:11px;color:var(--ink3)}
+.wallet-amount{font-variant-numeric:tabular-nums;white-space:nowrap}
+.wallet-in{color:var(--ok)}.wallet-out{color:var(--ink)}
+.wallet-page-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+@media(max-width:940px){.wallet-board .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.wallet-split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.wallet-toolbar,.wallet-panel{padding:14px}.wallet-table th,.wallet-table td{padding:9px 5px}.wallet-amount{white-space:normal;overflow-wrap:anywhere}.wallet-table th{font-size:12px}}
 </style>
       <div class="ph"><div><p class="faint small" id="workspaceMode"></p><h1 id="workspaceTitle">Wallet overview</h1></div><span class="sp"></span><a class="btn sm" href="#connect">Profile &amp; wallets</a><a class="btn pri sm" href="#statements">Statements</a></div>
       <section class="card panel" id="walletWelcome" hidden><h3>Connect a wallet to see balances and activity</h3><p class="muted">Verify your Solana wallet with Phantom. No transaction or transfer is required.</p><a class="btn pri" href="#connect">Connect wallet</a></section>
-      <section class="card panel" id="walletOverview" hidden>
-        <h3>Live wallet activity</h3>
-        <div class="wnav" style="flex-wrap:wrap"><a class="btn pri" href="#statements">Generate statement</a><a class="btn" id="overviewImport" href="#connect">Import receipts / change dates</a><button class="btn" id="overviewRefresh">Refresh wallet</button></div>
-        <div id="portfolioStatus" class="tiny muted" role="status"></div>
+      <section class="wallet-board" id="walletOverview" hidden>
+        <div class="card wallet-toolbar"><div><strong>Activity period</strong><span class="wallet-window" id="portfolioWindow">Last 1 year</span></div><div class="wallet-actions"><a class="btn sm" id="overviewImport" href="#connect">Import receipts</a><button class="btn sm" id="overviewRefresh">Refresh wallet</button></div></div>
+        <div id="portfolioStatus" class="wallet-status" role="status"></div>
         <div class="kpis" id="portfolioSummary"></div>
-        <div id="portfolioBalances"></div>
-        <div id="portfolioFlows"></div>
-        <div id="portfolioTrades"></div>
-        <button class="btn sm" id="portfolioTradeExport" hidden>Export trade results CSV</button>
-        <div id="portfolioActivity"></div>
-        <button class="btn sm" id="portfolioOlder" hidden>Load older transactions</button>
+        <div class="wallet-split"><div class="card wallet-panel" id="portfolioBalances"></div><div class="card wallet-panel" id="portfolioFlows"></div></div>
+        <div class="card wallet-panel"><div id="portfolioActivity"></div><div class="wallet-page-controls"><button class="btn sm" id="portfolioRows" hidden>Show more rows</button><button class="btn sm" id="portfolioOlder" hidden>Load older activity</button></div></div>
+        <div class="card wallet-panel"><div id="portfolioTrades"></div><button class="btn sm" id="portfolioTradeExport" hidden>Export trade results CSV</button></div>
       </section>
       <div id="demoWorkspace" hidden>
       <div class="kpis" id="kpis"></div>
@@ -1140,11 +1157,37 @@ function workspace(){
 }
 let portfolioState=null;
 const shortMint=mint=>mint===usdcMint?'USDC':mint?mint.slice(0,6)+'…'+mint.slice(-4):'SOL';
+function assetName(p,mint){
+  if(!mint)return {name:'Solana',symbol:'SOL'};
+  if(mint===usdcMint)return {name:'USD Coin',symbol:'USDC'};
+  return p.metadata.get(mint)||{name:'Unidentified token',symbol:shortMint(mint)};
+}
+function tokenCell(p,mint){
+  const token=assetName(p,mint);
+  return `<span class="wallet-token" title="${esc(mint||'Native SOL')}"><strong>${esc(token.name||token.symbol)}</strong><small>${esc(token.symbol)}${mint?' · '+esc(mint.slice(0,6)+'…'+mint.slice(-4)):''}</small></span>`;
+}
+async function fillPortfolioNames(p,mints){
+  const missing=[...new Set(mints)].filter(mint=>mint&&mint!==usdcMint&&!p.lookedUp.has(mint));
+  for(let offset=0;offset<missing.length;offset+=20){
+    const group=missing.slice(offset,offset+20);
+    group.forEach(mint=>p.lookedUp.add(mint));
+    try{
+      const result=await api('token-metadata',{mints:group.join(',')});
+      for(const token of result.tokens)p.metadata.set(token.mint,token);
+      if(p===portfolioState)portfolioContent();
+    }catch{p.namesUnavailable=true}
+  }
+}
 function portfolioContent(){
   const p=portfolioState;
   if(!p)return;
   const balance=p.balance;
-  $('#portfolioBalances').innerHTML=balance?`<h4>Current balances · finalized</h4><p><strong>${balance.lamports===null?'SOL unavailable':esc(displayUnits(balance.lamports,9))+' SOL'}</strong></p><ul>${balance.tokens.map(token=>`<li>${esc(displayUnits(token.units,token.decimals))} <span title="${esc(token.mint)}">${esc(shortMint(token.mint))}</span></li>`).join('')}</ul>`:'<p>Current balances unavailable.</p>';
+  $('#portfolioWindow').textContent=(p.years===1?'Last 1 year':p.years+' years')+' · '+p.from+' to '+p.to;
+  $('#portfolioBalances').innerHTML='<h3>Current holdings</h3><p class="muted">Finalized balances now · Token names by CoinGecko</p>'+
+    (balance?`<div class="wallet-table-wrap"><table class="wallet-table"><thead><tr><th>Asset</th><th class="r">Balance</th></tr></thead><tbody>${[
+      ...(balance.lamports===null?[]:[{mint:null,units:balance.lamports,decimals:9}]),...balance.tokens
+    ].map(token=>`<tr><td>${tokenCell(p,token.mint)}</td><td class="wallet-amount r">${esc(displayUnits(token.units,token.decimals))}</td></tr>`).join('')}</tbody></table></div>`:
+    '<p>Current balances unavailable.</p>');
   const items=[...p.entries.values()].sort((a,b)=>b.slot-a.slot);
   const flows=new Map();
   for(const item of items){
@@ -1163,23 +1206,33 @@ function portfolioContent(){
     ['SOL outflow',items.length?displayUnits(sol?.outgoing??0n,9):'—'],
     ['Transactions loaded',String(items.length)]
   ].map(([label,value])=>`<div class="card kpi"><div class="l">${label}</div><div class="v num">${esc(value)}</div></div>`).join('');
-  $('#portfolioFlows').innerHTML='<h4>Money in and out · loaded activity</h4><p class="tiny muted">Wallet balance changes by asset. Includes swaps and transfers. SOL network fees are shown separately per transaction.</p>'+
-    ([...flows.values()].map(flow=>`<p>${esc(shortMint(flow.mint))} · In ${esc(displayUnits(flow.incoming,flow.decimals))} · Out ${esc(displayUnits(flow.outgoing,flow.decimals))}</p>`).join('')||'<p>No wallet balance changes found in the loaded transactions.</p>');
+  $('#portfolioFlows').innerHTML='<h3>Money in and out</h3><p class="muted">Loaded activity in this period. Includes transfers and swaps. Network fees are shown separately.</p>'+
+    (flows.size?`<div class="wallet-table-wrap"><table class="wallet-table"><thead><tr><th>Asset</th><th class="r">Inflow</th><th class="r">Outflow</th></tr></thead><tbody>${[...flows.values()].map(flow=>`<tr><td>${tokenCell(p,flow.mint)}</td><td class="wallet-in wallet-amount r">${esc(displayUnits(flow.incoming,flow.decimals))}</td><td class="wallet-out wallet-amount r">${esc(displayUnits(flow.outgoing,flow.decimals))}</td></tr>`).join('')}</tbody></table></div>`:'<p>No wallet balance changes found in this period.</p>');
   const trades=observedTradeResults(items);
   $('#portfolioTradeExport').hidden=trades.length===0;
-  $('#portfolioTrades').innerHTML='<h4>Trading profit and loss · matched Jupiter trades</h4><p class="tiny muted">Realized in USDC before SOL fees. Only simple Jupiter trades against USDC with a complete matched acquisition cost in loaded history qualify. This is not total wallet P&amp;L.</p>'+
-    (trades.map(trade=>`<p>${esc(shortMint(trade.mint))} · ${trade.pnl===null?'Unresolved: '+esc(trade.reason):esc(displayUnits(trade.pnl,6))+' USDC realized'}</p>`).join('')||'<p>No qualifying sale found yet. Load older activity to find acquisition costs.</p>');
-  $('#portfolioActivity').innerHTML='<h4>Recent transactions</h4>'+ (items.length?`<ul>${items.map(item=>{
+  $('#portfolioTrades').innerHTML='<h3>Realized trading P&amp;L</h3><p class="muted">Matched Jupiter trades against USDC, before SOL fees. Sales with missing acquisition costs remain unresolved.</p>'+
+    (trades.map(trade=>`<p>${esc(assetName(p,trade.mint).symbol)} · ${trade.pnl===null?'Unresolved: '+esc(trade.reason):esc(displayUnits(trade.pnl,6))+' USDC realized'}</p>`).join('')||'<p>No qualifying sales found in the loaded history.</p>');
+  $('#portfolioActivity').innerHTML='<h3>Transactions</h3><p class="muted">Newest first · '+items.length+' loaded</p>'+ (items.length?`<div class="wallet-table-wrap"><table class="wallet-table"><thead><tr><th>Date</th><th>Wallet change</th><th>Fee</th><th></th></tr></thead><tbody>${items.slice(0,p.visibleCount).map(item=>{
     const movement=item.movement;
-    const details=movement?.failed?'Failed onchain':movement?.changes.length?movement.changes.map(change=>`${change.units.startsWith('-')?'Out':'In'} ${displayUnits(change.units.replace('-',''),change.decimals)} ${shortMint(change.mint)}`).join(' · '):movement?'No wallet asset change detected':'Transaction details unavailable';
-    return `<li>${item.blockTime?esc(new Date(item.blockTime*1000).toISOString().slice(0,10)):'Date unavailable'} · ${esc(details)}${movement&&movement.fee!=='0'?' · Fee '+esc(displayUnits(movement.fee,9))+' SOL':''} · <a href="https://explorer.solana.com/tx/${item.signature}" target="_blank" rel="noopener noreferrer">Explorer</a></li>`;
-  }).join('')}</ul>`:'<p>No finalized transactions found.</p>');
-  $('#portfolioOlder').hidden=!p.sources.some(source=>!source.done);
+    const details=movement?.failed?'Failed onchain':movement?.changes.length?movement.changes.map(change=>{
+      const out=change.units.startsWith('-'),asset=assetName(p,change.mint);
+      return `<div class="${out?'wallet-out':'wallet-in'}" title="${esc(asset.name)}">${out?'Out':'In'} ${esc(displayUnits(change.units.replace('-',''),change.decimals))} ${esc(asset.symbol)}</div>`;
+    }).join(''):movement?'No wallet asset change detected':'Transaction details unavailable';
+    return `<tr><td class="wallet-amount">${item.blockTime?esc(new Date(item.blockTime*1000).toISOString().slice(0,10)):'Unavailable'}</td><td>${details}</td><td class="wallet-amount">${movement&&movement.fee!=='0'?esc(displayUnits(movement.fee,9))+' SOL':'—'}</td><td><a href="https://explorer.solana.com/tx/${item.signature}" target="_blank" rel="noopener noreferrer">Explorer</a></td></tr>`;
+  }).join('')}</tbody></table></div>`:'<p>No finalized transactions found in the loaded window.</p>');
+  $('#portfolioRows').hidden=items.length<=p.visibleCount;
+  const moreWithin=p.sources.some(source=>!source.done);
+  $('#portfolioOlder').hidden=!p.sources.some(source=>!source.exhausted);
+  $('#portfolioOlder').textContent=moreWithin?'Continue scanning this period':'Load older activity';
 }
 async function loadPortfolio(reset){
   const proof=liveProof;
   if(!proof||portfolioState?.busy)return;
-  if(reset||!portfolioState)portfolioState={busy:false,entries:new Map(),sources:[],balance:null,partial:false};
+  if(reset||!portfolioState){
+    const now=new Date();
+    portfolioState={busy:false,entries:new Map(),sources:[],balance:null,partial:false,years:1,from:portfolioYearStart(now),to:now.toISOString().slice(0,10),
+      metadata:new Map(),lookedUp:new Set(),visibleCount:20,asOf:now};
+  }
   const p=portfolioState;
   const status=$('#portfolioStatus'),older=$('#portfolioOlder'),refresh=$('#overviewRefresh');
   p.busy=true;older.disabled=true;refresh.disabled=true;status.textContent='Loading finalized Solana activity…';
@@ -1190,20 +1243,32 @@ async function loadPortfolio(reset){
       p.partial=balance.status==='rejected'||!!p.balance?.partial||programs.some(result=>result.status==='rejected');
       p.sources=[...new Set([proof.address,...programs.flatMap(result=>result.status==='fulfilled'?result.value:[])])].map(address=>({address,before:'',done:false}));
       portfolioContent();
+      void fillPortfolioNames(p,p.balance?.tokens.map(token=>token.mint)||[]);
     }
-    const sources=p.sources.filter(source=>!source.done).slice(0,3);
+    if(!reset&&p.sources.length&&p.sources.every(source=>source.done)){
+      p.years++;p.from=portfolioYearStart(p.asOf,p.years);
+      for(const source of p.sources)source.done=!!source.exhausted;
+    }
+    let imported=0;
+    const blocked=new Set();
+    for(let round=0;round<6;round++){
+    const sources=p.sources.filter(source=>!source.done&&!blocked.has(source.address)).slice(0,3);
+    if(!sources.length)break;
     const pages=await Promise.allSettled(sources.map(source=>api('history',{address:source.address,...(source.before?{before:source.before}:{})})));
     const pending=new Map();
     for(const [index,result] of pages.entries()){
-      if(result.status==='rejected'){p.partial=true;continue}
+      if(result.status==='rejected'){p.partial=true;blocked.add(sources[index].address);continue}
       const source=sources[index],page=result.value;
-      for(const item of page)if(signaturePattern.test(item.signature)&&!p.entries.has(item.signature))pending.set(item.signature,item);
-      source.done=page.length<12;
-      if(page.length)source.before=page.at(-1).signature;
+      const selection=portfolioPage(page,p.from,source.before);
+      if(selection.undated)p.partial=true;
+      for(const item of selection.entries)if(!p.entries.has(item.signature))pending.set(item.signature,item);
+      source.done=selection.boundary||selection.exhausted;
+      source.exhausted=selection.exhausted;
+      if(!source.done&&source.before===selection.before){blocked.add(source.address);p.partial=true}
+      source.before=selection.before;
       p.sources.splice(p.sources.indexOf(source),1);p.sources.push(source);
     }
     const entries=[...pending.values()];
-    let imported=0;
     for(let offset=0;offset<entries.length;offset+=4){
       await Promise.all(entries.slice(offset,offset+4).map(async item=>{
         const tx=await api('transaction',{signature:item.signature}).catch(()=>null);
@@ -1214,14 +1279,18 @@ async function loadPortfolio(reset){
         }
       }));
       portfolioContent();
+      status.textContent=`Scanning the selected period · ${p.entries.size} transactions loaded…`;
     }
+    }
+    void fillPortfolioNames(p,[...p.entries.values()].flatMap(item=>item.movement?.changes.map(change=>change.mint)||[]));
     const more=p.sources.some(source=>!source.done);
-    status.textContent=`${p.entries.size} transactions loaded.`+(imported?` ${imported} new receipts ready for review.`:'')+(p.partial?' Some Solana data could not be retrieved.':'')+(more?' Load older transactions for more history.':' Reached the end of the available history for discovered accounts.');
+    status.textContent=`${p.entries.size} transactions loaded.`+(imported?` ${imported} new receipts ready for review.`:'')+(p.partial?' Some Solana data could not be retrieved.':'')+(more?' Period still incomplete. Continue scanning for more results.':' Scan finished for discovered accounts.');
   }catch(error){status.textContent=error.message}
   finally{p.busy=false;older.disabled=false;refresh.disabled=false;portfolioContent()}
 }
 $('#overviewRefresh').onclick=()=>loadPortfolio(true);
 $('#portfolioOlder').onclick=()=>loadPortfolio(false);
+$('#portfolioRows').onclick=()=>{portfolioState.visibleCount+=20;portfolioContent()};
 $('#overviewImport').onclick=()=>{S.wstep=2};
 $('#portfolioTradeExport').onclick=()=>{
   if(!portfolioState)return;

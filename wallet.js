@@ -152,6 +152,27 @@ function observedTradeResults(entries){
  }
  return results;
 }
+function portfolioYearStart(date,years=1){
+ const cutoff=new Date(date);
+ const month=cutoff.getUTCMonth();
+ cutoff.setUTCFullYear(cutoff.getUTCFullYear()-years);
+ if(cutoff.getUTCMonth()!==month)cutoff.setUTCDate(0);
+ return cutoff.toISOString().slice(0,10);
+}
+function portfolioPage(page,from,previous=''){
+ const entries=[];
+ let before=previous, boundary=false, undated=false;
+ for(const item of page){
+  if(!signaturePattern.test(item.signature))continue;
+  if(!Number.isSafeInteger(item.blockTime)){
+   undated=true;before=item.signature;continue;
+  }
+  const date=new Date(item.blockTime*1000).toISOString().slice(0,10);
+  if(date<from){boundary=true;break}
+  before=item.signature;entries.push(item);
+ }
+ return {entries,before,boundary,undated,exhausted:!boundary&&page.length<12};
+}
 async function inspectUpstream(receipt,signature,request=api){
  const source=receipt.sourceAccount||receipt.source;
  const cutoff=Date.parse(receipt.at);
@@ -174,7 +195,7 @@ async function inspectUpstream(receipt,signature,request=api){
  }
  return {observed,checked,unavailable,scanned:entries.length,checkedAt:new Date().toISOString()};
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={parseAnyReceipt,verifyProof,signaturePattern,addressPattern,walletMovement,displayUnits,observedTradeResults,usdcMint};
+if(typeof module!=='undefined'&&module.exports)module.exports={parseAnyReceipt,verifyProof,signaturePattern,addressPattern,walletMovement,displayUnits,observedTradeResults,usdcMint,portfolioYearStart,portfolioPage};
 async function importReceipt(signature){
  if(!proof)throw Error('Sign a wallet-control message first.');
  if(!signaturePattern.test(signature))throw Error('Enter a valid transaction signature.');
