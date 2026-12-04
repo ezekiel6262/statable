@@ -530,7 +530,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
       <p class="sample" style="margin-top:10px">Sample data from the demo workspace. Select any receipt to inspect its source.</p>
       <!-- END DEMO HTML -->
       <!-- BEGIN LIVE HTML -->
-      <p class="muted small" style="margin-top:10px">Select a receipt to inspect its source and supporting evidence.</p>
+      <p class="muted small" style="margin-top:10px">Select a receipt to inspect its source and supporting evidence. Use Statements to decide which reviewed payments count as freelance income.</p>
       <!-- END LIVE HTML -->
     </section>
 
@@ -1425,23 +1425,37 @@ async function addLiveReceipt(sig,providedTransaction,range={from:$('#dFrom').va
   return true;
 }
 let historySources=[],historyPeriod='',accountDiscoveryWarning='';
-let completedScanPeriod='';
+let scanRunning=false,scanIssue='';
 const scannedActivity=new Map();
-function scanCheckpointKey(){
-  return 'statable:scan:v1:'+liveProof.address+':'+historyPeriod;
+function scanCheckpointKey(dates=historyPeriod){
+  return 'statable:scan:v1:'+liveProof.address+':'+dates;
+}
+function readScanCheckpoint(dates){
+  try{
+    const saved=JSON.parse(localStorage.getItem(scanCheckpointKey(dates)));
+    if(!Array.isArray(saved?.sources)||!saved.sources.length)return [];
+    return saved.sources.every(item=>addressPattern.test(item.address)&&(!item.before||signaturePattern.test(item.before))&&typeof item.done==='boolean')?saved.sources:[];
+  }catch{return []}
+}
+function scanProgress(sources,{running=false,issue=false}={}){
+  const finished=sources.filter(source=>source.done).length;
+  const total=sources.length;
+  if(running)return {label:'Scan in progress',detail:total?`${finished} of ${total} discovered accounts finished.`:'Discovering wallet and token accounts.',action:'Resume scan'};
+  if(issue)return {label:'Scan interrupted',detail:'Some Solana data could not be read. Retry the selected range.',action:'Retry selected dates'};
+  if(!total)return {label:'Selected-range scan not started',detail:'Loaded receipts may include payments found in Overview. Scan these dates to check more of the available history.',action:'Scan selected dates'};
+  if(finished<total)return {label:'Scan paused',detail:`${finished} of ${total} discovered accounts finished. Continue scanning to check the remaining history for these dates.`,action:'Resume scan'};
+  return {label:'Scan finished',detail:`Checked available history for all ${total} discovered accounts. Closed token accounts or unsupported transfers may still be missing.`,action:'View scan'};
+}
+function coverageForDates(dates){
+  const current=dates===historyPeriod;
+  return scanProgress(current?historySources:readScanCheckpoint(dates),{running:current&&scanRunning,issue:current&&!!(scanIssue||accountDiscoveryWarning)});
 }
 function saveScanCheckpoint(){
   if(!historySources.length||accountDiscoveryWarning)return;
   try{localStorage.setItem(scanCheckpointKey(),JSON.stringify({sources:historySources}))}catch{}
 }
 function restoreScanCheckpoint(){
-  try{
-    const saved=JSON.parse(localStorage.getItem(scanCheckpointKey()));
-    if(!Array.isArray(saved?.sources)||!saved.sources.length)return;
-    if(!saved.sources.every(item=>addressPattern.test(item.address)&&(!item.before||signaturePattern.test(item.before))&&typeof item.done==='boolean'))return;
-    historySources=saved.sources;
-    if(historySources.every(item=>item.done))completedScanPeriod=historyPeriod;
-  }catch{}
+  historySources=readScanCheckpoint(historyPeriod);
 }
 function renderScannedActivity(){
   const list=$('#scannedActivity');
@@ -1459,6 +1473,7 @@ function renderScannedActivity(){
   }
 }
 function liveImport(range={from:$('#dFrom').value,to:$('#dTo').value}){
+  if(scanRunning){toast('A receipt scan is still running.');return}
   $('#impGo').style.display='none';
   $('#impBar').style.width='0%';
   $('#impLog').innerHTML='<p>Scan finalized incoming transfers from '+esc(range.from)+' through '+esc(range.to)+'.</p><button class="btn pri" id="scanHistory">Scan wallet history</button><p id="scanStatus" role="status"></p><form id="mainnetImport"><label class="f">Or enter a transaction signature<input name="signature" required autocomplete="off"></label><button class="btn">Import receipt</button><p id="liveImportStatus" role="status"></p></form>';
@@ -1468,7 +1483,7 @@ function liveImport(range={from:$('#dFrom').value,to:$('#dTo').value}){
   const dates=range.from+' to '+range.to;
   $('#impGo').onclick=()=>{receiptRange={...range}};
   if(historyPeriod!==dates){
-    historyPeriod=dates;historySources=[];scannedActivity.clear();accountDiscoveryWarning='';
+    historyPeriod=dates;historySources=[];scannedActivity.clear();accountDiscoveryWarning='';scanIssue='';
     restoreScanCheckpoint();
   }
   renderScannedActivity();
@@ -1478,6 +1493,8 @@ function liveImport(range={from:$('#dFrom').value,to:$('#dTo').value}){
   };
   let finished=false;
   scan.onclick=async()=>{
+    if(scanRunning)return;
+    scanRunning=true;scanIssue='';
     scan.disabled=true;manual.disabled=true;status.textContent='Reading finalized wallet history…';
     let imported=0,skipped=0,errors=0;
     try{
@@ -1514,11 +1531,14 @@ function liveImport(range={from:$('#dFrom').value,to:$('#dTo').value}){
       }
       }
       finished=historySources.every(s=>s.done);
-      if(finished&&!accountDiscoveryWarning)completedScanPeriod=dates;
+      if(errors)scanIssue='Some transaction lookups failed.';
       status.textContent=imported+' imported · '+skipped+' skipped (unsupported, outside period, or already imported).'+(errors?' '+errors+' provider error(s). Retry this batch.':finished?' Reached the end of this scan.':' Continue scanning wallet and token accounts.')+accountDiscoveryWarning;
       scan.textContent=errors?'Retry batch':'Scan more activity';
-    }catch(error){status.textContent=error.message}
-    finally{scan.disabled=finished;manual.disabled=false;renderScannedActivity();reveal()}
+    }catch(error){scanIssue=error.message;status.textContent=error.message}
+    finally{
+      scanRunning=false;scan.disabled=finished;manual.disabled=false;renderScannedActivity();reveal();
+      if(location.hash==='#receipts')receipts();
+    }
   };
   $('#mainnetImport').onsubmit=async e=>{
     e.preventDefault();
@@ -1568,8 +1588,15 @@ function receipts(){
   const scoped=liveProof?receiptsInRange(R,receiptRange):R;
   const list=scoped.filter(r=>rf==='all'||(rf==='open'&&r.open)||(rf==='reviewed'&&!r.open)||(rf==='unpriced'&&r.usd===null)).filter(r=>!q||[r.sender,r.from,r.sig,r.asset,PUR[r.purpose]].some(value=>String(value).toLowerCase().includes(q)));
   $('#rBody').innerHTML=list.map(r=>`<tr class="rw" data-id="${r.id}" tabindex="0"><td class="num c-d" style="white-space:nowrap">${fdate(r.date)}</td><td class="c-w"><span class="who">${esc(r.sender===r.from?'Unidentified sender':r.sender)}<span class="mono">${esc(r.from)}</span></span></td><td class="c-p">${esc(PUR[r.purpose])}<br><span class="tiny faint">${r.open?'Needs review':'Reviewed'}</span></td><td class="hm c-e">${r.stop?chip('warn'):r.usd==null&&r.purpose!=='swap'?chip('warn','Unpriced'):chip(r.sev)}</td><td class="r num c-o">${orig(r)}</td><td class="r num c-v">${usd(r.usd)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted" style="padding:28px;text-align:center">No loaded receipts match. '+(liveProof?'Scan the selected dates to look for more activity.':DEMO?'':'Connect a wallet to see live receipts.')+'</td></tr>';
-  $('#rTot').textContent=`${list.length} of ${scoped.length} receipts · ${scoped.filter(r=>r.open).length} need review · ${scoped.filter(r=>r.usd===null&&r.purpose!=='swap').length} unpriced`;
-  if(liveProof)$('#rTot').textContent+=completedScanPeriod===receiptRange.from+' to '+receiptRange.to?' · Scan finished for discovered accounts':' · Scan coverage may be incomplete';
+  const stats=`Showing ${list.length} of ${scoped.length} loaded receipts · ${scoped.filter(r=>r.open).length} need review · ${scoped.filter(r=>r.usd===null&&r.purpose!=='swap').length} unpriced`;
+  $('#rTot').textContent=stats;
+  if(liveProof){
+    const coverage=coverageForDates(receiptRange.from+' to '+receiptRange.to);
+    const note=document.createElement('p');note.className='tiny muted';
+    note.textContent=coverage.label+' — '+coverage.detail;$('#rTot').append(note);
+    $('#receiptScan').textContent=coverage.action;
+    $('#receiptScan').disabled=scanRunning;
+  }
   $$('#rBody tr[data-id]').forEach(t=>{t.onclick=()=>openDrawer(t.dataset.id);t.onkeydown=k=>{if(k.key==='Enter')openDrawer(t.dataset.id)}});
 }
 $$('#rFilter button').forEach(b=>b.onclick=()=>{rf=b.dataset.f;$$('#rFilter button').forEach(x=>x.classList.toggle('on',x===b));receipts()});
@@ -1696,7 +1723,7 @@ function builder(){
   $('#statementDates').onclick=()=>{S.wstep=2};
   $('#statementCoverage').textContent=liveProof?
     `${periodRows().length} imported receipts · ${periodRows().filter(r=>r.usd===null).length} unpriced. `+
-      (completedScanPeriod===period()?'Scan finished for the wallet and token accounts found. Closed accounts may be missing.':'History may be partial. Return to Wallets to scan more activity.'):
+      (()=>{const coverage=coverageForDates(period());return coverage.label+' — '+coverage.detail})():
     DEMO?'Fictional sample receipts.':'Connect your Phantom wallet and import activity to generate a statement.';
   $('#pdfBtn').disabled=$('#linkBtn').disabled=!DEMO&&(!liveProof||!periodRows().length);
   const workbench=$('#statementWorkbench');

@@ -27,6 +27,13 @@ test('live and demo routes serve separate fixture sets',async t=>{
   const dateFunction=live.slice(live.indexOf('function trailingReceiptDates('),live.indexOf('let receiptRange='));
   const dates=new Function(dateFunction+'return trailingReceiptDates(3,new Date("2026-05-31T12:00:00Z"));')();
   assert.deepEqual(dates,{from:'2026-02-28',to:'2026-05-31'});
+  const progressSource=live.slice(live.indexOf('function scanProgress('),live.indexOf('function coverageForDates('));
+  const progress=new Function(progressSource+'return scanProgress')();
+  assert.equal(progress([]).label,'Selected-range scan not started');
+  assert.equal(progress([{done:true},{done:false}]).label,'Scan paused');
+  assert.equal(progress([{done:true}],{issue:true}).label,'Scan interrupted');
+  assert.equal(progress([{done:true}]).label,'Scan finished');
+  assert.equal(progress([],{running:true}).label,'Scan in progress');
   assert.match(live,/SOL balance/);
   assert.match(live,/Link wallet &amp; save to account/);
   assert.match(demo,/data-statable-mode="demo"/);
