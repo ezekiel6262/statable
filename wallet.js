@@ -77,6 +77,28 @@ function parseAnyReceipt(tx,address){
  if(!tx?.meta||tx.meta.err||!Number.isSafeInteger(tx.blockTime))throw Error('A successful finalized transaction with a timestamp is required.');
  try{return parseReceipt(tx,address)}catch{return parseTokenReceipt(tx,address)}
 }
+async function inspectUpstream(receipt,signature,request=api){
+ const source=receipt.sourceAccount||receipt.source;
+ const cutoff=Date.parse(receipt.at);
+ const entries=await request('history',{address:source,before:signature});
+ const observed=[];
+ let unavailable=0,checked=0;
+ for(const entry of entries){
+  if(observed.length===3||checked===8)break;
+  if(entry.err||!Number.isSafeInteger(entry.blockTime)||entry.blockTime*1000>=cutoff||!signaturePattern.test(entry.signature))continue;
+  checked++;
+  let transaction;
+  try{transaction=await request('transaction',{signature:entry.signature})}catch{unavailable++;continue}
+  if(!transaction){unavailable++;continue}
+  let candidate;
+  try{candidate=parseAnyReceipt(transaction,receipt.source)}catch{continue}
+  if(Date.parse(candidate.at)>=cutoff||(candidate.mint??null)!==(receipt.mint??null))continue;
+  if(receipt.sourceAccount&&candidate.destinationAccount!==receipt.sourceAccount)continue;
+  observed.push({signature:entry.signature,address:candidate.source,at:candidate.at,
+    amount:candidate.decimalAmount??(candidate.lamports/1e9).toString()});
+ }
+ return {observed,checked,unavailable,scanned:entries.length,checkedAt:new Date().toISOString()};
+}
 async function importReceipt(signature){
  if(!proof)throw Error('Sign a wallet-control message first.');
  if(!signaturePattern.test(signature))throw Error('Enter a valid transaction signature.');

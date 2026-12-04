@@ -445,7 +445,13 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
             <div class="log" id="impLog"></div>
             <div class="wnav"><button class="btn" data-prev>Change dates</button><a class="btn pri" href="#receipts" id="impGo" style="display:none">Review 10 receipts</a></div>
           </div>
-          <button class="btn sm" id="walletSignOut" hidden>Sign out</button>
+          <div class="wnav">
+            <button class="btn sm" id="walletSignOut" hidden>Disconnect wallet</button>
+            <button class="btn sm" id="accountOpen">Statable account</button>
+            <button class="btn sm" id="accountSave" hidden>Save to account</button>
+            <button class="btn sm" id="accountLoad" hidden>Restore from account</button>
+          </div>
+          <p class="tiny muted" id="accountStatus" role="status"></p>
         </div>
         <div class="card explain">
           <h3>What a signature proves</h3>
@@ -838,6 +844,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="/wallet.js"></script>
+<script src="/account.js"></script>
 <script>
 {
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -852,15 +859,23 @@ const EVL={chain:'Verified onchain',doc:'Document supported',decl:'Identified by
 let ME='9WzD…AWWM';
 let liveProof=null;
 const walletStorageKey=()=> 'statable:review:v1:'+liveProof.address;
+function walletWorkspace(){
+  return {receipts:R,payers:P,links:S.links,from:$('#dFrom').value,to:$('#dTo').value};
+}
 function saveWalletReview(){
   if(!liveProof)return;
-  try{localStorage.setItem(walletStorageKey(),JSON.stringify({receipts:R,payers:P,links:S.links,from:$('#dFrom').value,to:$('#dTo').value}))}
+  try{localStorage.setItem(walletStorageKey(),JSON.stringify(walletWorkspace()))}
   catch{toast('Browser storage is unavailable. Changes are available in this session.')}
 }
 function restoreWalletReview(){
   try{
     const saved=JSON.parse(localStorage.getItem(walletStorageKey()));
+    return applyWalletWorkspace(saved);
+  }catch{return false}
+}
+function applyWalletWorkspace(saved){
     if(!saved||!Array.isArray(saved.receipts)||!saved.payers)return false;
+    R.splice(0);Object.keys(P).forEach(key=>delete P[key]);
     R.push(...saved.receipts.filter(r=>/^live-\d+$/.test(r.id)&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&/^\d{2}:\d{2}:\d{2}$/.test(r.time)&&signaturePattern.test(r.sig)));
     for(const [key,payer] of Object.entries(saved.payers)){
       if(addressPattern.test(key)&&payer.addr===key&&typeof payer.name==='string')P[key]={...payer,ev:'decl',evt:'Identified by applicant',col:'#2742ff'};
@@ -869,7 +884,6 @@ function restoreWalletReview(){
     if(/^\d{4}-\d{2}-\d{2}$/.test(saved.to))$('#dTo').value=saved.to;
     S.links=Array.isArray(saved.links)?saved.links.filter(l=>shareToken(l.id)&&shareToken(l.key)):S.links;
     return R.length>0;
-  }catch{return false}
 }
 const period=()=>liveProof?`${$('#dFrom').value} to ${$('#dTo').value}`:'1 Jul to 30 Sep 2026';
 const R=[
@@ -942,6 +956,54 @@ function render(n){
   if(n==='reviewer')reviewer();
   if(n==='docs')docsInit();
 }
+function accountPanel(){
+  if(typeof statableAccount==='undefined')return;
+  const user=statableAccount.user();
+  $('#accountOpen').textContent=user?'Sign out of account':'Create account / Sign in';
+  $('#accountSave').hidden=$('#accountLoad').hidden=!(user&&liveProof);
+  $('#accountStatus').textContent=user?'Signed in as '+user.email+(liveProof?' · Wallet verified':' · Connect and verify a wallet to restore its workspace.'):'';
+}
+$('#accountOpen').onclick=async()=>{
+  if(statableAccount.user()){
+    try{await statableAccount.signOut()}catch{}
+    $('#walletSignOut').click();
+    return;
+  }
+  modal('<h3>Statable account</h3><form id="accountForm"><label class="f">Email<input name="email" type="email" required autocomplete="email"></label><label class="f">Password<input name="password" type="password" minlength="8" required autocomplete="current-password"></label><div class="wnav"><button class="btn" data-x type="button">Cancel</button><button class="btn" value="signup">Create account</button><button class="btn pri" value="signin">Sign in</button></div><p id="accountMessage" role="status"></p></form>');
+  $('#accountForm').onsubmit=async e=>{
+    e.preventDefault();
+    const form=e.currentTarget,submit=e.submitter,data=new FormData(form),message=$('#accountMessage');
+    const controls=[...form.querySelectorAll('button[type="submit"], button:not([type])')];
+    controls.forEach(button=>button.disabled=true);
+    try{
+      const user=await statableAccount.authenticate(data.get('email'),data.get('password'),submit?.value==='signup');
+      if(user){closeAll();accountPanel()}
+      else{form.elements.password.value='';message.textContent='Check your email to confirm the account, then return here and sign in.'}
+    }catch(error){message.textContent=error.message}
+    finally{controls.forEach(button=>button.disabled=false)}
+  };
+};
+$('#accountSave').onclick=async e=>{
+  if(!liveProof)return;
+  const button=e.currentTarget;button.disabled=true;
+  try{
+    const {links,...workspace}=walletWorkspace();
+    await statableAccount.save(liveProof.address,workspace);
+    toast('Wallet receipts and Saved Payers backed up to your account.');
+  }catch(error){toast(error.message)}
+  finally{button.disabled=false}
+};
+$('#accountLoad').onclick=async e=>{
+  if(!liveProof)return;
+  const button=e.currentTarget;button.disabled=true;
+  try{
+    const workspace=await statableAccount.load(liveProof.address);
+    if(!workspace){toast('No backup for this wallet in your account.');return}
+    if(R.length&&!confirm('Replace the current receipt reviews and Saved Payers with the account backup?'))return;
+    applyWalletWorkspace(workspace);saveWalletReview();S.imported=R.length>0;render('connect');toast('Wallet workspace restored.');
+  }catch(error){toast(error.message)}
+  finally{button.disabled=false}
+};
 $('#walletSignOut').onclick=async()=>{
   try{await window.phantom?.solana?.disconnect()}catch{}
   location.replace(location.pathname+'#connect');
@@ -1053,7 +1115,7 @@ $$('.walbtn').forEach(b=>b.onclick=()=>{
       for(const selector of ['#v-workspace .sample','#v-receipts .sample','#v-payers .sample']){
         const note=$(selector);if(note)note.textContent='Live Solana workspace';
       }
-      closeAll();render('connect');toast('Live wallet control verified');
+      closeAll();render('connect');accountPanel();toast('Live wallet control verified');
     }catch(error){status.textContent=error.message;button.disabled=false}
   };
 });
@@ -1225,8 +1287,30 @@ function openDrawer(id,mode){
   if(liveProof&&signaturePattern.test(r.sig)){
     const note=document.createElement('p'),link=document.createElement('a');
     link.href='https://explorer.solana.com/tx/'+r.sig;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open transaction on Solana Explorer';
-    note.append('Direct sender shown below. Upstream origin has not been established. ',link);
+    note.append('Direct sender shown below. Upstream transfers are possible leads. Exact funding origin is unresolved. ',link);
     $('#dBody').prepend(note);
+    const trace=document.createElement('section'),button=document.createElement('button'),status=document.createElement('p'),results=document.createElement('ul');
+    trace.className='qs';button.className='btn sm';button.textContent='Check earlier funding';status.setAttribute('role','status');
+    function renderFindings(){
+      const data=r.upstream;
+      if(!data)return;
+      status.textContent=`${data.observed.length} earlier same-asset inflow(s) found. Inspected ${data.checked} of ${data.scanned} recent entries before this receipt.`+
+        (data.unavailable?` ${data.unavailable} transaction lookup(s) were unavailable.`:'')+' Exact funding origin remains unresolved.';
+      results.replaceChildren();
+      for(const item of data.observed){
+        const row=document.createElement('li'),explorer=document.createElement('a');
+        explorer.target='_blank';explorer.rel='noopener noreferrer';explorer.href='https://explorer.solana.com/tx/'+item.signature;
+        explorer.textContent='Inspect on Solana Explorer';
+        row.append(item.amount+' '+r.asset+' · '+item.at+' · '+item.address+' · ',explorer);results.append(row);
+      }
+    }
+    button.onclick=async()=>{
+      button.disabled=true;status.textContent='Checking earlier finalized transfers…';
+      try{r.upstream=await inspectUpstream(r.facts,r.sig);saveWalletReview();renderFindings()}
+      catch(error){status.textContent=error.message}
+      finally{button.disabled=false}
+    };
+    trace.append(button,status,results);$('#dBody').prepend(trace);renderFindings();
   }
   if(r.facts?.mint){
     const details=document.createElement('p');
@@ -1308,7 +1392,9 @@ function paperHTML(t){
   const rows=t==='freelance'?earn():periodRows();
   const evidence=rows.map(r=>{
     const addresses=$('#dAddr').checked?`<p>Sender ${esc(r.from)} · Recipient ${esc(ME)} · Transaction ${esc(r.sig)}</p>`:'';
-    const trail=$('#dTrail').checked&&r.stop?`<p>${esc(r.stop)}</p>`:'';
+    const trail=$('#dTrail').checked&&r.upstream
+      ? '<p>Earlier same-asset inflows observed. Exact funding origin unresolved.</p>'+r.upstream.observed.map(item=>`<p>${esc(item.amount)} ${esc(r.asset)} · ${esc(item.at)}${$('#dAddr').checked?' · '+esc(item.address)+' · '+esc(item.signature):''}</p>`).join('')
+      : $('#dTrail').checked&&r.stop?`<p>${esc(r.stop)}</p>`:'';
     const records=$('#dRec').checked?r.recs.map(record=>`<p>Supporting record: ${esc(record[1])}</p>`).join(''):'';
     const mint=r.facts?.mint?`<p>Solana mint ${esc(r.facts.mint)}</p>`:'';
     const value=r.price==null?'Price unavailable':`${usd(r.price)} per token · ${r.date} 00:00 UTC · CoinGecko`;
@@ -1525,7 +1611,11 @@ const hero=(()=>{
 
 howInit();
 if(location.hash.startsWith('#share='))openSharedStatement(location.hash.slice(7));
-else show(location.hash.slice(1)||'home');
+else {
+  if(/(?:^#|&)access_token=/.test(location.hash))history.replaceState(null,'',location.pathname+'#connect');
+  show(location.hash.slice(1)||'home');
+  if(typeof statableAccount!=='undefined')statableAccount.restore().then(accountPanel);
+}
 }
 </script>
 </body>

@@ -9,6 +9,7 @@ const assets = new Map([
   ['/index.html', ['statable-handoff/app/index.html', 'text/html; charset=utf-8']],
   ['/statable.html', ['statable.html', 'text/html; charset=utf-8']],
   ['/wallet.js', ['wallet.js', 'text/javascript; charset=utf-8']],
+  ['/account.js', ['account.js', 'text/javascript; charset=utf-8']],
 ]);
 
 export function start(port = 3000) {
@@ -24,6 +25,12 @@ export async function handleRequest(req, res) {
     try {
       if(url.pathname==='/api/reviewer-links')return await reviewerLinks(req,res,url,send);
       if (req.method !== 'GET') return send(405, {error: 'Method not allowed'});
+      if(url.pathname==='/api/account-config'){
+        const supabaseUrl=process.env.SUPABASE_URL;
+        const publishableKey=process.env.SUPABASE_PUBLISHABLE_KEY;
+        if(!supabaseUrl||!publishableKey?.startsWith('sb_publishable_'))return send(503,{error:'Account sign-in is not configured yet.'});
+        return send(200,{url:supabaseUrl,publishableKey});
+      }
       const asset = assets.get(url.pathname);
       if (asset) return send(200, await readFile(new URL(asset[0], import.meta.url)), asset[1]);
       let upstream, options = {};
