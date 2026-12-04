@@ -17,11 +17,15 @@ test('live and demo routes serve separate fixture sets',async t=>{
   assert.match(live,/const R=\[\];/);
   assert.doesNotMatch(live,/id:'r1',date:/);
   assert.doesNotMatch(live,/<h3>What an explorer shows<\/h3>/);
+  assert.doesNotMatch(live,/Sample data from the demo workspace\. Select any receipt/);
+  assert.match(live,/Select a receipt to inspect its source and supporting evidence/);
   assert.match(live,/SOL balance/);
   assert.match(live,/Link wallet &amp; save to account/);
   assert.match(demo,/data-statable-mode="demo"/);
   assert.match(demo,/id:'r1',date:/);
   assert.match(demo,/<h3>What an explorer shows<\/h3>/);
+  assert.match(demo,/Sample data from the demo workspace\. Select any receipt/);
+  assert.doesNotMatch(demo,/Select a receipt to inspect its source and supporting evidence/);
   for(const page of [live,demo]){
     for(const script of page.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(script[1]);
   }
