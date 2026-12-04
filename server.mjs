@@ -1,6 +1,8 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
+import {createReviewerHandler} from './reviewer-links.mjs';
+const reviewerLinks=createReviewerHandler(process.env.VERCEL?undefined:process.env.STATABLE_LOCAL_REVIEW_DIR);
 
 const assets = new Map([
   ['/', ['statable-handoff/app/index.html', 'text/html; charset=utf-8']],
@@ -19,8 +21,9 @@ export async function handleRequest(req, res) {
       res.writeHead(status, {'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'});
       res.end(type === 'application/json' ? JSON.stringify(data) : data);
     };
-    if (req.method !== 'GET') return send(405, {error: 'Method not allowed'});
     try {
+      if(url.pathname==='/api/reviewer-links')return await reviewerLinks(req,res,url,send);
+      if (req.method !== 'GET') return send(405, {error: 'Method not allowed'});
       const asset = assets.get(url.pathname);
       if (asset) return send(200, await readFile(new URL(asset[0], import.meta.url)), asset[1]);
       let upstream, options = {};

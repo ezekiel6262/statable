@@ -853,7 +853,7 @@ let liveProof=null;
 const walletStorageKey=()=> 'statable:review:v1:'+liveProof.address;
 function saveWalletReview(){
   if(!liveProof)return;
-  try{localStorage.setItem(walletStorageKey(),JSON.stringify({receipts:R,payers:P,from:$('#dFrom').value,to:$('#dTo').value}))}
+  try{localStorage.setItem(walletStorageKey(),JSON.stringify({receipts:R,payers:P,links:S.links,from:$('#dFrom').value,to:$('#dTo').value}))}
   catch{toast('Browser storage is unavailable. Changes are available in this session.')}
 }
 function restoreWalletReview(){
@@ -866,6 +866,7 @@ function restoreWalletReview(){
     }
     if(/^\d{4}-\d{2}-\d{2}$/.test(saved.from))$('#dFrom').value=saved.from;
     if(/^\d{4}-\d{2}-\d{2}$/.test(saved.to))$('#dTo').value=saved.to;
+    S.links=Array.isArray(saved.links)?saved.links.filter(l=>shareToken(l.id)&&shareToken(l.key)):S.links;
     return R.length>0;
   }catch{return false}
 }
@@ -922,7 +923,11 @@ function show(name){
   if(document.startViewTransition&&!RM)document.startViewTransition(go);else go();
   setTimeout(()=>{bar.style.width='100%';setTimeout(()=>{bar.style.opacity=0;setTimeout(()=>bar.style.width=0,300)},200)},120);
 }
-addEventListener('hashchange',()=>show(location.hash.slice(1)));
+addEventListener('hashchange',()=>{
+  if(location.hash.startsWith('#share='))openSharedStatement(location.hash.slice(7));
+  else if(document.body.dataset.sharedStatement)location.reload();
+  else show(location.hash.slice(1));
+});
 addEventListener('scroll',()=>$('#top').classList.toggle('sc',scrollY>8),{passive:true});
 
 function render(n){
@@ -1027,7 +1032,7 @@ $$('.walbtn').forEach(b=>b.onclick=()=>{
       const now=new Date().toISOString().slice(0,10);
       $('#dFrom').value=now.slice(0,4)+'-01-01';$('#dTo').value=now;
       S.imported=restoreWalletReview();
-      $('#addWal').hidden=true;$('#linkBtn').disabled=true;
+      $('#addWal').hidden=true;
       const banner=$('#v-reviewer .rban');
       if(banner){banner.children[0].textContent='Live statement preview';banner.children[1].textContent='Wallet '+ME;banner.children[2].textContent='This session only';}
       for(const selector of ['#v-workspace .sample','#v-receipts .sample','#v-payers .sample']){
@@ -1219,16 +1224,47 @@ function builder(){
   $$('.tpl').forEach(b=>b.onclick=()=>{S.tpl=b.dataset.t;const pp=$('#paper');pp.classList.add('flip');setTimeout(()=>{builder();pp.classList.remove('flip')},RM?0:220)});
   $('#paper').innerHTML=paperHTML(S.tpl);
   $('#links').innerHTML=S.links.map((l,i)=>`<div class="okrow" style="background:${l.rev?'var(--paper)':'var(--ok-s)'};color:${l.rev?'var(--ink3)':'var(--ok)'};margin-bottom:8px;flex-wrap:wrap"><span class="mono tiny">${esc(l.url)}</span><span class="tiny">${l.rev?'Revoked':`${esc(l.tpl)} · expires in ${l.exp} days`}</span>${l.rev?'':`<button class="btn sm" style="margin-left:auto" data-rev="${i}">Revoke</button>`}</div>`).join('');
-  $$('[data-rev]').forEach(b=>b.onclick=()=>{S.links[+b.dataset.rev].rev=true;builder();toast('Link revoked. Reviewers can no longer open it.')});
+  $$('[data-rev]').forEach(b=>b.onclick=async()=>{
+    const link=S.links[+b.dataset.rev];b.disabled=true;
+    try{
+      if(link.id)await reviewerRequest(link.id,{method:'DELETE',headers:{Authorization:'Bearer '+link.key}});
+      link.rev=true;saveWalletReview();builder();toast('Reviewer link revoked.');
+    }catch(error){b.disabled=false;toast(error.message)}
+  });
+  if(liveProof)$$('#links .okrow').forEach((row,index)=>{
+    const link=S.links[index];
+    if(link.rev)return;
+    const button=document.createElement('button');
+    button.className='btn sm';button.textContent='Copy link';
+    button.onclick=()=>navigator.clipboard.writeText(link.url).then(()=>toast('Reviewer link copied.')).catch(()=>toast('Select and copy the link displayed here.'));
+    row.append(button);
+  });
 }
 ['dTrail','dRec','dAddr'].forEach(i=>$('#'+i).onchange=()=>$('#paper').innerHTML=paperHTML(S.tpl));
 function paperHTML(t){
   const html=renderPaper(t);
   if(!liveProof)return html;
-  return html.replace('Ada Okafor · wallets','Wallet')
+  let disclosed=html.replace('Ada Okafor · wallets','Wallet')
     .replace('1 Jul to 30 Sep 2026',esc(period()))
     .replace(/minus grant and reimbursement, equals ([^<]+) freelance earnings\./,'with $1 classified as freelance earnings.')
     .replace('Wallet signatures verified '+new Date().toLocaleDateString('en-GB'),'Wallet control verified at '+esc(liveProof.issued));
+  const rows=t==='freelance'?earn():periodRows();
+  const evidence=rows.map(r=>{
+    const addresses=$('#dAddr').checked?`<p>Sender ${esc(r.from)} · Recipient ${esc(ME)} · Transaction ${esc(r.sig)}</p>`:'';
+    const trail=$('#dTrail').checked&&r.stop?`<p>${esc(r.stop)}</p>`:'';
+    const records=$('#dRec').checked?r.recs.map(record=>`<p>Supporting record: ${esc(record[1])}</p>`).join(''):'';
+    const mint=r.facts?.mint?`<p>Solana mint ${esc(r.facts.mint)}</p>`:'';
+    const value=r.price==null?'Price unavailable':`${usd(r.price)} per token · ${r.date} 00:00 UTC · CoinGecko`;
+    return `<details><summary>${esc(r.date)} · ${esc(statementSender(r))} · ${orig(r)}</summary><p>${esc(r.mech)} · ${esc(r.time)} UTC</p>${addresses}${mint}${trail}${records}<p>${value}</p></details>`;
+  }).join('');
+  if(!$('#dAddr').checked){
+    disclosed=disclosed.replaceAll(esc(ME),'withheld');
+    for(const r of periodRows())if(addressPattern.test(r.sender))disclosed=disclosed.replaceAll(esc(r.sender),'Sender address withheld');
+  }
+  return disclosed+`<h4>Receipt evidence</h4>${evidence}`;
+}
+function statementSender(r){
+  return liveProof&&!$('#dAddr').checked&&addressPattern.test(r.sender)?'Sender address withheld':r.sender;
 }
 function renderPaper(t){
   const fl=t==='freelance',rows=fl?earn():periodRows(),e=sum(earn()),x=sum(ext());
@@ -1246,6 +1282,7 @@ function printStatement(template, preview){
   sheet.id='print-statement';
   sheet.className='paper';
   sheet.innerHTML=preview;
+  sheet.querySelectorAll('details').forEach(detail=>detail.open=true);
   const styles=document.createElement('style');
   styles.textContent='#print-statement{display:none}@media print{body>*:not(#print-statement){display:none!important}html,body{background:white!important;height:auto!important;overflow:visible!important}#print-statement{display:block!important;border:0!important;box-shadow:none!important;margin:0!important;width:auto!important;max-width:none!important;transform:none!important}#print-statement tr{break-inside:avoid}}';
   sheet.append(styles);
@@ -1256,7 +1293,67 @@ function printStatement(template, preview){
 }
 $('#pdfBtn').onclick=()=>printStatement(S.tpl,$('#paper').innerHTML);
 $('#rvPdf').onclick=()=>printStatement(rvt,paperHTML(rvt));
-$('#linkBtn').onclick=()=>modal(`<h3 style="font-size:20px;margin-bottom:8px">Create reviewer link</h3><p class="muted small" style="margin-bottom:16px">The reviewer sees a snapshot of what you disclose now. You can revoke it at any time.</p><label class="f">Expires after<select id="lExp"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></label><div class="wnav"><button class="btn" data-x>Cancel</button><button class="btn blue" id="lMake">Create link</button></div>`)||($('#lMake').onclick=()=>{const id=Math.random().toString(36).slice(2,8);S.links.unshift({url:`statable.app/r/${id}`,exp:+$('#lExp').value,tpl:TPL.find(t=>t[0]===S.tpl)[1]});closeAll();builder();rail();toast('Reviewer link created')});
+const shareToken=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{32}$/.test(value);
+async function reviewerRequest(id,options){
+  const path=id?'/api/reviewer-links?id='+encodeURIComponent(id):'/api/reviewer-links';
+  const response=await fetch(path,{...options,cache:'no-store'});
+  const data=await response.json();
+  if(!response.ok)throw Error(data.error||'Reviewer link request failed.');
+  return data;
+}
+$('#linkBtn').onclick=()=>{
+  if(liveProof&&!periodRows().length){toast('Import a receipt in the selected period first.');return}
+  const template=S.tpl,markup=$('#paper').innerHTML;
+  modal('<h3>Create reviewer link</h3><p class="muted small">Anyone with the link can see this exact disclosure until it expires or you revoke it. Manage revocation from this browser.</p><label class="f">Expires after<select id="lExp"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></label><div class="wnav"><button class="btn" data-x>Cancel</button><button class="btn blue" id="lMake">Create link</button></div><p id="linkStatus" role="status"></p>');
+  $('#lMake').onclick=async e=>{
+    const button=e.currentTarget,days=Number($('#lExp').value),status=$('#linkStatus');
+    const tpl=TPL.find(t=>t[0]===template)[1];
+    button.disabled=true;
+    try{
+      if(liveProof){
+        const result=await reviewerRequest(null,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({days,snapshot:{template,markup}})});
+        const url=new URL('/',location.origin);url.hash='share='+result.id;
+        S.links.unshift({id:result.id,key:result.revocationKey,url:url.href,exp:days,expiresAt:result.expiresAt,tpl});
+        saveWalletReview();
+      }else{
+        S.links.unshift({url:location.origin+'/#reviewer',exp:days,tpl:'Demo · '+tpl});
+      }
+      closeAll();builder();rail();toast(liveProof?'Reviewer link created. Copy it from the statement builder.':'Sample reviewer view added.');
+    }catch(error){status.textContent=error.message;button.disabled=false}
+  };
+};
+
+function safeReviewMarkup(markup){
+  const template=document.createElement('template');template.innerHTML=markup;
+  const tags=new Set(['DIV','P','SPAN','H2','H3','H4','B','STRONG','I','SMALL','BR','TABLE','THEAD','TBODY','TR','TH','TD','DETAILS','SUMMARY']);
+  function copy(node){
+    if(node.nodeType===Node.TEXT_NODE)return document.createTextNode(node.textContent);
+    if(!tags.has(node.tagName))return document.createDocumentFragment();
+    const clean=document.createElement(node.tagName);
+    const classes=node.getAttribute('class');
+    if(classes)clean.className=classes.replace(/[^a-z0-9 _-]/gi,'');
+    for(const child of node.childNodes)clean.append(copy(child));
+    return clean;
+  }
+  const result=document.createDocumentFragment();
+  for(const child of template.content.childNodes)result.append(copy(child));
+  return result;
+}
+async function openSharedStatement(id){
+  document.body.dataset.sharedStatement='true';
+  const view=document.createElement('main');view.className='wrap';
+  const status=document.createElement('p');status.textContent='Opening Statable statement…';
+  document.body.replaceChildren(view);view.append(status);
+  try{
+    if(!shareToken(id))throw Error('Statement unavailable.');
+    const {snapshot,expiresAt}=await reviewerRequest(id);
+    const paper=document.createElement('article');paper.className='paper';paper.append(safeReviewMarkup(snapshot.markup));
+    const printButton=document.createElement('button');printButton.className='btn';printButton.textContent='Print / Save PDF';
+    printButton.onclick=()=>printStatement(snapshot.template,paper.innerHTML);
+    status.textContent='Shared statement · expires '+new Date(expiresAt).toLocaleString();
+    view.append(printButton,paper);
+  }catch(error){status.textContent=error.message}
+}
 
 /* ---------- reviewer ---------- */
 let rvt='freelance';
@@ -1370,7 +1467,8 @@ const hero=(()=>{
 })();
 
 howInit();
-show(location.hash.slice(1)||'home');
+if(location.hash.startsWith('#share='))openSharedStatement(location.hash.slice(7));
+else show(location.hash.slice(1)||'home');
 }
 </script>
 </body>
