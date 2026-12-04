@@ -78,6 +78,80 @@ function parseAnyReceipt(tx,address){
  if(!tx?.meta||tx.meta.err||!Number.isSafeInteger(tx.blockTime))throw Error('A successful finalized transaction with a timestamp is required.');
  try{return parseReceipt(tx,address)}catch{return parseTokenReceipt(tx,address)}
 }
+function walletMovement(tx,address){
+ const meta=tx?.meta,message=tx?.transaction?.message;
+ if(!meta||!message||!Array.isArray(message.accountKeys))return null;
+ const keys=message.accountKeys.map(key=>typeof key==='string'?key:key.pubkey);
+ const index=keys.indexOf(address);
+ const fee=index===0&&Number.isSafeInteger(meta.fee)?String(meta.fee):'0';
+ const movements=new Map();
+ if(index>=0&&Number.isSafeInteger(meta.preBalances?.[index])&&Number.isSafeInteger(meta.postBalances?.[index])){
+  const delta=BigInt(meta.postBalances[index])-BigInt(meta.preBalances[index])+BigInt(fee);
+  if(delta)movements.set('SOL',{mint:null,units:delta,decimals:9});
+ }
+ for(const [balances,sign] of [[meta.preTokenBalances,-1n],[meta.postTokenBalances,1n]]){
+  for(const balance of balances||[]){
+   const amount=balance.uiTokenAmount;
+   if(balance.owner!==address||typeof balance.mint!=='string'||!/^\d{1,20}$/.test(amount?.amount||'')||
+      !Number.isInteger(amount.decimals)||amount.decimals<0||amount.decimals>255)continue;
+   const current=movements.get(balance.mint);
+   if(current&&current.decimals!==amount.decimals)continue;
+   movements.set(balance.mint,{mint:balance.mint,units:(current?.units??0n)+sign*BigInt(amount.amount),
+    before:(current?.before??0n)+(sign<0n?BigInt(amount.amount):0n),decimals:amount.decimals});
+  }
+ }
+ const changes=[...movements.values()].filter(item=>item.units!==0n).map(item=>({...item,units:item.units.toString(),
+  ...(item.before===undefined?{}:{before:item.before.toString()})}));
+ const jupiter='JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4';
+ const instructions=message.instructions||[];
+ const housekeeping=new Set(['ComputeBudget111111111111111111111111111111','ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL']);
+ return {changes,fee,failed:!!meta.err,jupiter:instructions.filter(i=>i.programId===jupiter).length===1&&instructions.every(i=>i.programId===jupiter||housekeeping.has(i.programId))};
+}
+function displayUnits(units,decimals){
+ const raw=String(units),negative=raw.startsWith('-');
+ const absolute=negative?raw.slice(1):raw;
+ if(!decimals)return raw;
+ const digits=absolute.padStart(decimals+1,'0');
+ const fraction=digits.slice(-decimals).replace(/0+$/,'');
+ return (negative?'-':'')+digits.slice(0,-decimals)+(fraction?'.'+fraction:'');
+}
+const usdcMint='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+function observedTradeResults(entries){
+ const lots=new Map(),results=[];
+ const ordered=entries.filter(entry=>entry.movement&&!entry.movement.failed).sort((a,b)=>a.slot-b.slot);
+ const counts=new Map();
+ for(const e of ordered)counts.set(e.slot,(counts.get(e.slot)||0)+1);
+ for(const entry of ordered){
+  const changes=entry.movement.changes.filter(item=>item.mint);
+  const quote=changes.find(item=>item.mint===usdcMint&&item.decimals===6);
+  const asset=changes.find(item=>item.mint!==usdcMint);
+  const isSwap=entry.movement.jupiter&&entry.movement.changes.length===2&&changes.length===2&&quote&&asset&&
+   BigInt(quote.units)*BigInt(asset.units)<0n&&counts.get(entry.slot)===1;
+  if(!isSwap){
+   for(const change of changes)if(change.mint!==usdcMint)lots.delete(change.mint);
+   continue;
+  }
+  const quantity=BigInt(asset.units),before=BigInt(asset.before??'-1'),payment=BigInt(quote.units);
+  const inventory=lots.get(asset.mint)||[];
+  const known=inventory.reduce((sum,lot)=>sum+lot.quantity,0n);
+  if(known!==before){
+   lots.delete(asset.mint);
+   if(quantity<0n)results.push({signature:entry.signature,mint:asset.mint,pnl:null,reason:'Earlier acquisition cost is missing.'});
+   continue;
+  }
+  if(quantity>0n){inventory.push({quantity,cost:-payment});lots.set(asset.mint,inventory);continue}
+  let remaining=-quantity,cost=0n;
+  if(remaining>known){lots.delete(asset.mint);continue}
+  while(remaining>0n){
+   const lot=inventory[0],used=lot.quantity<remaining?lot.quantity:remaining;
+   const allocated=lot.cost*used/lot.quantity;
+   lot.quantity-=used;lot.cost-=allocated;remaining-=used;cost+=allocated;
+   if(lot.quantity===0n)inventory.shift();
+  }
+  results.push({signature:entry.signature,mint:asset.mint,pnl:(payment-cost).toString()});
+ }
+ return results;
+}
 async function inspectUpstream(receipt,signature,request=api){
  const source=receipt.sourceAccount||receipt.source;
  const cutoff=Date.parse(receipt.at);
@@ -100,7 +174,7 @@ async function inspectUpstream(receipt,signature,request=api){
  }
  return {observed,checked,unavailable,scanned:entries.length,checkedAt:new Date().toISOString()};
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={parseAnyReceipt,verifyProof,signaturePattern,addressPattern};
+if(typeof module!=='undefined'&&module.exports)module.exports={parseAnyReceipt,verifyProof,signaturePattern,addressPattern,walletMovement,displayUnits,observedTradeResults,usdcMint};
 async function importReceipt(signature){
  if(!proof)throw Error('Sign a wallet-control message first.');
  if(!signaturePattern.test(signature))throw Error('Enter a valid transaction signature.');

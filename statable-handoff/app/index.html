@@ -370,6 +370,17 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 @media(max-width:560px){.kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi{padding:14px}.kpi .v{font-size:20px}.kpi .l,.kpi .d{font-size:12.5px}.panel{padding:16px}.g2{gap:10px;margin-top:10px}}
 </style>
       <div class="ph"><div><p class="faint small">Demo workspace · Q3 2026 · USD</p><h1>Good morning, Ada</h1></div><span class="sp"></span><a class="btn sm" href="#receipts">Review receipts</a><a class="btn pri sm" href="#statements">New statement</a></div>
+      <section class="card panel" id="walletOverview" hidden>
+        <h3>Live wallet activity</h3>
+        <div class="wnav" style="flex-wrap:wrap"><a class="btn pri" href="#statements">Generate statement</a><a class="btn" id="overviewImport" href="#connect">Import receipts / change dates</a><button class="btn" id="overviewRefresh">Refresh wallet</button></div>
+        <div id="portfolioStatus" class="tiny muted" role="status"></div>
+        <div id="portfolioBalances"></div>
+        <div id="portfolioFlows"></div>
+        <div id="portfolioTrades"></div>
+        <button class="btn sm" id="portfolioTradeExport" hidden>Export trade results CSV</button>
+        <div id="portfolioActivity"></div>
+        <button class="btn sm" id="portfolioOlder" hidden>Load older transactions</button>
+      </section>
       <div class="kpis" id="kpis"></div>
       <div class="g2">
         <div class="card panel"><h3>Needs your attention <a href="#receipts">All receipts</a></h3><div id="attn"></div></div>
@@ -1083,6 +1094,8 @@ function howInit(){
 
 /* ---------- workspace ---------- */
 function workspace(){
+  $('#walletOverview').hidden=!liveProof;
+  if(liveProof&&!portfolioState)loadPortfolio(true);
   const e=sum(earn()),x=sum(ext()),rev=R.filter(r=>!r.open).length;
   $('#kpis').innerHTML=[
     ['Freelance earnings',usd(e),`${earn().length} receipts counted`],
@@ -1100,6 +1113,96 @@ function workspace(){
   $('#wsStmts').innerHTML=`<div class="lrow" onclick="location.hash='statements'"><span class="av ev-chain">FP</span><span class="t">Freelance Proof<span>Q3 2026 · ${usd(e)}</span></span><span class="num chip ${S.links.length?'ev-ok':''}">${S.links.length?'Shared':'Draft'}</span></div><div class="lrow" onclick="location.hash='statements'"><span class="av ev-doc">SF</span><span class="t">Full Source-of-Funds<span>Q3 2026 · ${usd(x)}</span></span><span class="num chip">Draft</span></div><div class="lrow" style="cursor:default;opacity:.6"><span class="av ev-decl">NP</span><span class="t">Nomad Proof<span>Expansion</span></span><span class="num chip">Soon</span></div>`;
   bindRows($('#v-home').parentElement);
 }
+let portfolioState=null;
+const shortMint=mint=>mint===usdcMint?'USDC':mint?mint.slice(0,6)+'…'+mint.slice(-4):'SOL';
+function portfolioContent(){
+  const p=portfolioState;
+  if(!p)return;
+  const balance=p.balance;
+  $('#portfolioBalances').innerHTML=balance?`<h4>Current balances · finalized</h4><p><strong>${balance.lamports===null?'SOL unavailable':esc(displayUnits(balance.lamports,9))+' SOL'}</strong></p><ul>${balance.tokens.map(token=>`<li>${esc(displayUnits(token.units,token.decimals))} <span title="${esc(token.mint)}">${esc(shortMint(token.mint))}</span></li>`).join('')}</ul>`:'<p>Current balances unavailable.</p>';
+  const items=[...p.entries.values()].sort((a,b)=>b.slot-a.slot);
+  const flows=new Map();
+  for(const item of items){
+    if(item.movement?.failed)continue;
+    for(const change of item.movement?.changes||[]){
+      const key=change.mint||'SOL', flow=flows.get(key)||{mint:change.mint,decimals:change.decimals,incoming:0n,outgoing:0n};
+      const units=BigInt(change.units);
+      if(units>0n)flow.incoming+=units;else flow.outgoing-=units;
+      flows.set(key,flow);
+    }
+  }
+  $('#portfolioFlows').innerHTML='<h4>Money in and out · loaded activity</h4><p class="tiny muted">Wallet balance changes by asset. Includes swaps and transfers. SOL network fees are shown separately per transaction.</p>'+
+    ([...flows.values()].map(flow=>`<p>${esc(shortMint(flow.mint))} · In ${esc(displayUnits(flow.incoming,flow.decimals))} · Out ${esc(displayUnits(flow.outgoing,flow.decimals))}</p>`).join('')||'<p>No wallet balance changes found in the loaded transactions.</p>');
+  const trades=observedTradeResults(items);
+  $('#portfolioTradeExport').hidden=trades.length===0;
+  $('#portfolioTrades').innerHTML='<h4>Trading profit and loss · matched Jupiter trades</h4><p class="tiny muted">Realized in USDC before SOL fees. Only simple Jupiter trades against USDC with a complete matched acquisition cost in loaded history qualify. This is not total wallet P&amp;L.</p>'+
+    (trades.map(trade=>`<p>${esc(shortMint(trade.mint))} · ${trade.pnl===null?'Unresolved: '+esc(trade.reason):esc(displayUnits(trade.pnl,6))+' USDC realized'}</p>`).join('')||'<p>No qualifying sale found yet. Load older activity to find acquisition costs.</p>');
+  $('#portfolioActivity').innerHTML='<h4>Recent transactions</h4>'+ (items.length?`<ul>${items.map(item=>{
+    const movement=item.movement;
+    const details=movement?.failed?'Failed onchain':movement?.changes.length?movement.changes.map(change=>`${change.units.startsWith('-')?'Out':'In'} ${displayUnits(change.units.replace('-',''),change.decimals)} ${shortMint(change.mint)}`).join(' · '):movement?'No wallet asset change detected':'Transaction details unavailable';
+    return `<li>${item.blockTime?esc(new Date(item.blockTime*1000).toISOString().slice(0,10)):'Date unavailable'} · ${esc(details)}${movement&&movement.fee!=='0'?' · Fee '+esc(displayUnits(movement.fee,9))+' SOL':''} · <a href="https://explorer.solana.com/tx/${item.signature}" target="_blank" rel="noopener noreferrer">Explorer</a></li>`;
+  }).join('')}</ul>`:'<p>No finalized transactions found.</p>');
+  $('#portfolioOlder').hidden=!p.sources.some(source=>!source.done);
+}
+async function loadPortfolio(reset){
+  const proof=liveProof;
+  if(!proof||portfolioState?.busy)return;
+  if(reset||!portfolioState)portfolioState={busy:false,entries:new Map(),sources:[],balance:null,partial:false};
+  const p=portfolioState;
+  const status=$('#portfolioStatus'),older=$('#portfolioOlder'),refresh=$('#overviewRefresh');
+  p.busy=true;older.disabled=true;refresh.disabled=true;status.textContent='Loading finalized Solana activity…';
+  try{
+    if(reset||!p.sources.length){
+      const [balance,...programs]=await Promise.allSettled([api('balances',{address:proof.address}),...['spl','2022'].map(program=>api('token-accounts',{address:proof.address,program}))]);
+      if(balance.status==='fulfilled')p.balance=balance.value;
+      p.partial=balance.status==='rejected'||!!p.balance?.partial||programs.some(result=>result.status==='rejected');
+      p.sources=[...new Set([proof.address,...programs.flatMap(result=>result.status==='fulfilled'?result.value:[])])].map(address=>({address,before:'',done:false}));
+      portfolioContent();
+    }
+    const sources=p.sources.filter(source=>!source.done).slice(0,3);
+    const pages=await Promise.allSettled(sources.map(source=>api('history',{address:source.address,...(source.before?{before:source.before}:{})})));
+    const pending=new Map();
+    for(const [index,result] of pages.entries()){
+      if(result.status==='rejected'){p.partial=true;continue}
+      const source=sources[index],page=result.value;
+      for(const item of page)if(signaturePattern.test(item.signature)&&!p.entries.has(item.signature))pending.set(item.signature,item);
+      source.done=page.length<12;
+      if(page.length)source.before=page.at(-1).signature;
+      p.sources.splice(p.sources.indexOf(source),1);p.sources.push(source);
+    }
+    const entries=[...pending.values()];
+    let imported=0;
+    for(let offset=0;offset<entries.length;offset+=4){
+      await Promise.all(entries.slice(offset,offset+4).map(async item=>{
+        const tx=await api('transaction',{signature:item.signature}).catch(()=>null);
+        if(!tx)p.partial=true;
+        p.entries.set(item.signature,{...item,slot:tx?.slot??item.slot,movement:tx?walletMovement(tx,proof.address):null});
+        if(tx&&!tx.meta?.err){
+          try{if(await addLiveReceipt(item.signature,tx))imported++}catch{p.partial=true}
+        }
+      }));
+      portfolioContent();
+    }
+    const more=p.sources.some(source=>!source.done);
+    status.textContent=`${p.entries.size} transactions loaded.`+(imported?` ${imported} new receipts ready for review.`:'')+(p.partial?' Some Solana data could not be retrieved.':'')+(more?' Load older transactions for more history.':' Reached the end of the available history for discovered accounts.');
+  }catch(error){status.textContent=error.message}
+  finally{p.busy=false;older.disabled=false;refresh.disabled=false;portfolioContent()}
+}
+$('#overviewRefresh').onclick=()=>loadPortfolio(true);
+$('#portfolioOlder').onclick=()=>loadPortfolio(false);
+$('#overviewImport').onclick=()=>{S.wstep=2};
+$('#portfolioTradeExport').onclick=()=>{
+  if(!portfolioState)return;
+  const entries=[...portfolioState.entries.values()];
+  const rows=observedTradeResults(entries).map(trade=>{
+    const entry=portfolioState.entries.get(trade.signature);
+    return [entry?.blockTime?new Date(entry.blockTime*1000).toISOString():'',trade.signature,trade.mint,
+      trade.pnl===null?'':displayUnits(trade.pnl,6),trade.pnl===null?'Unresolved acquisition cost':'Matched FIFO before SOL fees'].join(',');
+  });
+  const url=URL.createObjectURL(new Blob([['timestamp_utc,signature,token_mint,realized_pnl_usdc,status',...rows].join('\n')],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='statable-trade-results.csv';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
 const rowLite=r=>`<div class="lrow" data-id="${r.id}"><span class="av" style="background:${r.payer&&P[r.payer]?P[r.payer].col+'18':'var(--paper2)'};color:${r.payer&&P[r.payer]?P[r.payer].col:'var(--ink2)'}">${esc(r.sender[0])}</span><span class="t">${esc(r.sender)}<span>${fdate(r.date)} · ${esc(PUR[r.purpose])}${r.open?' · needs review':''}</span></span><span class="num">${orig(r)}<br><span class="faint tiny">${usd(r.usd)}</span></span></div>`;
 function bindRows(root){$$('[data-id]',document).forEach(e=>{if(e._b)return;e._b=1;e.onclick=()=>openDrawer(e.dataset.id,e.closest('#v-reviewer')?'ro':'')})}
 
@@ -1141,7 +1244,7 @@ $$('.walbtn').forEach(b=>b.onclick=()=>{
       for(const selector of ['#v-workspace .sample','#v-receipts .sample','#v-payers .sample']){
         const note=$(selector);if(note)note.textContent='Live Solana workspace';
       }
-      closeAll();render('connect');accountPanel();toast('Live wallet control verified');
+      closeAll();accountPanel();location.hash='workspace';toast('Live wallet control verified');
     }catch(error){status.textContent=error.message;button.disabled=false}
   };
 });
@@ -1168,9 +1271,9 @@ function runImport(){
   tick();
 }
 const livePrices=new Map();
-async function addLiveReceipt(sig){
+async function addLiveReceipt(sig,providedTransaction){
   if(R.some(r=>r.sig===sig))return false;
-  const tx=await api('transaction',{signature:sig});
+  const tx=providedTransaction??await api('transaction',{signature:sig});
   let facts;
   try{facts=parseAnyReceipt(tx,liveProof.address)}catch{return false}
   const date=facts.at.slice(0,10);

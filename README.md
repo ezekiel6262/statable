@@ -46,3 +46,5 @@ These handoff screenshots show the sample layout before the latest live-account 
 ## Current coverage
 
 Live import covers eligible direct transfers. Networks with incomplete RPC history, closed token accounts, swaps, and multi-transfer transactions can leave gaps. Reports are USD-only. Public links recheck the submitted direct receipts and their price evidence and currently accept up to 20 rows. Upstream leads stay in the local preview and PDF. Document uploads, multi-wallet reconciliation, and automated historical backfill are pending. Verify confirmation and recovery email delivery with your Supabase Auth configuration before release.
+
+The wallet overview loads finalized SOL and SPL balances and recent net changes per asset. It separates SOL network fees from the observed changes. The trading section matches simple Jupiter v6 token/USDC swaps when the loaded balances reconcile to known FIFO lots. It reports realized trading P&L in USDC before SOL fees and can export the available trade results as CSV. Other swaps, missing cost basis, off-wallet trades, and unrealized P&L are outside this calculation.

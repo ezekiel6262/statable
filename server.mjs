@@ -32,6 +32,36 @@ export async function handleRequest(req, res) {
         if(!supabaseUrl||!publishableKey?.startsWith('sb_publishable_'))return send(503,{error:'Account sign-in is not configured yet.'});
         return send(200,{url:supabaseUrl,publishableKey});
       }
+      if(url.pathname==='/api/balances'){
+        const address=url.searchParams.get('address')||'';
+        if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address))return send(400,{error:'Invalid wallet address.'});
+        const rpc=async(method,params)=>{
+          const result=await fetch(process.env.STATABLE_SOLANA_RPC||'https://api.mainnet-beta.solana.com',{
+            method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(9000),
+            body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
+          const data=await result.json();
+          if(!result.ok||data.error||data.result?.value===undefined)throw Error('Balance lookup failed.');
+          return data.result.value;
+        };
+        const programs=['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
+        const [native,...spl]=await Promise.allSettled([rpc('getBalance',[address,{commitment:'finalized'}]),...programs.map(programId=>
+          rpc('getTokenAccountsByOwner',[address,{programId},{encoding:'jsonParsed',commitment:'finalized'}]))]);
+        if(native.status!=='fulfilled'&&spl.every(result=>result.status==='rejected'))return send(502,{error:'Solana could not load balances. Retry shortly.'});
+        const holdings=new Map();
+        for(const result of spl){
+          if(result.status!=='fulfilled'||!Array.isArray(result.value))continue;
+          for(const account of result.value){
+            const info=account.account?.data?.parsed?.info;
+            const raw=info?.tokenAmount?.amount,decimals=info?.tokenAmount?.decimals;
+            if(info?.owner!==address||typeof info.mint!=='string'||!/^\d{1,20}$/.test(raw||'')||!Number.isInteger(decimals)||decimals<0||decimals>255)continue;
+            const current=holdings.get(info.mint);
+            if(current&&current.decimals!==decimals)continue;
+            holdings.set(info.mint,{mint:info.mint,units:((current?BigInt(current.units):0n)+BigInt(raw)).toString(),decimals});
+          }
+        }
+        return send(200,{lamports:native.status==='fulfilled'&&Number.isSafeInteger(native.value)?String(native.value):null,
+          tokens:[...holdings.values()].filter(item=>item.units!=='0'),partial:[native,...spl].some(result=>result.status==='rejected')});
+      }
       const asset = assets.get(url.pathname);
       if (asset) return send(200, await readFile(new URL(asset[0], import.meta.url)), asset[1]);
       let upstream, options = {};
@@ -71,7 +101,7 @@ export async function handleRequest(req, res) {
       if (url.pathname === '/api/token-accounts') return Array.isArray(data.result?.value)?send(200,data.result.value.map(a=>a.pubkey)):send(502,{error:'Invalid token account response.'});
       if (url.pathname === '/api/history') {
         if (!Array.isArray(data.result)) return send(502, {error: 'Invalid history response.'});
-        return send(200, data.result.map(({signature, blockTime, err}) => ({signature, blockTime, err})));
+        return send(200, data.result.map(({signature, blockTime, err, slot}) => ({signature, blockTime, err, slot})));
       }
       return send(200, {price: data.market_data?.current_price?.usd ?? null});
     } catch {
