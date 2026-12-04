@@ -2,11 +2,11 @@
 
 Statable turns reviewed Solana receipts into a Freelance Proof or Full Source-of-Funds statement for an application reviewer. The evidence records what happened onchain, the applicant's explanation, and the USD valuation or price gap.
 
-[Production](https://statable-proof.vercel.app/) · [Sample reviewer view](https://statable-proof.vercel.app/#reviewer)
+[Production](https://statable-proof.vercel.app/) · [Demo workspace](https://statable-proof.vercel.app/demo/) · [Sample reviewer view](https://statable-proof.vercel.app/demo/#reviewer)
 
 ## Judge walkthrough
 
-1. Open the sample reviewer view. Compare both statements and inspect the pooled payout and own-wallet transfer. Sample names, payments, valuations, and signatures are fictional.
+1. Open the separate demo workspace. Compare both statements and inspect the pooled payout and own-wallet transfer. Sample names, payments, valuations, and signatures are fictional. The live workspace starts empty.
 2. Open Wallets and use Phantom for the live flow. Sign a message and select a date range. Scan for an existing finalized direct SOL, SPL, or Token-2022 receipt. No transfer is required.
 3. Review the source, purpose, and price. In Statements, preview the disclosure and check the dates and scan coverage before exporting the PDF.
 4. Sign in with a confirmed Statable account to publish a reviewer link. Open it in another browser, inspect the evidence, then revoke the link and reload the reviewer page.

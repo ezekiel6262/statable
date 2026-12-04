@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {start} from '../server.mjs';
+
+test('live and demo routes serve separate fixture sets',async t=>{
+  const server=start(0);
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const origin='http://127.0.0.1:'+server.address().port;
+  const [live,demo]=await Promise.all(['/','/demo'].map(async path=>{
+    const response=await fetch(origin+path);
+    assert.equal(response.status,200);
+    return response.text();
+  }));
+  assert.match(live,/data-statable-mode="live"/);
+  assert.match(live,/const R=\[\];/);
+  assert.doesNotMatch(live,/id:'r1',date:/);
+  assert.doesNotMatch(live,/<h3>What an explorer shows<\/h3>/);
+  assert.match(live,/SOL balance/);
+  assert.match(live,/Link wallet &amp; save to account/);
+  assert.match(demo,/data-statable-mode="demo"/);
+  assert.match(demo,/id:'r1',date:/);
+  assert.match(demo,/<h3>What an explorer shows<\/h3>/);
+  for(const page of [live,demo]){
+    for(const script of page.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(script[1]);
+  }
+});

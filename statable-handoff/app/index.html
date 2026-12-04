@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
+[hidden]{display:none!important}
 /* VOICE: calm, exact, trustworthy - a compliance tool that feels like a well made consumer app.
    IDEA: a certified bank statement assembled from loose receipts, each one carrying its own evidence.
    PICTURE: a 3D scene where funds travel from sources, become receipt cards, and land in a statement.
@@ -110,7 +111,7 @@ body.inapp .top,body.bare .top{display:none}
       <p class="lede">Statable turns a Solana wallet history into a source-of-funds statement a visa officer, landlord or grant committee can actually review: every receipt, the evidence behind it, and the questions still open.</p>
       <div class="cta">
         <a class="btn blue" href="#connect">Build my statement</a>
-        <a class="btn" href="#reviewer">Open a sample statement</a>
+        <a class="btn" href="/demo">Try the demo</a>
       </div>
       <div class="meta">
         <span class="chip ev-chain"><i></i>Verified onchain</span>
@@ -120,7 +121,7 @@ body.inapp .top,body.bare .top{display:none}
       </div>
     </div>
     <div id="hero3d" aria-label="3D illustration: funds flow from four sources, become receipt cards and land in a statement">
-      <div class="fall"><div class="fallstack"><div></div><div></div><div style="padding:24px"><b>Freelance Proof</b><p class="small muted">Q3 2026 · USD</p></div></div></div>
+      <div class="fall"><div class="fallstack"><div></div><div></div><div style="padding:24px"><b>Freelance Proof</b><p class="small muted">Solana receipt evidence</p></div></div></div>
     </div>
   </div>
 </div>
@@ -144,6 +145,7 @@ body.inapp .top,body.bare .top{display:none}
     <p class="eyebrow">The gap</p>
     <h2 class="h2">A wallet history shows that money moved. A reviewer needs to know why.</h2>
     <p class="sub">Who paid, what it was for, how it was valued, and which receipts count toward the number on the application. Statable puts those answers next to the transactions, with the evidence for each one.</p>
+    <!-- BEGIN DEMO HTML -->
     <div class="prob">
       <div class="card">
         <h3>What an explorer shows</h3>
@@ -162,6 +164,7 @@ body.inapp .top,body.bare .top{display:none}
         <p class="sample" style="margin-top:12px">Sample data from the demo workspace.</p>
       </div>
     </div>
+    <!-- END DEMO HTML -->
   </div>
 </section>
 
@@ -369,11 +372,13 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}}
 @media(max-width:560px){.kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi{padding:14px}.kpi .v{font-size:20px}.kpi .l,.kpi .d{font-size:12.5px}.panel{padding:16px}.g2{gap:10px;margin-top:10px}}
 </style>
-      <div class="ph"><div><p class="faint small">Demo workspace · Q3 2026 · USD</p><h1>Good morning, Ada</h1></div><span class="sp"></span><a class="btn sm" href="#receipts">Review receipts</a><a class="btn pri sm" href="#statements">New statement</a></div>
+      <div class="ph"><div><p class="faint small" id="workspaceMode"></p><h1 id="workspaceTitle">Wallet overview</h1></div><span class="sp"></span><a class="btn sm" href="#connect">Profile &amp; wallets</a><a class="btn pri sm" href="#statements">Statements</a></div>
+      <section class="card panel" id="walletWelcome" hidden><h3>Connect a wallet to see balances and activity</h3><p class="muted">Verify your Solana wallet with Phantom. No transaction or transfer is required.</p><a class="btn pri" href="#connect">Connect wallet</a></section>
       <section class="card panel" id="walletOverview" hidden>
         <h3>Live wallet activity</h3>
         <div class="wnav" style="flex-wrap:wrap"><a class="btn pri" href="#statements">Generate statement</a><a class="btn" id="overviewImport" href="#connect">Import receipts / change dates</a><button class="btn" id="overviewRefresh">Refresh wallet</button></div>
         <div id="portfolioStatus" class="tiny muted" role="status"></div>
+        <div class="kpis" id="portfolioSummary"></div>
         <div id="portfolioBalances"></div>
         <div id="portfolioFlows"></div>
         <div id="portfolioTrades"></div>
@@ -381,6 +386,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
         <div id="portfolioActivity"></div>
         <button class="btn sm" id="portfolioOlder" hidden>Load older transactions</button>
       </section>
+      <div id="demoWorkspace" hidden>
       <div class="kpis" id="kpis"></div>
       <div class="g2">
         <div class="card panel"><h3>Needs your attention <a href="#receipts">All receipts</a></h3><div id="attn"></div></div>
@@ -389,6 +395,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
       <div class="g2">
         <div class="card panel"><h3>Recent receipts <a href="#receipts">Open</a></h3><div id="recent"></div></div>
         <div class="card panel"><h3>Statements <a href="#statements">Builder</a></h3><div id="wsStmts"></div></div>
+      </div>
       </div>
     </section>
 
@@ -421,7 +428,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 .explain .sigbox{background:#1b1f29;color:#aab1c2}
 @media(max-width:1000px){.wiz{grid-template-columns:1fr}.fgrid{grid-template-columns:1fr}}
 </style>
-      <div class="ph"><div><p class="faint small">Step 1 and 2 of 5</p><h1>Prove wallet control</h1></div></div>
+      <div class="ph"><div><p class="faint small" id="connectMode"></p><h1 id="connectTitle">Profile &amp; wallets</h1></div></div>
       <div class="wiz">
         <div class="card wz">
           <div class="wstep" data-w="0">
@@ -456,10 +463,10 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
             <div class="log" id="impLog"></div>
             <div class="wnav"><button class="btn" data-prev>Change dates</button><a class="btn pri" href="#receipts" id="impGo" style="display:none">Review 10 receipts</a></div>
           </div>
-          <div class="wnav">
+          <div class="wnav" id="accountActions">
             <button class="btn sm" id="walletSignOut" hidden>Disconnect wallet</button>
             <button class="btn sm" id="accountOpen">Statable account</button>
-            <button class="btn sm" id="accountSave" hidden>Save to account</button>
+            <button class="btn sm" id="accountSave" hidden>Link wallet &amp; save to account</button>
             <button class="btn sm" id="accountLoad" hidden>Restore from account</button>
           </div>
           <p class="tiny muted" id="accountStatus" role="status"></p>
@@ -859,6 +866,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 <script src="/account.js"></script>
 <script>
 {
+const DEMO=document.documentElement.dataset.statableMode==='demo'||location.pathname.startsWith('/demo');
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const usd=n=>n==null?'unpriced':n.toLocaleString('en-US',{style:'currency',currency:'USD'});
@@ -868,7 +876,7 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PUR={client:'Client payment',recurring:'Recurring payment',salary:'Documented salary',grant:'Grant',gift:'Gift',reward:'Airdrop or reward',reimb:'Reimbursement',own:'Own-wallet transfer',swap:'Swap (conversion)',unknown:'Unknown receipt'};
 const EARN=new Set(['client','recurring','salary']);
 const EVL={chain:'Verified onchain',doc:'Document supported',decl:'Identified by applicant',warn:'Origin unresolved'};
-let ME='9WzD…AWWM';
+let ME=DEMO?'9WzD…AWWM':'';
 let liveProof=null;
 const walletStorageKey=()=> 'statable:review:v1:'+liveProof.address;
 function walletWorkspace(){
@@ -897,7 +905,8 @@ function applyWalletWorkspace(saved){
     S.links=Array.isArray(saved.links)?saved.links.filter(l=>shareToken(l.id)&&shareToken(l.key)):S.links;
     return R.length>0;
 }
-const period=()=>liveProof?`${$('#dFrom').value} to ${$('#dTo').value}`:'1 Jul to 30 Sep 2026';
+const period=()=>liveProof?`${$('#dFrom').value} to ${$('#dTo').value}`:DEMO?'1 Jul to 30 Sep 2026':'Choose dates in Wallets';
+/* BEGIN DEMO FIXTURES */
 const R=[
  {id:'r1',date:'2026-07-03',time:'10:14:02',asset:'USDC',amt:2400,price:1,from:'7xKpQe…Acm3',sender:'Acme Studio',payer:'acme',sev:'decl',purpose:'recurring',count:true,mech:'SPL transfer',sig:'5hT2xk…q9Lm',recs:[['doc','Invoice INV-0412.pdf']],trail:[['Acme Studio wallet','decl'],['Your wallet','chain']],stop:null},
  {id:'r2',date:'2026-08-02',time:'09:51:40',asset:'USDC',amt:2400,price:1,from:'7xKpQe…Acm3',sender:'Acme Studio',payer:'acme',sev:'decl',purpose:'recurring',count:true,mech:'SPL transfer',sig:'3Bv9Lc…Yt2a',recs:[['doc','Invoice INV-0431.pdf']],trail:[['Acme Studio wallet','decl'],['Your wallet','chain']],stop:null},
@@ -916,6 +925,7 @@ const P={
  lumen:{name:'Lumen Grants DAO',addr:'LumNtr…G7ra',ev:'doc',evt:'Public treasury listing',past:true,future:true,col:'#0f8a5f'},
  kestrel:{name:'Kestrel Agency',addr:'PoOLpy…v9Xe (shared payout)',ev:'decl',evt:'Identified by applicant',past:false,future:false,col:'#e5481b',shared:true}
 };
+/* END DEMO FIXTURES */
 const S={tpl:'freelance',wallets:[],signed:false,links:[],imported:false,wstep:0};
 R.forEach(r=>r.usd=r.price==null?null:+(r.amt*r.price).toFixed(2));
 
@@ -934,6 +944,7 @@ const APP=['workspace','connect','receipts','payers','statements'];
 const ROUTES=['home','docs','reviewer',...APP];
 function show(name){
   if(!ROUTES.includes(name))name='home';
+  if(!DEMO&&!liveProof&&name==='reviewer')name='statements';
   const bar=$('#bar');bar.style.opacity=1;bar.style.width='70%';
   const go=()=>{
     $$('.view').forEach(v=>v.classList.toggle('on',v.dataset.view===name));
@@ -951,7 +962,10 @@ function show(name){
   setTimeout(()=>{bar.style.width='100%';setTimeout(()=>{bar.style.opacity=0;setTimeout(()=>bar.style.width=0,300)},200)},120);
 }
 addEventListener('hashchange',()=>{
-  if(location.hash.startsWith('#share='))openSharedStatement(location.hash.slice(7));
+  if(location.hash.startsWith('#share=')){
+    if(DEMO)location.replace('/'+location.hash);
+    else openSharedStatement(location.hash.slice(7));
+  }
   else if(document.body.dataset.sharedStatement)location.reload();
   else show(location.hash.slice(1));
 });
@@ -969,11 +983,11 @@ function render(n){
   if(n==='docs')docsInit();
 }
 function accountPanel(){
-  if(typeof statableAccount==='undefined')return;
+  if(DEMO||typeof statableAccount==='undefined')return;
   const user=statableAccount.user();
   $('#accountOpen').textContent=user?'Sign out of account':'Create account / Sign in';
   $('#accountSave').hidden=$('#accountLoad').hidden=!(user&&liveProof);
-  $('#accountStatus').textContent=user?'Signed in as '+user.email+(liveProof?' · Wallet verified':' · Connect and verify a wallet to restore its workspace.'):'';
+  $('#accountStatus').textContent=user?'Signed in as '+user.email+(liveProof?' · Verified wallet '+liveProof.address:' · Connect and verify a wallet to restore its workspace.'):'Create a live account to keep a backup of receipt reviews and Saved Payers.';
 }
 $('#accountOpen').onclick=async()=>{
   if(statableAccount.user()){
@@ -1062,6 +1076,7 @@ function rail(){
 }
 function sideWal(){
   $('#sideWal').innerHTML=S.signed?`<b>${S.wallets.length} wallet${S.wallets.length>1?'s':''} proven</b><p class="mono faint" style="margin-top:4px">${S.wallets.map(w=>esc(w.a)).join('<br>')}</p>`:`<b>No wallet proven</b><p class="faint" style="margin:4px 0 8px">Demo data is shown until you sign.</p><a class="btn sm blue" href="#connect" style="color:#fff;background:var(--blue);min-height:36px">Connect</a>`;
+  if(!DEMO&&!liveProof)$('#sideWal').innerHTML='<b>No wallet connected</b><p class="faint">Connect Phantom to view live balances.</p><a class="btn sm blue" href="#connect">Connect wallet</a>';
   if(liveProof){
     const signOut=document.createElement('button');signOut.className='btn sm';signOut.textContent='Sign out';
     signOut.onclick=()=>$('#walletSignOut').click();$('#sideWal').append(signOut);
@@ -1070,6 +1085,11 @@ function sideWal(){
 
 /* ---------- home ---------- */
 function homeStmts(){
+  if(!DEMO){
+    $('#homeStmts').innerHTML='<div class="card stmt"><h3>Freelance Proof</h3><p class="muted">Reviewed client payments, historical valuations, and the receipts included in earnings.</p></div><div class="card stmt"><h3>Full Source-of-Funds</h3><p class="muted">Disclosed incoming receipts, original amounts, classifications, and unresolved questions.</p></div>';
+    $('#homeRecon').hidden=true;
+    return;
+  }
   const e=sum(earn()),x=sum(ext());
   $('#homeStmts').innerHTML=`
   <div class="card stmt"><span class="chip ev-chain"><i></i>MVP</span><div class="tot num">${usd(e)}</div><p class="muted">Freelance Proof · reviewed freelance earnings, Q3 2026</p><ul>${earn().map(r=>`<li><span>${esc(r.sender)}</span><span class="num">${usd(r.usd)}</span></li>`).join('')}</ul></div>
@@ -1094,8 +1114,13 @@ function howInit(){
 
 /* ---------- workspace ---------- */
 function workspace(){
+  $('#demoWorkspace').hidden=!DEMO;
+  $('#walletWelcome').hidden=DEMO||!!liveProof;
+  $('#workspaceTitle').textContent=DEMO?'Demo workspace':'Wallet overview';
+  $('#workspaceMode').textContent=DEMO?'Fictional sample data · Q3 2026':'Solana mainnet';
   $('#walletOverview').hidden=!liveProof;
   if(liveProof&&!portfolioState)loadPortfolio(true);
+  if(!DEMO)return;
   const e=sum(earn()),x=sum(ext()),rev=R.filter(r=>!r.open).length;
   $('#kpis').innerHTML=[
     ['Freelance earnings',usd(e),`${earn().length} receipts counted`],
@@ -1131,6 +1156,13 @@ function portfolioContent(){
       flows.set(key,flow);
     }
   }
+  const sol=flows.get('SOL');
+  $('#portfolioSummary').innerHTML=[
+    ['SOL balance',balance?.lamports==null?'Unavailable':displayUnits(balance.lamports,9)],
+    ['SOL inflow',items.length?displayUnits(sol?.incoming??0n,9):'—'],
+    ['SOL outflow',items.length?displayUnits(sol?.outgoing??0n,9):'—'],
+    ['Transactions loaded',String(items.length)]
+  ].map(([label,value])=>`<div class="card kpi"><div class="l">${label}</div><div class="v num">${esc(value)}</div></div>`).join('');
   $('#portfolioFlows').innerHTML='<h4>Money in and out · loaded activity</h4><p class="tiny muted">Wallet balance changes by asset. Includes swaps and transfers. SOL network fees are shown separately per transaction.</p>'+
     ([...flows.values()].map(flow=>`<p>${esc(shortMint(flow.mint))} · In ${esc(displayUnits(flow.incoming,flow.decimals))} · Out ${esc(displayUnits(flow.outgoing,flow.decimals))}</p>`).join('')||'<p>No wallet balance changes found in the loaded transactions.</p>');
   const trades=observedTradeResults(items);
@@ -1208,6 +1240,15 @@ function bindRows(root){$$('[data-id]',document).forEach(e=>{if(e._b)return;e._b
 
 /* ---------- connect wizard ---------- */
 function wiz(){
+  $('#connectTitle').textContent=DEMO?'Prove wallet control':'Profile & wallets';
+  $('#connectMode').textContent=DEMO?'Demo workspace':'Live workspace';
+  $('#accountActions').hidden=DEMO;
+  if(!DEMO){
+    $$('.walbtn').forEach(button=>button.hidden=button.dataset.wal!=='Phantom');
+    $('#addWal').hidden=true;
+    $$('#perSeg button').forEach(button=>button.hidden=['q3','h2'].includes(button.dataset.p));
+    if(!liveProof)$('#sigPrev').textContent='A wallet-control message appears in Phantom when you connect.';
+  }
   $$('.wstep').forEach(w=>w.classList.toggle('on',+w.dataset.w===S.wstep));
   $('#walList').innerHTML=S.wallets.map(w=>`<div class="okrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l4 4 10-10"/></svg><span><b>${esc(w.n)}</b> · <span class="mono">${esc(w.a)}</span></span><span style="margin-left:auto" class="tiny">signed ${esc(w.t)}</span></div>`).join('');
   $('#addWal').disabled=S.wallets.length>1;
@@ -1220,10 +1261,10 @@ function signFlow(name,addr,cb){
 }
 $$('.walbtn').forEach(b=>b.onclick=()=>{
   const demo=()=>signFlow(b.dataset.wal,'9WzDXwBb…AWWM',t=>{S.wallets=[{n:b.dataset.wal,a:ME,t}];S.signed=true;S.wstep=1;toast('Demo wallet linked');render('connect')});
+  if(DEMO){demo();return}
   if(liveProof){toast('Reload to start a separate demo or wallet session.');return}
-  if(b.dataset.wal!=='Phantom'||typeof linkWallet!=='function'){demo();return}
-  modal('<h3>Connect Phantom</h3><p class="muted">Sign a wallet-control message to import a real SOL receipt, or continue with fictional demo data.</p><div class="wnav"><button class="btn" id="demoPhantom">Use demo</button><button class="btn pri" id="livePhantom">Connect Phantom</button></div><p id="connectStatus" role="status"></p>');
-  $('#demoPhantom').onclick=demo;
+  if(b.dataset.wal!=='Phantom'||typeof linkWallet!=='function'){toast('Open Statable in a browser with Phantom installed.');return}
+  modal('<h3>Connect Phantom</h3><p class="muted">Sign a wallet-control message to load your real Solana balances and transactions.</p><div class="wnav"><button class="btn" data-x>Cancel</button><button class="btn pri" id="livePhantom">Connect Phantom</button></div><p id="connectStatus" role="status"></p>');
   $('#livePhantom').onclick=async e=>{
     const button=e.currentTarget,status=$('#connectStatus');button.disabled=true;
     try{
@@ -1265,6 +1306,7 @@ $$('#perSeg button').forEach(b=>b.onclick=()=>{
 });
 function runImport(){
   if(liveProof){liveImport();return}
+  if(!DEMO){toast('Connect your wallet before importing.');return}
   const lines=['Fetching signatures for 9WzD…AWWM','Fetching signatures for 8gRt…L3dg','Parsing 10 finalized receipts','Matching 4 receipts to Saved Payer "Acme Studio"','Pricing via CoinGecko daily snapshots','1 receipt unpriced (ORBT): kept visible, left out of fiat totals','Tracing upstream sources: 1 stops at a pooled payout wallet','Done'];
   let i=0;$('#impLog').innerHTML='';$('#impGo').style.display='none';
   const tick=()=>{$('#impBar').style.width=((i+1)/lines.length*100)+'%';$('#impLog').insertAdjacentHTML('beforeend',`<span>${i===lines.length-1?'✓':'›'} ${esc(lines[i])}</span>`);i++;if(i<lines.length)setTimeout(tick,RM?0:380);else{S.imported=true;$('#impGo').style.display='';rail()}};
@@ -1525,7 +1567,8 @@ function builder(){
   $('#statementCoverage').textContent=liveProof?
     `${periodRows().length} imported receipts · ${periodRows().filter(r=>r.usd===null).length} unpriced. `+
       (completedScanPeriod===period()?'Scan finished for the wallet and token accounts found. Closed accounts may be missing.':'History may be partial. Return to Wallets to scan more activity.'):
-    'Fictional sample receipts.';
+    DEMO?'Fictional sample receipts.':'Connect your Phantom wallet and import activity to generate a statement.';
+  $('#pdfBtn').disabled=$('#linkBtn').disabled=!DEMO&&(!liveProof||!periodRows().length);
   $('#tpls').innerHTML=TPL.map(t=>`<button class="tpl ${S.tpl===t[0]?'on':''}" data-t="${t[0]}" ${t[3]?'':'disabled'}><span class="rd"></span><span><b>${t[1]}</b><small>${t[2]}</small></span>${t[3]?'':'<span class="chip">Soon</span>'}</button>`).join('');
   $$('.tpl').forEach(b=>b.onclick=()=>{S.tpl=b.dataset.t;const pp=$('#paper');pp.classList.add('flip');setTimeout(()=>{builder();pp.classList.remove('flip')},RM?0:220)});
   $('#paper').innerHTML=paperHTML(S.tpl);
@@ -1548,6 +1591,7 @@ function builder(){
 }
 ['dTrail','dRec','dAddr'].forEach(i=>$('#'+i).onchange=()=>$('#paper').innerHTML=paperHTML(S.tpl));
 function paperHTML(t){
+  if(!DEMO&&!liveProof)return '<h3>No live receipts loaded</h3><p><a href="#connect">Connect a wallet</a> to scan real transactions and create a statement.</p>';
   const html=renderPaper(t);
   if(!liveProof)return html;
   let disclosed=html.replace('Ada Okafor · wallets','Wallet')
@@ -1637,7 +1681,7 @@ $('#linkBtn').onclick=()=>{
         S.links.unshift({id:result.id,key:result.revocationKey,url:url.href,exp:days,expiresAt:result.expiresAt,tpl});
         saveWalletReview();
       }else{
-        S.links.unshift({url:location.origin+'/#reviewer',exp:days,tpl:'Demo · '+tpl});
+        S.links.unshift({url:location.origin+'/demo/#reviewer',exp:days,tpl:'Demo · '+tpl});
       }
       closeAll();builder();rail();toast(liveProof?'Reviewer link created. Copy it from the statement builder.':'Sample reviewer view added.');
     }catch(error){status.textContent=error.message;button.disabled=false}
@@ -1804,14 +1848,31 @@ const hero=(()=>{
   return api;
 })();
 
-howInit();
-if(location.hash.startsWith('#share='))openSharedStatement(location.hash.slice(7));
+if(DEMO){
+  howInit();
+  const banner=document.createElement('div');
+  banner.style.cssText='position:fixed;right:14px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:65;background:var(--ink);color:white;border-radius:9px;padding:8px 12px;font-size:13px';
+  banner.innerHTML='Demo · fictional data &nbsp; <a href="/" style="color:inherit">Open live Statable</a>';
+  document.body.append(banner);
+}else{
+  $('#how').hidden=true;
+  for(const link of $$('a[href="#reviewer"]'))if(!link.closest('#side'))link.href='/demo/#reviewer';
+  for(const selector of ['#v-receipts .sample','#v-payers .sample']){
+    const note=$(selector);if(note)note.textContent='Only data from your connected wallet appears here.';
+  }
+  const unsupported=$$('.walbtn').filter(button=>button.dataset.wal!=='Phantom');
+  unsupported.forEach(button=>button.hidden=true);
+}
+if(location.hash.startsWith('#share=')){
+  if(DEMO)location.replace('/'+location.hash);
+  else openSharedStatement(location.hash.slice(7));
+}
 else {
   const callback=new URLSearchParams(location.hash.slice(1));
   const recovery=callback.get('type')==='recovery'?callback.get('access_token'):null;
   if(callback.has('access_token'))history.replaceState(null,'',location.pathname+'#connect');
-  show(location.hash.slice(1)||'home');
-  if(typeof statableAccount!=='undefined'){
+  show(location.hash.slice(1)||(DEMO?'workspace':'home'));
+  if(!DEMO&&typeof statableAccount!=='undefined'){
     if(recovery)openPasswordReset(recovery);
     else statableAccount.restore().then(accountPanel);
   }

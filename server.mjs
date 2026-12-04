@@ -3,11 +3,10 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {createReviewerHandler} from './reviewer-links.mjs';
 import {historicalPrice} from './market-data.mjs';
+import {renderUi} from './render-ui.mjs';
 const reviewerLinks=createReviewerHandler(process.env.VERCEL?undefined:process.env.STATABLE_LOCAL_REVIEW_DIR);
 
 const assets = new Map([
-  ['/', ['statable-handoff/app/index.html', 'text/html; charset=utf-8']],
-  ['/index.html', ['statable-handoff/app/index.html', 'text/html; charset=utf-8']],
   ['/statable.html', ['statable.html', 'text/html; charset=utf-8']],
   ['/wallet.js', ['wallet.js', 'text/javascript; charset=utf-8']],
   ['/account.js', ['account.js', 'text/javascript; charset=utf-8']],
@@ -26,6 +25,9 @@ export async function handleRequest(req, res) {
     try {
       if(url.pathname==='/api/reviewer-links')return await reviewerLinks(req,res,url,send);
       if (req.method !== 'GET') return send(405, {error: 'Method not allowed'});
+      if(['/','/index.html','/demo','/demo/','/demo/index.html'].includes(url.pathname)){
+        return send(200,await renderUi(url.pathname.startsWith('/demo')),'text/html; charset=utf-8');
+      }
       if(url.pathname==='/api/account-config'){
         const supabaseUrl=process.env.SUPABASE_URL;
         const publishableKey=process.env.SUPABASE_PUBLISHABLE_KEY;

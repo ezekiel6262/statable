@@ -1,9 +1,14 @@
-import {copyFile, mkdir} from 'node:fs/promises';
+import {copyFile, mkdir, writeFile} from 'node:fs/promises';
+import {renderUi} from './render-ui.mjs';
 
 const output = new URL('./dist/', import.meta.url);
 await mkdir(output, {recursive: true});
+await mkdir(new URL('demo/',output),{recursive:true});
+await Promise.all([
+  writeFile(new URL('index.html',output),await renderUi(false)),
+  writeFile(new URL('demo/index.html',output),await renderUi(true)),
+]);
 for (const [source, filename] of [
-  ['statable-handoff/app/index.html', 'index.html'],
   ['wallet.js', 'wallet.js'],
   ['account.js', 'account.js'],
 ]) {
