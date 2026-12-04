@@ -897,7 +897,7 @@ const ext=()=>periodRows().filter(r=>!['own','swap'].includes(r.purpose)&&r.usd!
 const sum=a=>a.reduce((s,r)=>s+r.usd,0);
 const openN=()=>R.filter(r=>r.open).length;
 const chip=(k,t)=>`<span class="chip ev-${k}"><i></i>${esc(t||EVL[k])}</span>`;
-const orig=r=>r.conv?esc(r.conv):`${r.amt.toLocaleString('en-US')} ${esc(r.asset)}`;
+const orig=r=>r.conv?esc(r.conv):`${r.facts?.decimalAmount?esc(r.facts.decimalAmount):r.amt.toLocaleString('en-US')} ${esc(r.asset)}`;
 const fdate=d=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
 
@@ -1053,28 +1053,32 @@ async function addLiveReceipt(sig){
   if(R.some(r=>r.sig===sig))return false;
   const tx=await api('transaction',{signature:sig});
   let facts;
-  try{facts=parseReceipt(tx,liveProof.address)}catch{return false}
+  try{facts=parseAnyReceipt(tx,liveProof.address)}catch{return false}
   const date=facts.at.slice(0,10);
   if(date<$('#dFrom').value||date>$('#dTo').value)return false;
-  if(!livePrices.has(date)){
-    const quote=await api('price',{coin:'solana',date}).catch(()=>null);
-    if(quote)livePrices.set(date,Number.isFinite(quote.price)&&quote.price>0?quote.price:null);
+  const priceKey=(facts.mint||'SOL')+':'+date;
+  if(!livePrices.has(priceKey)){
+    const quote=await api('price',{...(facts.mint?{mint:facts.mint}:{coin:'solana'}),date}).catch(()=>null);
+    if(quote)livePrices.set(priceKey,quote);
   }
-  const price=livePrices.get(date)??null, amt=facts.lamports/1e9;
+  const quote=livePrices.get(priceKey),price=Number.isFinite(quote?.price)&&quote.price>0?quote.price:null;
+  const amt=facts.mint?Number(facts.decimalAmount):facts.lamports/1e9;
+  const asset=facts.mint?(quote?.symbol||('Mint '+facts.mint.slice(0,6)+'…'+facts.mint.slice(-4))):'SOL';
   if(R.some(r=>r.sig===sig))return false;
   const payer=P[facts.source]?.future?facts.source:null;
-  R.push({id:'live-'+R.length,date,time:facts.at.slice(11,19),asset:'SOL',amt,price,usd:price===null?null:+(amt*price).toFixed(2),from:facts.source,sender:payer?P[payer].name:facts.source,payer,sev:payer?'decl':'chain',purpose:'unknown',count:false,open:true,mech:'System transfer',sig,recs:[],trail:[[facts.source,'chain'],[liveProof.address,'chain']],stop:null,facts});
+  const value=price===null?null:amt*price;
+  R.push({id:'live-'+R.length,date,time:facts.at.slice(11,19),asset,amt,price,usd:Number.isFinite(value)?+value.toFixed(2):null,from:facts.source,sender:payer?P[payer].name:facts.source,payer,sev:payer?'decl':'chain',purpose:'unknown',count:false,open:true,mech:facts.mint?'Token transfer':'System transfer',sig,recs:[],trail:[[facts.source,'chain'],[liveProof.address,'chain']],stop:null,facts});
   saveWalletReview();
   return true;
 }
-let historyCursor='', historyPeriod='';
+let historySources=[],historyPeriod='',accountDiscoveryWarning='';
 function liveImport(){
   $('#impGo').style.display='none';
   $('#impBar').style.width='0%';
-  $('#impLog').innerHTML='<p>Scan finalized wallet activity for incoming direct SOL transfers. The onchain sender is recorded automatically. Payment purpose stays unknown until you review it.</p><button class="btn pri" id="scanHistory">Scan wallet history</button><p id="scanStatus" role="status"></p><form id="mainnetImport"><label class="f">Or enter a transaction signature<input name="signature" required autocomplete="off"></label><button class="btn">Import receipt</button><p id="liveImportStatus" role="status"></p></form>';
+  $('#impLog').innerHTML='<p>Scan finalized activity for incoming SOL, SPL, and Token-2022 transfers. Review the purpose of each receipt before counting it as earnings.</p><button class="btn pri" id="scanHistory">Scan wallet history</button><p id="scanStatus" role="status"></p><form id="mainnetImport"><label class="f">Or enter a transaction signature<input name="signature" required autocomplete="off"></label><button class="btn">Import receipt</button><p id="liveImportStatus" role="status"></p></form>';
   const scan=$('#scanHistory'),status=$('#scanStatus'),manual=$('#mainnetImport button');
   const dates=period();
-  if(historyPeriod!==dates){historyPeriod=dates;historyCursor=''}
+  if(historyPeriod!==dates){historyPeriod=dates;historySources=[];accountDiscoveryWarning=''}
   const reveal=()=>{
     S.imported=R.length>0;$('#impBar').style.width='100%';
     $('#impGo').textContent='Review receipts';$('#impGo').style.display=R.length?'':'none';rail();
@@ -1084,19 +1088,32 @@ function liveImport(){
     scan.disabled=true;manual.disabled=true;status.textContent='Reading finalized wallet history…';
     let imported=0,skipped=0,errors=0;
     try{
-      const page=await api('history',{address:liveProof.address,...(historyCursor?{before:historyCursor}:{})});
+      if(!historySources.length){
+        const results=await Promise.allSettled(['spl','2022'].map(program=>api('token-accounts',{address:liveProof.address,program})));
+        accountDiscoveryWarning=results.some(x=>x.status==='rejected')?' Some token accounts could not be discovered. Reopen Import to retry, or enter a signature.':'';
+        const addresses=new Set([liveProof.address,...results.flatMap(x=>x.status==='fulfilled'?x.value:[])]);
+        historySources=[...addresses].map(address=>({address,before:'',done:false}));
+      }
+      const source=historySources.find(s=>!s.done);
+      if(!source){finished=true;status.textContent='Reached the end of this scan.'+accountDiscoveryWarning;return}
+      const page=await api('history',{address:source.address,...(source.before?{before:source.before}:{})});
+      let reachedPeriod=false;
       for(const entry of page){
         const day=entry.blockTime?new Date(entry.blockTime*1000).toISOString().slice(0,10):null;
-        if(day&&day<$('#dFrom').value){finished=true;break}
+        if(day&&day<$('#dFrom').value){reachedPeriod=true;break}
         if(entry.err||(day&&day>$('#dTo').value)){skipped++;continue}
         try{if(await addLiveReceipt(entry.signature))imported++;else skipped++}catch{errors++}
         status.textContent='Imported '+imported+' receipt(s) so far…';
       }
-      finished=finished||page.length<12;
-      if(errors)finished=false;
-      else if(page.length)historyCursor=page.at(-1).signature;
-      status.textContent=imported+' imported · '+skipped+' skipped (unsupported, outside period, or already imported).'+(errors?' '+errors+' provider error(s). Retry this batch.':finished?' Reached the end of this scan.':' Scan older activity to continue.');
-      scan.textContent=errors?'Retry batch':'Scan older activity';
+      if(!errors){
+        source.done=reachedPeriod||page.length<12;
+        if(page.length)source.before=page.at(-1).signature;
+        historySources.splice(historySources.indexOf(source),1);
+        historySources.push(source);
+      }
+      finished=historySources.every(s=>s.done);
+      status.textContent=imported+' imported · '+skipped+' skipped (unsupported, outside period, or already imported).'+(errors?' '+errors+' provider error(s). Retry this batch.':finished?' Reached the end of this scan.':' Continue scanning wallet and token accounts.')+accountDiscoveryWarning;
+      scan.textContent=errors?'Retry batch':'Scan more activity';
     }catch(error){status.textContent=error.message}
     finally{scan.disabled=finished;manual.disabled=false;reveal()}
   };
@@ -1107,12 +1124,13 @@ function liveImport(){
     const wasDisabled=scan.disabled;
     button.disabled=true;scan.disabled=true;status.textContent='Checking Solana mainnet…';
     try{
-      if(!await addLiveReceipt(sig))throw Error('No new eligible direct SOL receipt was found in this period.');
+      if(!await addLiveReceipt(sig))throw Error('No new eligible transfer was found in this period.');
       status.textContent='Receipt imported. Review its purpose and valuation.';reveal();
     }catch(error){status.textContent=error.message}
     finally{button.disabled=false;scan.disabled=wasDisabled}
   };
-  if(!historyCursor)scan.click();
+  if(accountDiscoveryWarning)historySources=[];
+  if(!historySources.length)scan.click();
 }
 
 /* ---------- receipts ---------- */
@@ -1148,6 +1166,13 @@ function openDrawer(id,mode){
     ${ro?'':`<div class="acts"><button class="btn sm" id="eAttach">Attach record</button></div>`}</div>
   <div class="qs"><h4><span class="q">$</span>Valuation</h4>${r.usd==null?`<p class="small muted">${r.purpose==='swap'?'Asset conversion. Shown in the full statement, not counted as new funds.':'No suitable CoinGecko price for ORBT at this time. The receipt stays visible as unpriced and is left out of fiat totals.'}</p>`:`<dl class="dl"><dt>Source</dt><dd>CoinGecko, daily</dd><dt>Price</dt><dd class="num">${usd(r.price)} per ${esc(r.asset)}</dd><dt>Price time</dt><dd class="mono">${r.date} 00:00 UTC</dd><dt>Tx time</dt><dd class="mono">${r.date} ${r.time} UTC</dd><dt>Value</dt><dd class="num"><b>${usd(r.usd)}</b></dd></dl>`}</div>
   ${ro?'':`<div class="acts" style="position:sticky;bottom:0;background:#fff;padding:14px 0 4px;border-top:1px solid var(--line)"><button class="btn pri" id="eSave">Change this receipt</button>${p&&!p.shared?`<button class="btn" id="ePayer">Update the saved payer</button>`:''}</div>`}`;
+  if(r.facts?.mint){
+    const details=document.createElement('p');
+    details.className='mono tiny';
+    details.style.overflowWrap='anywhere';
+    details.textContent='Solana mint: '+r.facts.mint;
+    $('#dBody').prepend(details);
+  }
   if(!ro){
     const sal=()=>{$('#salWarn').style.display=$('#ePur').value==='salary'&&!r.recs.some(x=>/payslip|payroll/i.test(x[1]))?'block':'none'};
     $('#ePur').onchange=()=>{const v=$('#ePur').value;$('#eCount').checked=EARN.has(v);$('#eCount').disabled=!EARN.has(v);sal()};$('#eCount').disabled=!EARN.has(r.purpose);sal();
@@ -1260,8 +1285,8 @@ $('#recheck').onclick=async()=>{
   try{
     if(!await verifyProof(liveProof))throw Error('The wallet signature does not match.');
     for(const row of R){
-      const facts=parseReceipt(await api('transaction',{signature:row.sig}),liveProof.address);
-      if(facts.source!==row.facts.source||facts.lamports!==row.facts.lamports||facts.at!==row.facts.at)throw Error('A receipt no longer matches its imported evidence.');
+      const facts=parseAnyReceipt(await api('transaction',{signature:row.sig}),liveProof.address);
+      if(['source','sourceAccount','destinationAccount','lamports','mint','units','decimalAmount','at'].some(field=>facts[field]!==row.facts[field]))throw Error('A receipt no longer matches its imported evidence.');
     }
     status.textContent='Wallet-control signature and '+R.length+' imported receipt(s) verified.';
   }catch(error){status.textContent=error.message}

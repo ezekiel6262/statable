@@ -41,6 +41,29 @@ async function api(path,params){
  if(!response.ok)throw Error(data.error||'Provider request failed.');
  return data;
 }
+function parseTokenReceipt(tx,address){
+ const message=tx.transaction?.message;
+ const programs=new Set(['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb']);
+ const allowed=new Set(['ComputeBudget111111111111111111111111111111','ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL']);
+ const transfers=message?.instructions.filter(i=>programs.has(i.programId)&&['transfer','transferChecked','transferCheckedWithFee'].includes(i.parsed?.type))||[];
+ if(transfers.length!==1||message.instructions.some(i=>i!==transfers[0]&&!allowed.has(i.programId)))throw Error('No supported direct token transfer.');
+ const {source,destination}=transfers[0].parsed.info;
+ const keys=message.accountKeys.map(k=>typeof k==='string'?k:k.pubkey);
+ const src=keys.indexOf(source),dst=keys.indexOf(destination);
+ if(src<0||dst<0||src===dst||tx.meta.innerInstructions?.some(group=>group.instructions.some(i=>programs.has(i.programId)&&!['initializeAccount','initializeAccount2','initializeAccount3','initializeImmutableOwner','getAccountDataSize'].includes(i.parsed?.type))))throw Error('Ambiguous token movement.');
+ const pre=tx.meta.preTokenBalances||[],post=tx.meta.postTokenBalances||[];
+ const beforeSource=pre.find(b=>b.accountIndex===src),after=post.find(b=>b.accountIndex===dst);
+ const before=pre.find(b=>b.accountIndex===dst);
+ if(!after||after.owner!==address||!beforeSource?.owner||beforeSource.owner===address||beforeSource.mint!==after.mint||
+    (before&&(before.owner!==address||before.mint!==after.mint)))throw Error('Could not prove token sender and recipient.');
+ const decimals=after.uiTokenAmount.decimals;
+ if(!Number.isInteger(decimals)||decimals<0||decimals>255)throw Error('Unknown token precision.');
+ const units=BigInt(after.uiTokenAmount.amount)-BigInt(before?.uiTokenAmount.amount??'0');
+ if(units<=0n)throw Error('No positive token receipt.');
+ let digits=units.toString().padStart(decimals+1,'0');
+ if(decimals)digits=digits.slice(0,-decimals)+'.'+digits.slice(-decimals);
+ return {source:beforeSource.owner,sourceAccount:source,destinationAccount:destination,mint:after.mint,units:units.toString(),decimalAmount:digits,at:new Date(tx.blockTime*1000).toISOString()};
+}
 function parseReceipt(tx,address){
  if(!tx?.meta||tx.meta.err||!Number.isSafeInteger(tx.blockTime))throw Error('A successful finalized transaction with a timestamp is required.');
  const instructions=tx.transaction?.message?.instructions||[];
@@ -49,6 +72,10 @@ function parseReceipt(tx,address){
  const {source,lamports}=payments[0].parsed.info;
  if(!Number.isSafeInteger(lamports)||lamports<=0)throw Error('Unsupported transfer amount.');
  return {source,lamports,at:new Date(tx.blockTime*1000).toISOString()};
+}
+function parseAnyReceipt(tx,address){
+ if(!tx?.meta||tx.meta.err||!Number.isSafeInteger(tx.blockTime))throw Error('A successful finalized transaction with a timestamp is required.');
+ try{return parseReceipt(tx,address)}catch{return parseTokenReceipt(tx,address)}
 }
 async function importReceipt(signature){
  if(!proof)throw Error('Sign a wallet-control message first.');
