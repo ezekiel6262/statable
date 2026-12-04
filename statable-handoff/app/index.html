@@ -850,6 +850,25 @@ const EARN=new Set(['client','recurring','salary']);
 const EVL={chain:'Verified onchain',doc:'Document supported',decl:'Identified by applicant',warn:'Origin unresolved'};
 let ME='9WzD…AWWM';
 let liveProof=null;
+const walletStorageKey=()=> 'statable:review:v1:'+liveProof.address;
+function saveWalletReview(){
+  if(!liveProof)return;
+  try{localStorage.setItem(walletStorageKey(),JSON.stringify({receipts:R,payers:P,from:$('#dFrom').value,to:$('#dTo').value}))}
+  catch{toast('Browser storage is unavailable. Changes are available in this session.')}
+}
+function restoreWalletReview(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(walletStorageKey()));
+    if(!saved||!Array.isArray(saved.receipts)||!saved.payers)return false;
+    R.push(...saved.receipts.filter(r=>/^live-\d+$/.test(r.id)&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&/^\d{2}:\d{2}:\d{2}$/.test(r.time)&&signaturePattern.test(r.sig)));
+    for(const [key,payer] of Object.entries(saved.payers)){
+      if(addressPattern.test(key)&&payer.addr===key&&typeof payer.name==='string')P[key]={...payer,ev:'decl',evt:'Identified by applicant',col:'#2742ff'};
+    }
+    if(/^\d{4}-\d{2}-\d{2}$/.test(saved.from))$('#dFrom').value=saved.from;
+    if(/^\d{4}-\d{2}-\d{2}$/.test(saved.to))$('#dTo').value=saved.to;
+    return R.length>0;
+  }catch{return false}
+}
 const period=()=>liveProof?`${$('#dFrom').value} to ${$('#dTo').value}`:'1 Jul to 30 Sep 2026';
 const R=[
  {id:'r1',date:'2026-07-03',time:'10:14:02',asset:'USDC',amt:2400,price:1,from:'7xKpQe…Acm3',sender:'Acme Studio',payer:'acme',sev:'decl',purpose:'recurring',count:true,mech:'SPL transfer',sig:'5hT2xk…q9Lm',recs:[['doc','Invoice INV-0412.pdf']],trail:[['Acme Studio wallet','decl'],['Your wallet','chain']],stop:null},
@@ -872,8 +891,9 @@ const P={
 const S={tpl:'freelance',wallets:[],signed:false,links:[],imported:false,wstep:0};
 R.forEach(r=>r.usd=r.price==null?null:+(r.amt*r.price).toFixed(2));
 
-const earn=()=>R.filter(r=>r.count&&EARN.has(r.purpose)&&r.usd!=null);
-const ext=()=>R.filter(r=>!['own','swap'].includes(r.purpose)&&r.usd!=null);
+const periodRows=()=>liveProof?R.filter(r=>r.date>=$('#dFrom').value&&r.date<=$('#dTo').value):R;
+const earn=()=>periodRows().filter(r=>r.count&&EARN.has(r.purpose)&&r.usd!=null);
+const ext=()=>periodRows().filter(r=>!['own','swap'].includes(r.purpose)&&r.usd!=null);
 const sum=a=>a.reduce((s,r)=>s+r.usd,0);
 const openN=()=>R.filter(r=>r.open).length;
 const chip=(k,t)=>`<span class="chip ev-${k}"><i></i>${esc(t||EVL[k])}</span>`;
@@ -1006,6 +1026,7 @@ $$('.walbtn').forEach(b=>b.onclick=()=>{
       S.wallets=[{n:'Phantom',a:ME,t:liveProof.issued}];S.signed=true;S.imported=false;S.wstep=1;
       const now=new Date().toISOString().slice(0,10);
       $('#dFrom').value=now.slice(0,4)+'-01-01';$('#dTo').value=now;
+      S.imported=restoreWalletReview();
       $('#addWal').hidden=true;$('#linkBtn').disabled=true;
       const banner=$('#v-reviewer .rban');
       if(banner){banner.children[0].textContent='Live statement preview';banner.children[1].textContent='Wallet '+ME;banner.children[2].textContent='This session only';}
@@ -1041,7 +1062,9 @@ async function addLiveReceipt(sig){
   }
   const price=livePrices.get(date)??null, amt=facts.lamports/1e9;
   if(R.some(r=>r.sig===sig))return false;
-  R.push({id:'live-'+R.length,date,time:facts.at.slice(11,19),asset:'SOL',amt,price,usd:price===null?null:+(amt*price).toFixed(2),from:facts.source,sender:facts.source,sev:'chain',purpose:'unknown',count:false,open:true,mech:'System transfer',sig,recs:[],trail:[[facts.source,'chain'],[liveProof.address,'chain']],stop:null,facts});
+  const payer=P[facts.source]?.future?facts.source:null;
+  R.push({id:'live-'+R.length,date,time:facts.at.slice(11,19),asset:'SOL',amt,price,usd:price===null?null:+(amt*price).toFixed(2),from:facts.source,sender:payer?P[payer].name:facts.source,payer,sev:payer?'decl':'chain',purpose:'unknown',count:false,open:true,mech:'System transfer',sig,recs:[],trail:[[facts.source,'chain'],[liveProof.address,'chain']],stop:null,facts});
+  saveWalletReview();
   return true;
 }
 let historyCursor='', historyPeriod='';
@@ -1128,9 +1151,25 @@ function openDrawer(id,mode){
   if(!ro){
     const sal=()=>{$('#salWarn').style.display=$('#ePur').value==='salary'&&!r.recs.some(x=>/payslip|payroll/i.test(x[1]))?'block':'none'};
     $('#ePur').onchange=()=>{const v=$('#ePur').value;$('#eCount').checked=EARN.has(v);$('#eCount').disabled=!EARN.has(v);sal()};$('#eCount').disabled=!EARN.has(r.purpose);sal();
-    $('#eSave').onclick=()=>{r.sender=$('#eSender').value.trim()||r.sender;r.purpose=$('#ePur').value;r.count=$('#eCount').checked&&EARN.has(r.purpose);r.open=false;r.override=!!r.payer;closeAll();toast('Receipt-level correction saved');render(location.hash.slice(1))};
-    if($('#ePayer'))$('#ePayer').onclick=()=>{const n=$('#eSender').value.trim();if(n){p.name=n;R.filter(x=>x.payer===r.payer&&!x.override).forEach(x=>x.sender=n)}closeAll();toast('Saved payer updated. Individual overrides kept.');render(location.hash.slice(1))};
+    $('#eSave').onclick=()=>{const name=$('#eSender').value.trim()||r.sender;if(liveProof&&['salary','own','swap'].includes($('#ePur').value)){toast('This classification requires additional evidence or different transaction mechanics.');return}if(liveProof&&name!==r.sender)r.sev='decl';r.sender=name;r.purpose=$('#ePur').value;r.count=$('#eCount').checked&&EARN.has(r.purpose);r.open=false;r.override=true;saveWalletReview();closeAll();toast('Receipt-level correction saved');render(location.hash.slice(1))};
+    if($('#ePayer'))$('#ePayer').onclick=()=>{const n=$('#eSender').value.trim();if(n){p.name=n;R.filter(x=>x.payer===r.payer&&!x.override).forEach(x=>x.sender=n)}saveWalletReview();closeAll();toast('Saved payer updated. Individual overrides kept.');render(location.hash.slice(1))};
     $('#eAttach').onclick=()=>{r.recs.push(['doc','Uploaded record (demo).pdf']);openDrawer(r.id);toast('Record attached')};
+    if(liveProof){
+      $('#eAttach').disabled=true;
+      if(!p){
+        const button=document.createElement('button');
+        button.className='btn';button.textContent='Save payer for future matches';
+        $('#eSave').after(button);
+        button.onclick=()=>{
+          const name=$('#eSender').value.trim();
+          if(!name||name===r.from){toast('Enter a payer name first');return}
+          if(!addressPattern.test(r.from)||P[r.from]){toast('Use the existing Saved Payer or correct this receipt.');return}
+          P[r.from]={name,addr:r.from,ev:'decl',evt:'Identified by applicant',past:false,future:true,col:'#2742ff'};
+          Object.assign(r,{payer:r.from,sender:name,sev:'decl'});
+          saveWalletReview();closeAll();render(location.hash.slice(1));toast('Saved payer for future exact-address matches');
+        };
+      }
+    }
   }
   $('#scrim').classList.add('on');$('#drawer').classList.add('on');setTimeout(()=>$('#dClose').focus(),50);
 }
@@ -1141,7 +1180,11 @@ $('#dClose').onclick=closeAll;$('#scrim').onclick=closeAll;addEventListener('key
 /* ---------- payers ---------- */
 function payers(){
   $('#pGrid').innerHTML=Object.entries(P).map(([k,p])=>{const m=R.filter(r=>r.payer===k),ov=m.filter(r=>r.override).length;return `<div class="card payer"><div class="hd"><span class="av" style="background:${p.col}18;color:${p.col}">${esc(p.name[0])}</span><div><h3>${esc(p.name)}</h3><span class="mono tiny faint">${esc(p.addr)}</span></div><span style="margin-left:auto">${chip(p.ev,p.evt)}</span></div><dl class="kv"><dt>Matches</dt><dd>${m.length} receipt${m.length===1?'':'s'} · ${usd(sum(m.filter(r=>r.usd!=null)))}</dd><dt>Overrides</dt><dd>${ov?`${ov} receipt-level correction${ov>1?'s':''} kept`:'None'}</dd></dl>${p.shared?`<div class="note">This is a shared payout address. The label stays on one receipt until evidence supports a broader attribution.</div>`:`<label class="tg"><input type="checkbox" data-k="${k}" data-o="past" ${p.past?'checked':''}>Apply to past exact-address matches</label><label class="tg"><input type="checkbox" data-k="${k}" data-o="future" ${p.future?'checked':''}>Apply to future matches</label>`}</div>`}).join('');
-  $$('#pGrid input').forEach(i=>i.onchange=()=>{P[i.dataset.k][i.dataset.o]=i.checked;toast(`${P[i.dataset.k].name}: ${i.dataset.o} matches ${i.checked?'on':'off'}`)});
+  $$('#pGrid input').forEach(i=>i.onchange=()=>{const p=P[i.dataset.k];p[i.dataset.o]=i.checked;
+    if(liveProof&&i.dataset.o==='past'&&i.checked)for(const r of R){
+      if(r.from===p.addr&&!r.override)Object.assign(r,{payer:p.addr,sender:p.name,sev:'decl'});
+    }
+    saveWalletReview();toast(`${p.name}: ${i.dataset.o} matches ${i.checked?'on':'off'}`)});
 }
 
 /* ---------- statements ---------- */
@@ -1163,8 +1206,8 @@ function paperHTML(t){
     .replace('Wallet signatures verified '+new Date().toLocaleDateString('en-GB'),'Wallet control verified at '+esc(liveProof.issued));
 }
 function renderPaper(t){
-  const fl=t==='freelance',rows=fl?earn():R,e=sum(earn()),x=sum(ext());
-  const ex=fl?R.filter(r=>!(r.count&&EARN.has(r.purpose)&&r.usd!=null)):[];
+  const fl=t==='freelance',rows=fl?earn():periodRows(),e=sum(earn()),x=sum(ext());
+  const ex=fl?periodRows().filter(r=>!(r.count&&EARN.has(r.purpose)&&r.usd!=null)):[];
   const showA=$('#dAddr').checked,showT=$('#dTrail').checked;
   const why=r=>r.purpose==='own'?'Own-wallet transfer, both wallets proven':r.purpose==='swap'?'Asset conversion':r.usd==null?'Unpriced':r.purpose==='grant'?'Grant, not earnings':r.purpose==='reimb'?'Reimbursement':'Not marked as earnings';
   return `<div class="ph2"><div><p class="faint tiny">Statable · ${fl?'Freelance Proof':'Full Source-of-Funds'}</p><h2>${fl?'Freelance earnings statement':'Source-of-funds statement'}</h2><p class="tiny muted" style="margin-top:6px">Ada Okafor · wallets ${ME}${S.wallets.length>1?', 8gRt…L3dg':''} · 1 Jul to 30 Sep 2026 · USD</p></div><svg width="44" height="44" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="#2742ff" stroke-width="2"/><path d="M10.5 16.3l3.6 3.6 7.4-7.6" stroke="#2742ff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
@@ -1193,7 +1236,7 @@ $('#linkBtn').onclick=()=>modal(`<h3 style="font-size:20px;margin-bottom:8px">Cr
 /* ---------- reviewer ---------- */
 let rvt='freelance';
 function reviewer(){
-  const fl=rvt==='freelance',rows=fl?earn():R,e=sum(earn()),x=sum(ext());
+  const fl=rvt==='freelance',rows=fl?earn():periodRows(),e=sum(earn()),x=sum(ext());
   $('#rvTitle').textContent=fl?'Freelance Proof':'Full Source-of-Funds';
   $$('#rvTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===rvt));
   $('#rvK').innerHTML=[[fl?'Freelance earnings':'External receipts',usd(fl?e:x)],['Period','Q3 2026'],['Receipts shown',String(rows.length)],['Open questions',String(R.filter(r=>r.stop||(r.usd==null&&r.purpose!=='swap')).length)]].map(k=>`<div class="card kpi"><div class="l">${k[0]}</div><div class="v num">${k[1]}</div></div>`).join('');
