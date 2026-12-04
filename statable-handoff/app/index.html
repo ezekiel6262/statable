@@ -431,7 +431,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
           <div class="wstep" data-w="2">
             <h2>Choose a reporting period and currency</h2>
             <p class="sub2">Each receipt keeps its original token amount next to its historical value in this currency.</p>
-            <div class="seg" id="perSeg"><button data-p="q3" class="on">Q3 2026</button><button data-p="h2">Jul to Dec 2026</button><button data-p="ytd">Year to date</button><button data-p="c">Custom</button></div>
+            <div class="seg" id="perSeg"><button data-p="q3" class="on">Q3 2026</button><button data-p="h2">Jul to Dec 2026</button><button data-p="ytd">Year to date</button><button data-p="3y" hidden>Last 3 years</button><button data-p="c">Custom</button></div>
             <div class="fgrid"><label class="f">From<input type="date" id="dFrom" value="2026-07-01"></label><label class="f">To<input type="date" id="dTo" value="2026-09-30"></label></div>
             <p class="small" style="font-weight:500;margin-bottom:8px">Reporting currency</p>
             <div class="seg" id="curSeg"><button class="on">USD</button><button disabled title="Live workspace">EUR</button><button disabled title="Live workspace">GBP</button><button disabled title="Live workspace">NGN</button></div>
@@ -443,8 +443,9 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
             <p class="sub2">Reading finalized transactions and fetching historical prices from CoinGecko.</p>
             <div class="prog"><i id="impBar"></i></div>
             <div class="log" id="impLog"></div>
-            <div class="wnav"><a class="btn pri" href="#receipts" id="impGo" style="display:none">Review 10 receipts</a></div>
+            <div class="wnav"><button class="btn" data-prev>Change dates</button><a class="btn pri" href="#receipts" id="impGo" style="display:none">Review 10 receipts</a></div>
           </div>
+          <button class="btn sm" id="walletSignOut" hidden>Sign out</button>
         </div>
         <div class="card explain">
           <h3>What a signature proves</h3>
@@ -899,7 +900,7 @@ const sum=a=>a.reduce((s,r)=>s+r.usd,0);
 const openN=()=>R.filter(r=>r.open).length;
 const chip=(k,t)=>`<span class="chip ev-${k}"><i></i>${esc(t||EVL[k])}</span>`;
 const orig=r=>r.conv?esc(r.conv):`${r.facts?.decimalAmount?esc(r.facts.decimalAmount):r.amt.toLocaleString('en-US')} ${esc(r.asset)}`;
-const fdate=d=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const fdate=d=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',...(liveProof?{year:'numeric'}:{})});
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
 
 /* ---------- router ---------- */
@@ -941,6 +942,11 @@ function render(n){
   if(n==='reviewer')reviewer();
   if(n==='docs')docsInit();
 }
+$('#walletSignOut').onclick=async()=>{
+  try{await window.phantom?.solana?.disconnect()}catch{}
+  location.replace(location.pathname+'#connect');
+  location.reload();
+};
 
 /* ---------- progression rail ---------- */
 function rail(){
@@ -957,6 +963,10 @@ function rail(){
 }
 function sideWal(){
   $('#sideWal').innerHTML=S.signed?`<b>${S.wallets.length} wallet${S.wallets.length>1?'s':''} proven</b><p class="mono faint" style="margin-top:4px">${S.wallets.map(w=>esc(w.a)).join('<br>')}</p>`:`<b>No wallet proven</b><p class="faint" style="margin:4px 0 8px">Demo data is shown until you sign.</p><a class="btn sm blue" href="#connect" style="color:#fff;background:var(--blue);min-height:36px">Connect</a>`;
+  if(liveProof){
+    const signOut=document.createElement('button');signOut.className='btn sm';signOut.textContent='Sign out';
+    signOut.onclick=()=>$('#walletSignOut').click();$('#sideWal').append(signOut);
+  }
 }
 
 /* ---------- home ---------- */
@@ -1033,6 +1043,11 @@ $$('.walbtn').forEach(b=>b.onclick=()=>{
       $('#dFrom').value=now.slice(0,4)+'-01-01';$('#dTo').value=now;
       S.imported=restoreWalletReview();
       $('#addWal').hidden=true;
+      $('#walletSignOut').hidden=false;
+      for(const button of $$('#perSeg button')){
+        button.hidden=['q3','h2'].includes(button.dataset.p);
+        button.classList.toggle('on',button.dataset.p===(S.imported?'c':'ytd'));
+      }
       const banner=$('#v-reviewer .rban');
       if(banner){banner.children[0].textContent='Live statement preview';banner.children[1].textContent='Wallet '+ME;banner.children[2].textContent='This session only';}
       for(const selector of ['#v-workspace .sample','#v-receipts .sample','#v-payers .sample']){
@@ -1043,9 +1058,20 @@ $$('.walbtn').forEach(b=>b.onclick=()=>{
   };
 });
 $('#addWal').onclick=()=>signFlow('Ledger via Phantom','8gRtNs…L3dg',t=>{S.wallets.push({n:'Ledger',a:'8gRt…L3dg',t});toast('Second wallet linked. Own-wallet transfers can now be excluded.');render('connect')});
-$$('[data-next]').forEach(b=>b.onclick=()=>{S.wstep++;wiz();if(S.wstep===3)runImport()});
+$$('[data-next]').forEach(b=>b.onclick=()=>{
+  if(S.wstep===2&&(!$('#dFrom').value||!$('#dTo').value||$('#dFrom').value>$('#dTo').value)){
+    toast('Choose a valid reporting period.');return;
+  }
+  S.wstep++;wiz();if(S.wstep===3){saveWalletReview();runImport()}
+});
 $$('[data-prev]').forEach(b=>b.onclick=()=>{S.wstep--;wiz()});
-$$('#perSeg button').forEach(b=>b.onclick=()=>{$$('#perSeg button').forEach(x=>x.classList.toggle('on',x===b));const m={q3:['2026-07-01','2026-09-30'],h2:['2026-07-01','2026-12-31'],ytd:['2026-01-01','2026-12-04']}[b.dataset.p];if(m){$('#dFrom').value=m[0];$('#dTo').value=m[1]}});
+$$('#perSeg button').forEach(b=>b.onclick=()=>{
+  $$('#perSeg button').forEach(x=>x.classList.toggle('on',x===b));
+  const now=new Date(),today=now.toISOString().slice(0,10);
+  const threeYearsAgo=new Date(now);threeYearsAgo.setUTCFullYear(now.getUTCFullYear()-3);
+  const m={q3:['2026-07-01','2026-09-30'],h2:['2026-07-01','2026-12-31'],ytd:liveProof?[today.slice(0,4)+'-01-01',today]:['2026-01-01','2026-12-04'],'3y':[threeYearsAgo.toISOString().slice(0,10),today]}[b.dataset.p];
+  if(m){$('#dFrom').value=m[0];$('#dTo').value=m[1]}
+});
 function runImport(){
   if(liveProof){liveImport();return}
   const lines=['Fetching signatures for 9WzD…AWWM','Fetching signatures for 8gRt…L3dg','Parsing 10 finalized receipts','Matching 4 receipts to Saved Payer "Acme Studio"','Pricing via CoinGecko daily snapshots','1 receipt unpriced (ORBT): kept visible, left out of fiat totals','Tracing upstream sources: 1 stops at a pooled payout wallet','Done'];
@@ -1077,13 +1103,32 @@ async function addLiveReceipt(sig){
   return true;
 }
 let historySources=[],historyPeriod='',accountDiscoveryWarning='';
+const scannedActivity=new Map();
+function renderScannedActivity(){
+  const list=$('#scannedActivity');
+  if(!list)return;
+  list.replaceChildren();
+  for(const entry of scannedActivity.values()){
+    if(!signaturePattern.test(entry.signature))continue;
+    const item=document.createElement('li'),link=document.createElement('a');
+    link.href='https://explorer.solana.com/tx/'+entry.signature;
+    link.target='_blank';link.rel='noopener noreferrer';
+    link.textContent=entry.signature.slice(0,12)+'… · Open transaction';
+    const date=entry.blockTime?new Date(entry.blockTime*1000).toISOString().slice(0,10):'Date unavailable';
+    item.append(date+' · '+entry.label+' · ',link);
+    list.append(item);
+  }
+}
 function liveImport(){
   $('#impGo').style.display='none';
   $('#impBar').style.width='0%';
   $('#impLog').innerHTML='<p>Scan finalized activity for incoming SOL, SPL, and Token-2022 transfers. Review the purpose of each receipt before counting it as earnings.</p><button class="btn pri" id="scanHistory">Scan wallet history</button><p id="scanStatus" role="status"></p><form id="mainnetImport"><label class="f">Or enter a transaction signature<input name="signature" required autocomplete="off"></label><button class="btn">Import receipt</button><p id="liveImportStatus" role="status"></p></form>';
+  $('#impLog').insertAdjacentHTML('afterend','<section id="scannedSection"><h3>Scanned transactions</h3><p class="tiny faint">This includes activity that cannot be classified as a supported incoming receipt.</p><ul id="scannedActivity"></ul></section>');
+  const prior=$$('#scannedSection');if(prior.length>1)prior.at(-1).remove();
   const scan=$('#scanHistory'),status=$('#scanStatus'),manual=$('#mainnetImport button');
   const dates=period();
-  if(historyPeriod!==dates){historyPeriod=dates;historySources=[];accountDiscoveryWarning=''}
+  if(historyPeriod!==dates){historyPeriod=dates;historySources=[];scannedActivity.clear();accountDiscoveryWarning=''}
+  renderScannedActivity();
   const reveal=()=>{
     S.imported=R.length>0;$('#impBar').style.width='100%';
     $('#impGo').textContent='Review receipts';$('#impGo').style.display=R.length?'':'none';rail();
@@ -1106,8 +1151,14 @@ function liveImport(){
       for(const entry of page){
         const day=entry.blockTime?new Date(entry.blockTime*1000).toISOString().slice(0,10):null;
         if(day&&day<$('#dFrom').value){reachedPeriod=true;break}
-        if(entry.err||(day&&day>$('#dTo').value)){skipped++;continue}
-        try{if(await addLiveReceipt(entry.signature))imported++;else skipped++}catch{errors++}
+        if(day&&day>$('#dTo').value){skipped++;continue}
+        let label='Not classified as an incoming receipt';
+        if(entry.err){label='Failed onchain';skipped++}
+        else try{
+          if(await addLiveReceipt(entry.signature)){imported++;label='Incoming receipt imported'}
+          else{skipped++;if(R.some(r=>r.sig===entry.signature))label='Incoming receipt already imported'}
+        }catch{errors++;label='Lookup failed; retry this batch'}
+        scannedActivity.set(entry.signature,{...entry,label});
         status.textContent='Imported '+imported+' receipt(s) so far…';
       }
       if(!errors){
@@ -1120,7 +1171,7 @@ function liveImport(){
       status.textContent=imported+' imported · '+skipped+' skipped (unsupported, outside period, or already imported).'+(errors?' '+errors+' provider error(s). Retry this batch.':finished?' Reached the end of this scan.':' Continue scanning wallet and token accounts.')+accountDiscoveryWarning;
       scan.textContent=errors?'Retry batch':'Scan more activity';
     }catch(error){status.textContent=error.message}
-    finally{scan.disabled=finished;manual.disabled=false;reveal()}
+    finally{scan.disabled=finished;manual.disabled=false;renderScannedActivity();reveal()}
   };
   $('#mainnetImport').onsubmit=async e=>{
     e.preventDefault();
@@ -1142,7 +1193,7 @@ function liveImport(){
 let rf='all';
 function receipts(){
   const q=$('#rSearch').value.toLowerCase();
-  const list=R.filter(r=>rf==='all'||(rf==='open'&&r.open)||(rf==='count'&&r.count)||(rf==='ex'&&!r.count)).filter(r=>!q||(r.sender+r.asset+PUR[r.purpose]).toLowerCase().includes(q));
+  const list=periodRows().filter(r=>rf==='all'||(rf==='open'&&r.open)||(rf==='count'&&r.count)||(rf==='ex'&&!r.count)).filter(r=>!q||(r.sender+r.asset+PUR[r.purpose]).toLowerCase().includes(q));
   $('#rBody').innerHTML=list.map(r=>`<tr class="rw" data-id="${r.id}" tabindex="0"><td class="num c-d" style="white-space:nowrap">${fdate(r.date)}</td><td class="c-w"><span class="who">${esc(r.sender)}<span class="mono">${esc(r.from)}</span></span></td><td class="c-p">${esc(PUR[r.purpose])}${r.override?' <span class="chip tiny">override</span>':''}<br><span class="tiny ${r.count?'':'faint'}" style="color:${r.count?'var(--ok)':''}">${r.count?'Counts toward earnings':r.open?'Needs review':'Excluded'}</span></td><td class="hm c-e">${r.stop?chip('warn'):r.usd==null&&r.purpose!=='swap'?chip('warn','Unpriced'):chip(r.sev)}</td><td class="r num c-o">${orig(r)}</td><td class="r num c-v">${usd(r.usd)}</td></tr>`).join('')||`<tr><td colspan="6" class="muted" style="padding:28px;text-align:center">No receipts match.</td></tr>`;
   $('#rTot').innerHTML=`<span>Freelance earnings <b class="num">${usd(sum(earn()))}</b></span><span>External receipts <b class="num">${usd(sum(ext()))}</b></span><span class="faint">${R.filter(r=>r.usd==null&&r.purpose!=='swap').length} unpriced · ${openN()} need review</span>`;
   $$('#rBody tr[data-id]').forEach(t=>{t.onclick=()=>openDrawer(t.dataset.id);t.onkeydown=k=>{if(k.key==='Enter')openDrawer(t.dataset.id)}});
@@ -1154,7 +1205,7 @@ $('#rSearch').oninput=receipts;
 let cur=null;
 function openDrawer(id,mode){
   const r=R.find(x=>x.id===id);cur=r;const ro=mode==='ro';
-  $('#dSub').textContent=`${fdate(r.date)} 2026 · ${PUR[r.purpose]}`;
+  $('#dSub').textContent=`${fdate(r.date)}${liveProof?'':' 2026'} · ${PUR[r.purpose]}`;
   $('#dTitle').innerHTML=`${orig(r)} <span class="faint" style="font-weight:500">· ${usd(r.usd)}</span>`;
   $('#dChips').innerHTML=chip('chain','Transaction verified')+(r.stop?chip('warn'):'')+(r.usd==null&&r.purpose!=='swap'?chip('warn','Unpriced'):'')+(r.count?chip('ok','Counts toward earnings'):'');
   const p=r.payer&&P[r.payer];
@@ -1171,6 +1222,12 @@ function openDrawer(id,mode){
     ${ro?'':`<div class="acts"><button class="btn sm" id="eAttach">Attach record</button></div>`}</div>
   <div class="qs"><h4><span class="q">$</span>Valuation</h4>${r.usd==null?`<p class="small muted">${r.purpose==='swap'?'Asset conversion. Shown in the full statement, not counted as new funds.':'No suitable CoinGecko price for ORBT at this time. The receipt stays visible as unpriced and is left out of fiat totals.'}</p>`:`<dl class="dl"><dt>Source</dt><dd>CoinGecko, daily</dd><dt>Price</dt><dd class="num">${usd(r.price)} per ${esc(r.asset)}</dd><dt>Price time</dt><dd class="mono">${r.date} 00:00 UTC</dd><dt>Tx time</dt><dd class="mono">${r.date} ${r.time} UTC</dd><dt>Value</dt><dd class="num"><b>${usd(r.usd)}</b></dd></dl>`}</div>
   ${ro?'':`<div class="acts" style="position:sticky;bottom:0;background:#fff;padding:14px 0 4px;border-top:1px solid var(--line)"><button class="btn pri" id="eSave">Change this receipt</button>${p&&!p.shared?`<button class="btn" id="ePayer">Update the saved payer</button>`:''}</div>`}`;
+  if(liveProof&&signaturePattern.test(r.sig)){
+    const note=document.createElement('p'),link=document.createElement('a');
+    link.href='https://explorer.solana.com/tx/'+r.sig;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open transaction on Solana Explorer';
+    note.append('Direct sender shown below. Upstream origin has not been established. ',link);
+    $('#dBody').prepend(note);
+  }
   if(r.facts?.mint){
     const details=document.createElement('p');
     details.className='mono tiny';
