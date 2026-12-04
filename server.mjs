@@ -32,6 +32,16 @@ export async function handleRequest(req, res) {
           jsonrpc: '2.0', id: 1, method: 'getTransaction',
           params: [signature, {encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'finalized'}],
         })};
+      } else if (url.pathname === '/api/history') {
+        const address = url.searchParams.get('address') || '';
+        const before = url.searchParams.get('before') || '';
+        if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address) ||
+            (before && !/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(before))) return send(400, {error: 'Invalid wallet address or history cursor.'});
+        upstream = process.env.STATABLE_SOLANA_RPC || 'https://api.mainnet-beta.solana.com';
+        options = {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
+          jsonrpc: '2.0', id: 1, method: 'getSignaturesForAddress',
+          params: [address, {limit: 12, commitment: 'finalized', ...(before ? {before} : {})}],
+        })};
       } else if (url.pathname === '/api/price') {
         const date = url.searchParams.get('date') || '';
         const coin = url.searchParams.get('coin');
@@ -44,6 +54,10 @@ export async function handleRequest(req, res) {
       const data = await response.json();
       if (data.error) return send(502, {error: 'Provider could not complete the request.'});
       if (url.pathname === '/api/transaction') return send(200, data.result);
+      if (url.pathname === '/api/history') {
+        if (!Array.isArray(data.result)) return send(502, {error: 'Invalid history response.'});
+        return send(200, data.result.map(({signature, blockTime, err}) => ({signature, blockTime, err})));
+      }
       return send(200, {price: data.market_data?.current_price?.usd ?? null});
     } catch {
       send(502, {error: 'The requested resource is temporarily unavailable.'});
