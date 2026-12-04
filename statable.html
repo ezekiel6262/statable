@@ -1,0 +1,106 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Statable</title>
+<style>
+body{margin:0;background:#eef3ef;color:#152c23;font:16px system-ui}header{background:#143629;color:white;padding:20px 5vw}main{max-width:1050px;margin:auto;padding:24px}section,dialog{background:white;border:1px solid #c8d9cf;border-radius:14px;padding:20px;margin-bottom:16px}dialog{margin:auto;width:min(540px,85vw);max-height:85vh}dialog::backdrop{background:#14362999}h1{font-size:clamp(2rem,6vw,3.5rem);letter-spacing:-.05em;margin:10px 0}h2{margin-top:0}small{color:#475e52}button,input,select{font:inherit;color:inherit;padding:7px;border:1px solid #a6b9af;border-radius:7px;background:white}button{cursor:pointer}button.primary{background:#166448;color:white}label{display:block;margin:8px 0}.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.scroll{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;border-bottom:1px solid #dfe9e2;padding:10px}pre{white-space:pre-wrap;overflow-wrap:anywhere}.badge{background:#d9ecdf;border-radius:20px;padding:6px 10px}@media print{button,header,dialog,.controls{display:none}body{background:white}tr{break-inside:avoid}}
+</style><header><strong>Statable</strong> · Solana source-of-funds evidence</header><main></main><dialog></dialog>
+<script>
+const $=s=>document.querySelector(s);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const purposes=['Recurring client payment','Client payment','Salary','Grant','Own-wallet transfer','Reimbursement','Unknown','Airdrop / reward','Gift','Swap'];
+const example=[
+ ['09-04','acme-demo','Acme Studio',1800,'USDC',0,1800,'Sample invoice AC-0904'],
+ ['10-04','acme-demo','Acme Studio',1800,'USDC',0,1800,'Sample invoice AC-1004'],
+ ['10-12','orbit-demo','Orbit Design',12,'SOL',1,1560,'Sample invoice OD-1012'],
+ ['10-16','treasury-demo','Harbor Protocol',650,'USDC',3,650,'Sample grant award letter'],
+ ['10-20','reserve-demo','Demo reserve',9200,'USDC',4,9200,'Simulated signatures for both wallets'],
+ ['10-22','acme-demo','Acme Studio',240,'USDC',5,240,'Sample reimbursement record'],
+ ['10-25','payout-demo','Shared payout wallet',420,'USDC',6,420,''],
+ ['10-29','reward-demo','Demo distributor',18,'DEMO',7,null,'']
+].map(([date,address,name,amount,token,p,usd,record],id)=>({id,date:'2026-'+date,address,name,amount,token,p,usd,record,earn:id<3,override:id===5,identity:id===3?'Sample public attribution':'Identified by applicant'}));
+let state={rows:example,payers:{'acme-demo':{name:'Acme Studio',p:0,future:true}}};
+try{state=JSON.parse(localStorage.getItem('statable-v1'))||state}catch{}
+let storageKey='statable-v1';
+const save=()=>{try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{alert('Browser storage is unavailable. This correction will only last for this session.')}};
+const usd=n=>n===null?'Unpriced':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);
+const sum=r=>r.reduce((a,x)=>a+(x.usd??0),0);
+const earns=r=>r.earn&&![4,5,9].includes(r.p);
+let from='2026-09-01',to='2026-10-31',kind='Freelance Proof',view='workspace',report;
+const shown=()=>state.rows.filter(r=>r.date>=from&&r.date<=to);
+const build=()=>({kind,from,to,rows:structuredClone(kind==='Freelance Proof'?shown().filter(earns):shown())});
+function popup(title,html){$('dialog').innerHTML='<h2>'+title+'</h2>'+html+'<form method="dialog"><button>Close</button></form>';$('dialog').showModal()}
+function inspect(r){
+ if(r.chain){inspectLive(r);return}
+ const trails={3:'Sample Harbor Protocol treasury register, observed 2026-10-16. Fixture reference TREASURY-01.',4:'Demo reserve to demo operating wallet. Both wallet-control signatures are simulated.',6:'Unidentified upstream account → shared payout wallet → demo operating wallet. Funds were pooled. Exact funding origin unresolved.'};
+ popup('Inspect source','<p class="badge">Demo evidence</p><p><strong>Solana transaction facts · fixture '+r.id+'</strong><br>'+esc(r.address)+' → demo operating wallet · '+esc(r.amount)+' '+esc(r.token)+' · '+esc(r.date)+' UTC</p><p><strong>Direct sender</strong><br>'+esc(r.name)+' · '+esc(r.identity)+'</p><p><strong>Upstream trail · fixture</strong><br>'+ (trails[r.id]||'Direct receipt. No upstream origin asserted.')+'</p><p><strong>Purpose · applicant-reviewed</strong><br>'+esc(purposes[r.p])+'</p><p><strong>Supporting record reference</strong><br>'+esc(r.record||'None')+'</p><p><strong>Valuation</strong><br>'+(r.usd===null?'Price unavailable. Omitted from USD totals.':usd(r.usd)+' · CoinGecko historical price fixture · '+esc(r.date)+' 00:00 UTC')+'</p>');
+}
+function edit(r){
+ const payer=state.payers[r.address];
+ popup('Correct receipt','<form id="edit"><label>Sender name <input name="sender" required maxlength="100" value="'+esc(r.name)+'"></label><label>Purpose <select name="purpose">'+purposes.map((p,i)=>'<option value="'+i+'" '+(i===r.p?'selected':'')+'>'+p+'</option>').join('')+'</select></label>'+(payer?'<p>Saved purpose suggestion: '+esc(purposes[payer.p])+'</p>':'')+'<label>Supporting record reference <input name="record" maxlength="160" value="'+esc(r.record)+'"></label><label><input type="checkbox" name="earn" '+(earns(r)?'checked':'')+'> Include in earnings</label><label>Apply to <select name="scope"><option value="one">Change this receipt</option>'+(r.id===6?'':'<option value="past">Update saved payer · past matches</option><option value="future">Update saved payer · future matches</option><option value="both">Update saved payer · past and future</option>')+'</select></label><button class="primary">Save correction</button></form><p>Exact-address identity reuse preserves other receipt overrides and earnings decisions.</p>');
+ $('#edit').onsubmit=e=>{
+  e.preventDefault();
+  const f=new FormData(e.currentTarget),name=f.get('sender').trim(),p=Number(f.get('purpose')),record=f.get('record').trim(),scope=f.get('scope');
+  if(!name)return;
+  if(p===2&&!record){alert('Add a payroll record reference for salary.');return}
+  if(p===4&&(r.chain||r.id!==4)){alert('This receipt has no wallet-control evidence for both ends.');return}
+  if(name!==r.name)r.identity='Identified by applicant';
+  Object.assign(r,{name,p,record,earn:f.has('earn'),override:scope==='one'});
+  if(scope!=='one'){
+   state.payers[r.address]={name,p,future:scope!=='past'};
+   for(const other of state.rows){
+    if(other===r||other.address!==r.address||other.override)continue;
+    if(scope==='past'&&other.date>=r.date||scope==='future'&&other.date<=r.date)continue;
+    Object.assign(other,{name,identity:'Identified by applicant'});
+   }
+  }
+  save();$('dialog').close();render();
+ };
+}
+function lookup(sol){
+ popup(sol?'Live Solana transaction':'Live CoinGecko historical lookup','<form id="lookup">'+(sol?'<label>Mainnet signature <input required name="sig" pattern="[1-9A-HJ-NP-Za-km-z]{80,90}"></label>':'<label>CoinGecko coin ID <input required name="coin" value="solana" pattern="[a-z0-9-]+"></label><label>UTC date <input required name="date" type="date"></label><label>Demo API key <input name="key" type="password" autocomplete="off"></label>')+'<button>Fetch live evidence</button></form><pre id="result" role="status"></pre>');
+ $('#lookup').onsubmit=async e=>{
+  e.preventDefault();const f=new FormData(e.currentTarget),result=$('#result');result.textContent='Requesting…';
+  try{
+   const date=f.get('date'),key=f.get('key');
+   const url=sol?'https://api.mainnet-beta.solana.com':'https://api.coingecko.com/api/v3/coins/'+encodeURIComponent(f.get('coin'))+'/history?date='+date.split('-').reverse().join('-');
+   const settings=sol?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getTransaction',params:[f.get('sig'),{encoding:'jsonParsed',maxSupportedTransactionVersion:0,commitment:'finalized'}]})}:{headers:key?{'x-cg-demo-api-key':key}:{}};
+   const res=await fetch(url,{...settings,signal:AbortSignal.timeout(15000)});
+   if(!res.ok)throw Error('HTTP '+res.status);
+   const data=await res.json();if(data.error)throw Error(data.error.message);
+   const price=data.market_data?.current_price?.usd;
+   result.textContent=sol?'Solana mainnet RPC\n'+JSON.stringify(data.result,null,2):price==null?'No USD price returned.':'CoinGecko · '+date+' 00:00 UTC daily snapshot · '+usd(price);
+  }catch(error){result.textContent='Provider request failed. '+error.message}
+ };
+}
+function render(){
+ const workspace=view==='workspace',rows=workspace?shown():report.rows;
+ const table='<section class="scroll"><table><thead><tr><th>Date</th><th>Direct sender</th><th>Purpose</th><th>Original</th><th>USD at receipt</th><th>Evidence</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.date)+'</td><td>'+esc(r.name)+'<br><small>'+esc(r.identity)+'</small></td><td>'+esc(purposes[r.p])+'<br><small>'+(earns(r)?'In earnings':'Outside earnings')+'</small></td><td>'+esc(r.amount)+' '+esc(r.token)+'</td><td>'+usd(r.usd)+'</td><td><button data-inspect="'+r.id+'">Inspect source</button> '+(workspace?'<button data-edit="'+r.id+'">Correct</button>':'')+'</td></tr>').join('')+'</tbody></table></section>';
+ $('main').innerHTML=workspace?
+ '<span class="badge">Demo · Two simulated linked wallets</span><h1>Review your receipts</h1><p>Confirm who sent each receipt, what it was for, and what counts toward earnings.</p><section><div class="bar"><label>From <input id="from" type="date" value="'+esc(from)+'"></label><label>To <input id="to" type="date" value="'+esc(to)+'"></label><label>Statement <select id="kind"><option>Freelance Proof</option><option>Full Source-of-Funds</option></select></label></div><div class="bar"><button class="primary" id="preview">Preview disclosure</button><button id="payers">Saved Payers</button></div></section>'+table+'<section><h2>Live evidence lookups</h2><p>Provider results are displayed separately from the sample receipts.</p><button id="sol">Solana transaction</button> <button id="gecko">CoinGecko price</button></section>':
+ '<span class="badge">Demo · '+(view==='preview'?'Disclosure preview':'Reviewer view')+'</span><h1>'+esc(report.kind)+'</h1><p>'+esc(report.from)+' to '+esc(report.to)+' · USD</p><section><div class="bar"><strong>Priced earnings '+usd(sum(rows.filter(earns)))+'</strong>'+(report.kind==='Full Source-of-Funds'?'<strong>Priced external receipts '+usd(sum(rows.filter(r=>![4,9].includes(r.p))))+'</strong>':'')+'<strong>Unpriced receipts '+rows.filter(r=>r.usd===null).length+'</strong></div></section>'+table+'<p>The recipient decides whether the evidence meets their requirements. External receipts exclude own-wallet transfers and swaps.</p><div class="bar controls"><button id="pdf">Print / Save PDF</button>'+(view==='preview'?'<button id="share">Reveal reviewer link</button><button id="back">Back to review</button>':'')+'<p id="link"></p></div>';
+ document.querySelectorAll('[data-inspect]').forEach((b,i)=>b.onclick=()=>inspect(rows[i]));
+ document.querySelectorAll('[data-edit]').forEach((b,i)=>b.onclick=()=>edit(rows[i]));
+ if(workspace){
+  $('#from').onchange=e=>{from=e.target.value;render()};
+  $('#to').onchange=e=>{to=e.target.value;render()};
+  $('#kind').value=kind;$('#kind').onchange=e=>kind=e.target.value;
+  $('#preview').onclick=()=>{if(!from||!to||from>to){alert('Choose a valid date range.');return}report=build();view='preview';render()};
+  $('#payers').onclick=()=>popup('Saved Payers',Object.entries(state.payers).map(([address,p])=>'<p><strong>'+esc(p.name)+'</strong> · '+esc(address)+'<br>Identified by applicant · '+esc(purposes[p.p])+' · '+(p.future?'Future reuse enabled':'Past matches only')+'</p>').join(''));
+  $('#sol').onclick=()=>lookup(true);$('#gecko').onclick=()=>lookup(false);
+ }else{
+  $('#pdf').onclick=()=>print();
+  if($('#back'))$('#back').onclick=()=>{view='workspace';render()};
+  if($('#share'))$('#share').onclick=()=>{
+   const url=new URL(location.href);url.hash='review='+encodeURIComponent(JSON.stringify(report));
+   const input=document.createElement('input');input.value=url.href;input.readOnly=true;input.setAttribute('aria-label','Reviewer URL');
+   $('#link').replaceChildren(input,document.createTextNode(' Copy this URL from a web address the recipient can access. Anyone with the link can read the included receipt data and supporting record references.'));
+   input.select();
+  };
+ }
+}
+function openReport(hash){
+ const data=JSON.parse(decodeURIComponent(hash.slice(8)));
+ if(!['Freelance Proof','Full Source-of-Funds'].includes(data.kind)||!Array.isArray(data.rows)||!data.rows.every(r=>Number.isSafeInteger(r.id)&&r.id>=0&&Number.isInteger(r.p)&&r.p>=0&&r.p<purposes.length&&(Number.isFinite(r.usd)||r.usd===null)))throw Error('Invalid reviewer link');
+ return data;
+}
+try{if(location.hash.startsWith('#review=')){report=openReport(location.hash);view='reviewer'}}catch{alert('Invalid reviewer link. Opening the demo workspace.')}
+render();
+</script><script src="wallet.js"></script></html>

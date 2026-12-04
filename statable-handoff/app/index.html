@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statable</title>
+<link rel="icon" href="data:image/svg+xml,<svg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2048%2048'><rect%20width='48'%20height='48'%20rx='12'%20fill='%230d1017'/><path%20d='M27%2014%20H20%20A5%205%200%200%200%2020%2024%20H28%20A5%205%200%200%201%2028%2034%20H15.5'%20fill='none'%20stroke='white'%20stroke-width='5.2'%20stroke-linecap='round'/><circle%20cx='33.2'%20cy='14'%20r='3.4'%20fill='%232742ff'/></svg>">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, exact, trustworthy - a compliance tool that feels like a well made consumer app.
+   IDEA: a certified bank statement assembled from loose receipts, each one carrying its own evidence.
+   PICTURE: a 3D scene where funds travel from sources, become receipt cards, and land in a statement.
+   COLOUR and TYPE: white paper, ink black, cobalt for verified onchain facts, amber for documents, grey for declarations, signal orange for open questions. Geist + Geist Mono.
+   LAYOUT: marketing pages on wide bands; the app is a sidebar shell with a five-step progression rail. */
+:root{color-scheme:light;--bg:#fff;--paper:#f6f7f9;--paper2:#eef0f3;--line:#e5e7ec;--ink:#0d1017;--ink2:#4a5161;--ink3:#868c9b;--blue:#2742ff;--blue2:#1a2fd6;--blue-s:#eef0ff;--doc:#a25c00;--doc-s:#fff4e2;--decl:#5b6170;--decl-s:#eff0f3;--warn:#e5481b;--warn-s:#fff0ea;--ok:#0f8a5f;--ok-s:#e6f6ef;--r:14px;--sh:0 1px 2px rgba(13,16,23,.05),0 8px 24px rgba(13,16,23,.06);--sh2:0 2px 4px rgba(13,16,23,.06),0 24px 60px rgba(13,16,23,.12)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{margin:0;line-height:1.08;text-wrap:balance;letter-spacing:-.02em;font-weight:600}
+p{margin:0}a{color:inherit}button,input,select,textarea{font:inherit;color:inherit}
+.mono,.num{font-family:"Geist Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:500;font-size:15px;cursor:pointer;text-decoration:none;white-space:nowrap;transition:transform .15s,background .15s,border-color .15s,box-shadow .15s}
+.btn:hover{border-color:#cfd3db;transform:translateY(-1px)}.btn:active{transform:none}
+.btn.pri{background:var(--ink);border-color:var(--ink);color:#fff}.btn.pri:hover{background:#262b36}
+.btn.blue{background:var(--blue);border-color:var(--blue);color:#fff}.btn.blue:hover{background:var(--blue2)}
+.btn.sm{min-height:36px;padding:0 14px;font-size:14px}.btn.ghost{border-color:transparent;background:transparent}.btn.ghost:hover{background:var(--paper)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+:focus-visible{outline:2.5px solid var(--blue);outline-offset:2px;border-radius:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap;background:var(--paper2);color:var(--ink2)}
+.chip i{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.ev-chain{background:var(--blue-s);color:var(--blue)}.ev-doc{background:var(--doc-s);color:var(--doc)}.ev-decl{background:var(--decl-s);color:var(--decl)}.ev-warn{background:var(--warn-s);color:var(--warn)}.ev-ok{background:var(--ok-s);color:var(--ok)}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.muted{color:var(--ink2)}.faint{color:var(--ink3)}.small{font-size:14px}.tiny{font-size:13px}
+.sample{font-size:13px;color:var(--ink3)}
+input[type=text],input[type=date],select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:16px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-s)}
+label.f{display:grid;gap:6px;font-size:14px;font-weight:500;color:var(--ink2)}
+.view{display:none}.view.on{display:block;animation:vin .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes vin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+::view-transition-old(root){animation:.22s ease both vout}::view-transition-new(root){animation:.4s cubic-bezier(.2,.7,.2,1) both vnew}
+@keyframes vout{to{opacity:0;transform:translateY(-8px)}}@keyframes vnew{from{opacity:0;transform:translateY(12px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--blue);z-index:90;transition:width .35s,opacity .3s}
+.top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent;transition:border-color .2s}
+.top.sc{border-color:var(--line)}
+body.inapp .top,body.bare .top{display:none}
+.top .wrap{display:flex;align-items:center;gap:20px;height:68px;max-width:none}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);flex:none}.logo svg:last-child{height:21px;width:auto}
+.nav{display:flex;gap:4px;margin-left:12px}
+.nav a{padding:8px 12px;border-radius:999px;text-decoration:none;font-size:15px;color:var(--ink2);white-space:nowrap}
+.nav a:hover{background:var(--paper);color:var(--ink)}.nav a.on{color:var(--ink);background:var(--paper)}
+.top .sp{flex:1}
+@media(max-width:820px){.nav{display:none}.top .hide-m{display:none}.top .wrap{height:58px}}
+.mnav{display:none}
+@media(max-width:820px){.mnav{display:flex;gap:4px;overflow-x:auto;padding:0 max(4vw,16px) 10px;scrollbar-width:none}.mnav a{flex:none;padding:6px 12px;border-radius:999px;font-size:14px;text-decoration:none;color:var(--ink2);background:var(--paper)}.mnav a.on{background:var(--ink);color:#fff}}
+</style>
+<div id="bar"></div>
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="logo" href="#home" aria-label="Statable home"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><svg height="20" viewBox="0 -32.5 161.9 33.5" aria-hidden="true"><path transform="scale(0.042)" d="M287 12Q165 12 105.0 -39.0Q45 -90 39 -168L170 -174Q177 -132 203.5 -109.0Q230 -86 288 -86Q333 -86 356.5 -100.5Q380 -115 380 -146Q380 -164 371.5 -176.0Q363 -188 338.5 -197.0Q314 -206 267 -215Q186 -229 140.0 -249.5Q94 -270 75.5 -301.0Q57 -332 57 -378Q57 -452 114.5 -499.0Q172 -546 283 -546Q360 -546 409.5 -521.5Q459 -497 484.5 -456.5Q510 -416 514 -366L384 -360Q382 -398 358.0 -423.0Q334 -448 281 -448Q236 -448 212.5 -430.0Q189 -412 189 -382Q189 -350 211.5 -334.5Q234 -319 294 -309Q376 -297 424.0 -276.0Q472 -255 492.5 -223.5Q513 -192 513 -148Q513 -71 451.5 -29.5Q390 12 287 12ZM802.0 0Q722.0 0 684.5 -36.5Q647.0 -73 647.0 -153V-435H563.0V-534H647.0V-659H775.0V-534H916.0V-435H775.0V-165Q775.0 -127 791.5 -113.0Q808.0 -99 841.0 -99H916.0V0ZM1135.0 12Q1051.0 12 1000.0 -26.0Q949.0 -64 949.0 -134Q949.0 -203 992.0 -242.0Q1035.0 -281 1123.0 -298L1300.0 -333Q1300.0 -447 1197.0 -447Q1151.0 -447 1124.0 -425.5Q1097.0 -404 1088.0 -364L958.0 -370Q974.0 -454 1036.0 -500.0Q1098.0 -546 1197.0 -546Q1311.0 -546 1369.5 -488.5Q1428.0 -431 1428.0 -324V-130Q1428.0 -109 1435.5 -101.0Q1443.0 -93 1458.0 -93H1475.0V0Q1458.0 4 1428.0 4Q1385.0 4 1355.0 -14.0Q1325.0 -32 1317.0 -81V-82Q1297.0 -40 1248.5 -14.0Q1200.0 12 1135.0 12ZM1161.0 -81Q1225.0 -81 1262.5 -118.0Q1300.0 -155 1300.0 -216V-246L1162.0 -218Q1119.0 -209 1100.5 -191.5Q1082.0 -174 1082.0 -146Q1082.0 -81 1161.0 -81ZM1739.0 0Q1659.0 0 1621.5 -36.5Q1584.0 -73 1584.0 -153V-435H1500.0V-534H1584.0V-659H1712.0V-534H1853.0V-435H1712.0V-165Q1712.0 -127 1728.5 -113.0Q1745.0 -99 1778.0 -99H1853.0V0ZM2072.0 12Q1988.0 12 1937.0 -26.0Q1886.0 -64 1886.0 -134Q1886.0 -203 1929.0 -242.0Q1972.0 -281 2060.0 -298L2237.0 -333Q2237.0 -447 2134.0 -447Q2088.0 -447 2061.0 -425.5Q2034.0 -404 2025.0 -364L1895.0 -370Q1911.0 -454 1973.0 -500.0Q2035.0 -546 2134.0 -546Q2248.0 -546 2306.5 -488.5Q2365.0 -431 2365.0 -324V-130Q2365.0 -109 2372.5 -101.0Q2380.0 -93 2395.0 -93H2412.0V0Q2395.0 4 2365.0 4Q2322.0 4 2292.0 -14.0Q2262.0 -32 2254.0 -81V-82Q2234.0 -40 2185.5 -14.0Q2137.0 12 2072.0 12ZM2098.0 -81Q2162.0 -81 2199.5 -118.0Q2237.0 -155 2237.0 -216V-246L2099.0 -218Q2056.0 -209 2037.5 -191.5Q2019.0 -174 2019.0 -146Q2019.0 -81 2098.0 -81ZM2749.0 12Q2693.0 12 2651.0 -12.0Q2609.0 -36 2587.0 -79L2584.0 0H2462.0V-710H2590.0V-458Q2611.0 -494 2652.5 -520.0Q2694.0 -546 2749.0 -546Q2818.0 -546 2868.5 -511.5Q2919.0 -477 2946.5 -414.5Q2974.0 -352 2974.0 -267Q2974.0 -182 2946.5 -119.5Q2919.0 -57 2868.5 -22.5Q2818.0 12 2749.0 12ZM2720.0 -92Q2775.0 -92 2808.0 -138.5Q2841.0 -185 2841.0 -267Q2841.0 -350 2808.5 -396.0Q2776.0 -442 2721.0 -442Q2659.0 -442 2624.5 -396.0Q2590.0 -350 2590.0 -267Q2590.0 -185 2624.5 -138.5Q2659.0 -92 2720.0 -92ZM3176.0 0Q3117.0 0 3082.5 -30.0Q3048.0 -60 3048.0 -126V-710H3176.0V-139Q3176.0 -99 3216.0 -99H3255.0V0ZM3541.0 12Q3461.0 12 3402.0 -22.5Q3343.0 -57 3311.0 -120.0Q3279.0 -183 3279.0 -267Q3279.0 -351 3311.0 -414.0Q3343.0 -477 3401.5 -511.5Q3460.0 -546 3538.0 -546Q3614.0 -546 3671.0 -512.0Q3728.0 -478 3759.5 -414.0Q3791.0 -350 3791.0 -260V-231H3412.0Q3415.0 -161 3450.0 -125.5Q3485.0 -90 3542.0 -90Q3629.0 -90 3653.0 -164L3784.0 -156Q3762.0 -78 3697.5 -33.0Q3633.0 12 3541.0 12ZM3412.0 -317H3659.0Q3654.0 -382 3621.5 -413.5Q3589.0 -445 3538.0 -445Q3486.0 -445 3453.0 -412.0Q3420.0 -379 3412.0 -317Z" fill="currentColor"/></svg></a>
+    <nav class="nav" id="nav">
+      <a href="#home" data-r="home">Product</a>
+      <a href="#docs" data-r="docs">Docs</a>
+    </nav>
+    <div class="sp"></div>
+    <a class="btn pri sm" href="#connect">Launch app</a>
+  </div>
+  <div class="mnav" id="mnav"><a href="#home" data-r="home">Product</a><a href="#docs" data-r="docs">Docs</a></div>
+</header>
+
+<!-- ================= HOME ================= -->
+<main>
+<section class="view" data-view="home" id="v-home">
+<style>
+.hero{position:relative;overflow:hidden;background:radial-gradient(1200px 600px at 75% 40%,#f2f4ff 0,#fff 60%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"a p" "b p";column-gap:24px;align-content:center;min-height:min(760px,calc(100vh - 68px));padding-top:40px;padding-bottom:40px}
+.hero h1{font-size:clamp(40px,5.4vw,68px);line-height:1.02;letter-spacing:-.035em}
+.hero .lede{font-size:19px;color:var(--ink2);max-width:520px;margin-top:22px}
+.hero .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.hero .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;border:1px solid var(--line);font-size:13.5px;color:var(--ink2);background:#fff;text-decoration:none;margin-bottom:22px}
+.pill b{white-space:nowrap;background:var(--ink);color:#fff;font-weight:500;padding:2px 9px;border-radius:999px;font-size:12px}
+.ha{grid-area:a;align-self:end}.hb{grid-area:b;align-self:start}.hb .lede{margin-top:22px}#hero3d{grid-area:p;align-self:center;position:relative;height:min(640px,70vh);min-height:420px;margin-right:calc(-1 * max(4vw,16px))}
+#hero3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important;cursor:grab}
+#hero3d .legend{position:absolute;left:8px;bottom:6px;display:flex;flex-wrap:wrap;gap:6px;z-index:2}
+#hero3d .fall{position:absolute;inset:0;display:none;place-items:center}
+#hero3d.nogl .fall{display:grid}
+.fallstack{position:relative;width:300px;height:380px;perspective:900px}
+.fallstack div{position:absolute;inset:0;border-radius:16px;background:#fff;border:1px solid var(--line);box-shadow:var(--sh2);transform:rotateY(-18deg) rotateX(8deg)}
+.fallstack div:nth-child(1){transform:rotateY(-18deg) rotateX(8deg) translate3d(-40px,-30px,-80px);opacity:.5}
+.fallstack div:nth-child(2){transform:rotateY(-18deg) rotateX(8deg) translate3d(-20px,-15px,-40px);opacity:.8}
+@media(max-width:900px){.hero .wrap{grid-template-columns:1fr;grid-template-areas:"a" "p" "b";min-height:0;padding-top:24px}#hero3d{margin:4px calc(-1 * max(4vw,16px)) 0;height:min(400px,95vw);min-height:300px}.hb .lede{margin-top:4px;font-size:17px}.pill{margin-bottom:16px}}@media(max-width:600px){.hero h1{font-size:40px}.hero .cta .btn{flex:1}}
+</style>
+<div class="hero">
+  <div class="wrap">
+    <div class="ha">
+      <a class="pill" href="#docs"><b>Long Tail</b> Consumer Apps entry · Solana + CoinGecko</a>
+      <h1>Explain where your crypto came from. Prove it.</h1>
+    </div>
+    <div class="hb">
+      <p class="lede">Statable turns a Solana wallet history into a source-of-funds statement a visa officer, landlord or grant committee can actually review: every receipt, the evidence behind it, and the questions still open.</p>
+      <div class="cta">
+        <a class="btn blue" href="#connect">Build my statement</a>
+        <a class="btn" href="#reviewer">Open a sample statement</a>
+      </div>
+      <div class="meta">
+        <span class="chip ev-chain"><i></i>Verified onchain</span>
+        <span class="chip ev-doc"><i></i>Document supported</span>
+        <span class="chip ev-decl"><i></i>Applicant declared</span>
+        <span class="chip ev-warn"><i></i>Origin unresolved</span>
+      </div>
+    </div>
+    <div id="hero3d" aria-label="3D illustration: funds flow from four sources, become receipt cards and land in a statement">
+      <div class="fall"><div class="fallstack"><div></div><div></div><div style="padding:24px"><b>Freelance Proof</b><p class="small muted">Q3 2026 · USD</p></div></div></div>
+    </div>
+  </div>
+</div>
+
+<style>
+.band{padding:clamp(56px,8vw,112px) 0}
+.band.alt{background:var(--paper)}
+.eyebrow{font-size:15px;font-weight:500;color:var(--blue);margin-bottom:14px}
+.h2{font-size:clamp(32px,4vw,48px);max-width:760px}
+.sub{font-size:18px;color:var(--ink2);max-width:640px;margin-top:16px}
+.prob{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:48px}
+.prob .card{padding:28px}
+.prob h3{font-size:20px;margin-bottom:10px}
+.txline{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px dashed var(--line);font-size:14px}
+.txline:first-of-type{border-top:0}
+.txline .num{margin-left:auto}
+@media(max-width:760px){.prob{grid-template-columns:1fr}}
+</style>
+<section class="band">
+  <div class="wrap">
+    <p class="eyebrow">The gap</p>
+    <h2 class="h2">A wallet history shows that money moved. A reviewer needs to know why.</h2>
+    <p class="sub">Who paid, what it was for, how it was valued, and which receipts count toward the number on the application. Statable puts those answers next to the transactions, with the evidence for each one.</p>
+    <div class="prob">
+      <div class="card">
+        <h3>What an explorer shows</h3>
+        <div class="txline"><span class="mono faint">7xKp…3fQa</span><span class="num">+2,400 USDC</span></div>
+        <div class="txline"><span class="mono faint">Hn4c…8Lw2</span><span class="num">+18 SOL</span></div>
+        <div class="txline"><span class="mono faint">PoOL…v9Xe</span><span class="num">+1,150 USDC</span></div>
+        <div class="txline"><span class="mono faint">8gRt…L3dg</span><span class="num">+40 SOL</span></div>
+        <p class="small faint" style="margin-top:12px">Addresses and amounts. No meaning.</p>
+      </div>
+      <div class="card" style="border-color:#cdd3ff">
+        <h3>What a Statable statement shows</h3>
+        <div class="txline"><span>Acme Studio · client payment</span><span class="chip ev-doc"><i></i>Invoice</span><span class="num">$2,400.00</span></div>
+        <div class="txline"><span>Northwind Labs · one-off</span><span class="chip ev-doc"><i></i>Payer signed</span><span class="num">$2,561.40</span></div>
+        <div class="txline"><span>Kestrel Agency · via pooled payout</span><span class="chip ev-warn"><i></i>Origin open</span><span class="num">$1,150.00</span></div>
+        <div class="txline"><span>Own wallet transfer</span><span class="chip ev-chain"><i></i>Both signed</span><span class="num faint">excluded</span></div>
+        <p class="sample" style="margin-top:12px">Sample data from the demo workspace.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.how{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:56px;margin-top:48px}
+.steps{position:relative;display:grid;gap:8px}
+.steps::before{content:"";position:absolute;left:21px;top:24px;bottom:24px;width:2px;background:var(--line)}
+.steps .fill{position:absolute;left:21px;top:24px;width:2px;height:0;background:var(--blue);transition:height .5s}
+.step{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;padding:16px 16px 16px 0;border-radius:14px;cursor:pointer;transition:background .2s}
+.step .n{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid var(--line);font-weight:600;position:relative;z-index:1;transition:all .3s}
+.step h3{font-size:19px;margin:8px 0 6px}
+.step p{color:var(--ink2);font-size:15.5px}
+.step.on .n,.step.done .n{border-color:var(--blue);background:var(--blue);color:#fff}
+.step.done .n{background:#fff;color:var(--blue)}
+.stage{position:sticky;top:110px;height:460px;perspective:1400px}
+.stage .scr{position:absolute;inset:0;padding:24px;border-radius:22px;background:#fff;border:1px solid var(--line);box-shadow:var(--sh2);opacity:0;transform:rotateY(-14deg) rotateX(6deg) translateZ(-60px);transition:opacity .5s,transform .7s cubic-bezier(.2,.7,.2,1);overflow:hidden}
+.stage .scr.on{opacity:1;transform:rotateY(-6deg) rotateX(3deg)}
+.scr h4{font-size:15px;margin-bottom:14px;color:var(--ink2);font-weight:500}
+.mini{display:grid;gap:10px}
+.mrow{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:14px}
+.mrow .num{margin-left:auto}
+.sigbox{font-family:"Geist Mono",monospace;font-size:12.5px;background:var(--paper);border-radius:12px;padding:14px;line-height:1.7;color:var(--ink2)}
+.trail{display:flex;align-items:center;gap:0;flex-wrap:wrap;row-gap:12px}
+.tn{padding:8px 12px;border-radius:10px;border:1px solid var(--line);font-size:13px;background:#fff}
+.tn.stop{border-color:var(--warn);color:var(--warn);background:var(--warn-s)}
+.tl{width:28px;height:2px;background:var(--line)}
+.tl.dash{background:repeating-linear-gradient(90deg,var(--warn) 0 4px,transparent 4px 8px)}
+@media(max-width:900px){.how{grid-template-columns:1fr;gap:28px}.stage{position:relative;top:0;height:400px;order:-1}}
+</style>
+<section class="band alt" id="how">
+  <div class="wrap">
+    <p class="eyebrow">How it works</p>
+    <h2 class="h2">Five steps from wallet to reviewable evidence.</h2>
+    <div class="how">
+      <div class="steps" id="steps"><div class="fill" id="stepfill"></div></div>
+      <div class="stage" id="stage"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.q4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:48px}
+.q4 .card{padding:24px;transition:transform .3s,box-shadow .3s}
+.q4 .card:hover{transform:translateY(-4px);box-shadow:var(--sh2)}
+.q4 .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;margin-bottom:18px}
+.q4 h3{font-size:19px;margin-bottom:8px}
+.q4 p{font-size:15px;color:var(--ink2)}
+@media(max-width:1000px){.q4{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.q4{grid-template-columns:1fr}}
+</style>
+<section class="band">
+  <div class="wrap">
+    <p class="eyebrow">The receipt model</p>
+    <h2 class="h2">Every receipt answers four separate questions.</h2>
+    <p class="sub">Keeping them apart is what lets a reviewer see which parts are proven onchain, which are backed by documents, and which rest on the applicant's word.</p>
+    <div class="q4">
+      <div class="card"><div class="ic ev-chain"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg></div><h3>What happened?</h3><p>The Solana transaction, timestamp, addresses, original amount and asset, and whether it was a transfer or a swap.</p></div>
+      <div class="card"><div class="ic ev-doc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div><h3>Who sent it?</h3><p>The direct sender and any attribution, with a public listing, a signed payer confirmation, a document and an applicant label shown as different evidence.</p></div>
+      <div class="card"><div class="ic ev-warn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 12h3m4 0h3" stroke-dasharray="2 3"/><circle cx="12" cy="12" r="2"/></svg></div><h3>Where did it come from?</h3><p>The upstream trail through intermediaries, and the exact point where tracing stops, such as a bridge, exchange or pooled payout wallet.</p></div>
+      <div class="card"><div class="ic ev-decl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12l4 4 10-10"/></svg></div><h3>What was it for?</h3><p>The reviewed purpose, supporting records, and whether the receipt counts toward the statement total.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:48px}
+.stmt{padding:28px;position:relative;overflow:hidden}
+.stmt .tot{font-size:clamp(34px,4vw,46px);font-weight:600;letter-spacing:-.03em;margin:14px 0 4px}
+.stmt ul{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:8px;font-size:15px}
+.stmt li{display:flex;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px}
+.recon{margin-top:20px;padding:20px 24px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+</style>
+<section class="band alt">
+  <div class="wrap">
+    <p class="eyebrow">Statements</p>
+    <h2 class="h2">One reviewed history. Different statements for different decisions.</h2>
+    <p class="sub">Both statements read from the same reviewed receipts, so a reviewer can see exactly why their totals differ.</p>
+    <div class="two" id="homeStmts"></div>
+    <div class="card recon" id="homeRecon"></div>
+  </div>
+</section>
+
+<style>
+.evrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px}
+.evrow .card{padding:24px}
+.evrow h3{font-size:18px;margin:14px 0 8px}
+.evrow p{font-size:15px;color:var(--ink2)}
+.built{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;margin-top:48px;padding-top:28px;border-top:1px solid var(--line);color:var(--ink2);font-size:15px}
+.built b{color:var(--ink);font-weight:600}
+@media(max-width:860px){.evrow{grid-template-columns:1fr}}
+</style>
+<section class="band">
+  <div class="wrap">
+    <p class="eyebrow">Honest evidence</p>
+    <h2 class="h2">The reviewer always sees what kind of proof they are looking at.</h2>
+    <div class="evrow">
+      <div class="card"><span class="chip ev-chain"><i></i>Verified onchain fact</span><h3>Checked against Solana</h3><p>Wallet signatures, transaction signatures, amounts and timestamps. The reviewer can recheck these themselves from the shared view.</p></div>
+      <div class="card"><span class="chip ev-doc"><i></i>Externally or document supported</span><h3>Backed by a record</h3><p>A public treasury listing with its citation and observation date, an award letter, an invoice, a payslip or a signed payer confirmation.</p></div>
+      <div class="card"><span class="chip ev-decl"><i></i>Applicant declaration</span><h3>The applicant's own word</h3><p>Labels and purposes the applicant entered. Reused labels stay marked "Identified by applicant" wherever they appear.</p></div>
+    </div>
+    <div class="built"><span><b>Solana</b> wallet signatures and transaction facts</span><span><b>CoinGecko</b> historical prices near the time of receipt</span><span><b>PDF + reviewer link</b> for every statement</span></div>
+  </div>
+</section>
+
+<style>
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px}
+.road .card{padding:26px}
+.road .k{font-size:14px;font-weight:500;color:var(--blue)}
+.road h3{font-size:20px;margin:10px 0}
+.road p{font-size:15px;color:var(--ink2)}
+.final{margin-top:clamp(56px,8vw,96px);border-radius:28px;background:var(--ink);color:#fff;padding:clamp(32px,6vw,72px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;position:relative;overflow:hidden}
+.final h2{font-size:clamp(30px,4vw,46px);max-width:640px}
+.final p{color:#b8bdca;margin-top:12px;max-width:560px}
+.final .btn{background:#fff;color:var(--ink);border-color:#fff}
+.final::after{content:"";position:absolute;right:-120px;top:-120px;width:380px;height:380px;border-radius:50%;border:60px solid rgba(39,66,255,.35)}
+@media(max-width:860px){.road{grid-template-columns:1fr}.final{grid-template-columns:1fr}}
+</style>
+<section class="band alt">
+  <div class="wrap">
+    <p class="eyebrow">Where it goes next</p>
+    <h2 class="h2">From a statement builder to an evidence workflow.</h2>
+    <div class="road">
+      <div class="card"><span class="k">First</span><h3>A reusable applicant workspace</h3><p>Verified wallets, reviewed receipts, Saved Payers and records carried across applications. Nomad Proof and Gift Statement as new views of the same evidence.</p></div>
+      <div class="card"><span class="k">Then</span><h3>Reviewers request specific evidence</h3><p>Ask for the invoice behind one payment, a payer confirmation, or proof of a second wallet. The applicant chooses what to disclose.</p></div>
+      <div class="card"><span class="k">Later</span><h3>Organizations embed intake</h3><p>Define the evidence you need, invite an applicant into a guided flow, and receive a structured evidence pack.</p></div>
+    </div>
+    <div class="final">
+      <div><h2>Your next application deserves better than screenshots of an explorer.</h2><p>Connect a wallet, review a quarter of receipts, and share a statement in one sitting.</p></div>
+      <a class="btn" href="#connect">Start with Phantom</a>
+    </div>
+  </div>
+</section>
+</section>
+
+<!-- ================= APP SHELL ================= -->
+<style>
+.app{display:none;grid-template-columns:248px minmax(0,1fr);min-height:100vh;background:var(--paper)}
+.app.on{display:grid}
+.side{border-right:1px solid var(--line);background:#fff;padding:20px 14px;position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.side a.applogo{padding:6px 12px 10px;min-height:0}.side a.applogo:hover{background:none}.side .grp{font-size:12.5px;color:var(--ink3);padding:14px 12px 6px}
+.side a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;text-decoration:none;font-size:15px;color:var(--ink2);min-height:44px}
+.side a:hover{background:var(--paper);color:var(--ink)}
+.side a.on{background:var(--ink);color:#fff}
+.side a .ct{margin-left:auto;font-size:12px;background:var(--warn-s);color:var(--warn);border-radius:999px;padding:1px 8px}
+.side a.on .ct{background:rgba(255,255,255,.18);color:#fff}
+.side .wal{margin-top:auto;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:13px}
+.main{padding:28px clamp(16px,3vw,40px) 60px;min-width:0}
+.ph{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;margin-bottom:22px}
+.ph h1{font-size:clamp(28px,3vw,36px)}
+.ph .sp{flex:1}
+.rail{display:flex;gap:6px;margin-bottom:24px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.rail a{flex:1 0 150px;display:grid;gap:6px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);text-decoration:none;font-size:13.5px;color:var(--ink2);position:relative;overflow:hidden}
+.rail a b{font-weight:600;color:var(--ink);font-size:14px}
+.rail a .pb{height:3px;border-radius:3px;background:var(--paper2);overflow:hidden}.rail a .pb i{display:block;height:100%;background:var(--blue);transition:width .6s}
+.rail a.on{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-s)}
+.rail a.done b::after{content:" ✓";color:var(--ok)}
+@media(max-width:900px){.app{grid-template-columns:1fr;min-height:100vh}.side{display:none}.main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+.rail{gap:4px;margin-bottom:6px;overflow:visible}.rail a{flex:1 1 0;padding:0;border:0;background:none;box-shadow:none!important}.rail a>span:first-child,.rail a b{display:none}.rail a .pb{height:4px}.rail a.on .pb{background:#d9ddff}
+#railM{display:flex!important}.rail a .pb{background:#dfe2e8}.ph{margin-bottom:16px;gap:10px}.ph>div:first-child{flex-basis:100%}.ph h1{font-size:26px}.ph .sp{display:none}.ph .btn{flex:1}
+body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-area-inset-bottom))}}
+#railM{display:none;justify-content:space-between;font-size:13px;color:var(--ink2);margin-bottom:14px}#railM b{color:var(--ink);font-weight:600}
+.tabbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;grid-template-columns:repeat(5,1fr);background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabbar a{display:grid;justify-items:center;gap:3px;padding:6px 0;min-height:52px;text-decoration:none;font-size:11.5px;color:var(--ink3);position:relative;border-radius:12px}
+.tabbar a.on{color:var(--ink)}.tabbar a.on svg{color:var(--blue)}.tabbar a .bd{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:var(--warn);color:#fff;font-size:10.5px;display:grid;place-items:center;padding:0 4px}
+.tabbar a.mid svg{width:42px;height:42px;padding:10px;margin-top:-16px;border-radius:14px;background:var(--ink);color:#fff!important;box-shadow:0 6px 16px rgba(13,16,23,.25)}
+.sv{display:none}.sv.on{display:block;animation:vin .4s cubic-bezier(.2,.7,.2,1)}
+</style>
+<section class="app" id="app">
+  <aside class="side" id="side">
+    <a class="logo applogo" href="#workspace" aria-label="Statable workspace"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><svg height="20" viewBox="0 -32.5 161.9 33.5" aria-hidden="true"><path transform="scale(0.042)" d="M287 12Q165 12 105.0 -39.0Q45 -90 39 -168L170 -174Q177 -132 203.5 -109.0Q230 -86 288 -86Q333 -86 356.5 -100.5Q380 -115 380 -146Q380 -164 371.5 -176.0Q363 -188 338.5 -197.0Q314 -206 267 -215Q186 -229 140.0 -249.5Q94 -270 75.5 -301.0Q57 -332 57 -378Q57 -452 114.5 -499.0Q172 -546 283 -546Q360 -546 409.5 -521.5Q459 -497 484.5 -456.5Q510 -416 514 -366L384 -360Q382 -398 358.0 -423.0Q334 -448 281 -448Q236 -448 212.5 -430.0Q189 -412 189 -382Q189 -350 211.5 -334.5Q234 -319 294 -309Q376 -297 424.0 -276.0Q472 -255 492.5 -223.5Q513 -192 513 -148Q513 -71 451.5 -29.5Q390 12 287 12ZM802.0 0Q722.0 0 684.5 -36.5Q647.0 -73 647.0 -153V-435H563.0V-534H647.0V-659H775.0V-534H916.0V-435H775.0V-165Q775.0 -127 791.5 -113.0Q808.0 -99 841.0 -99H916.0V0ZM1135.0 12Q1051.0 12 1000.0 -26.0Q949.0 -64 949.0 -134Q949.0 -203 992.0 -242.0Q1035.0 -281 1123.0 -298L1300.0 -333Q1300.0 -447 1197.0 -447Q1151.0 -447 1124.0 -425.5Q1097.0 -404 1088.0 -364L958.0 -370Q974.0 -454 1036.0 -500.0Q1098.0 -546 1197.0 -546Q1311.0 -546 1369.5 -488.5Q1428.0 -431 1428.0 -324V-130Q1428.0 -109 1435.5 -101.0Q1443.0 -93 1458.0 -93H1475.0V0Q1458.0 4 1428.0 4Q1385.0 4 1355.0 -14.0Q1325.0 -32 1317.0 -81V-82Q1297.0 -40 1248.5 -14.0Q1200.0 12 1135.0 12ZM1161.0 -81Q1225.0 -81 1262.5 -118.0Q1300.0 -155 1300.0 -216V-246L1162.0 -218Q1119.0 -209 1100.5 -191.5Q1082.0 -174 1082.0 -146Q1082.0 -81 1161.0 -81ZM1739.0 0Q1659.0 0 1621.5 -36.5Q1584.0 -73 1584.0 -153V-435H1500.0V-534H1584.0V-659H1712.0V-534H1853.0V-435H1712.0V-165Q1712.0 -127 1728.5 -113.0Q1745.0 -99 1778.0 -99H1853.0V0ZM2072.0 12Q1988.0 12 1937.0 -26.0Q1886.0 -64 1886.0 -134Q1886.0 -203 1929.0 -242.0Q1972.0 -281 2060.0 -298L2237.0 -333Q2237.0 -447 2134.0 -447Q2088.0 -447 2061.0 -425.5Q2034.0 -404 2025.0 -364L1895.0 -370Q1911.0 -454 1973.0 -500.0Q2035.0 -546 2134.0 -546Q2248.0 -546 2306.5 -488.5Q2365.0 -431 2365.0 -324V-130Q2365.0 -109 2372.5 -101.0Q2380.0 -93 2395.0 -93H2412.0V0Q2395.0 4 2365.0 4Q2322.0 4 2292.0 -14.0Q2262.0 -32 2254.0 -81V-82Q2234.0 -40 2185.5 -14.0Q2137.0 12 2072.0 12ZM2098.0 -81Q2162.0 -81 2199.5 -118.0Q2237.0 -155 2237.0 -216V-246L2099.0 -218Q2056.0 -209 2037.5 -191.5Q2019.0 -174 2019.0 -146Q2019.0 -81 2098.0 -81ZM2749.0 12Q2693.0 12 2651.0 -12.0Q2609.0 -36 2587.0 -79L2584.0 0H2462.0V-710H2590.0V-458Q2611.0 -494 2652.5 -520.0Q2694.0 -546 2749.0 -546Q2818.0 -546 2868.5 -511.5Q2919.0 -477 2946.5 -414.5Q2974.0 -352 2974.0 -267Q2974.0 -182 2946.5 -119.5Q2919.0 -57 2868.5 -22.5Q2818.0 12 2749.0 12ZM2720.0 -92Q2775.0 -92 2808.0 -138.5Q2841.0 -185 2841.0 -267Q2841.0 -350 2808.5 -396.0Q2776.0 -442 2721.0 -442Q2659.0 -442 2624.5 -396.0Q2590.0 -350 2590.0 -267Q2590.0 -185 2624.5 -138.5Q2659.0 -92 2720.0 -92ZM3176.0 0Q3117.0 0 3082.5 -30.0Q3048.0 -60 3048.0 -126V-710H3176.0V-139Q3176.0 -99 3216.0 -99H3255.0V0ZM3541.0 12Q3461.0 12 3402.0 -22.5Q3343.0 -57 3311.0 -120.0Q3279.0 -183 3279.0 -267Q3279.0 -351 3311.0 -414.0Q3343.0 -477 3401.5 -511.5Q3460.0 -546 3538.0 -546Q3614.0 -546 3671.0 -512.0Q3728.0 -478 3759.5 -414.0Q3791.0 -350 3791.0 -260V-231H3412.0Q3415.0 -161 3450.0 -125.5Q3485.0 -90 3542.0 -90Q3629.0 -90 3653.0 -164L3784.0 -156Q3762.0 -78 3697.5 -33.0Q3633.0 12 3541.0 12ZM3412.0 -317H3659.0Q3654.0 -382 3621.5 -413.5Q3589.0 -445 3538.0 -445Q3486.0 -445 3453.0 -412.0Q3420.0 -379 3412.0 -317Z" fill="currentColor"/></svg></a>
+    <div class="grp">Applicant workspace</div>
+    <a href="#workspace" data-r="workspace"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Overview</a>
+    <a href="#connect" data-r="connect"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 10h18"/></svg>Wallets</a>
+    <a href="#receipts" data-r="receipts"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Receipts<span class="ct" id="ctOpen">0</span></a>
+    <a href="#payers" data-r="payers"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><path d="M16 5.5a3 3 0 010 5.5M18.5 15c1.6.8 2.6 2.4 3 5"/></svg>Saved Payers</a>
+    <a href="#statements" data-r="statements"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></svg>Statements</a>
+    <div class="grp">Share</div>
+    <a href="#reviewer" data-r="reviewer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Reviewer preview</a>
+    <div class="wal" id="sideWal"></div>
+  </aside>
+  <div class="main">
+    <nav class="rail" id="rail" aria-label="Applicant progress"></nav><div id="railM"></div>
+
+    <!-- WORKSPACE -->
+    <section class="sv" data-view="workspace">
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.kpi{padding:20px}
+.kpi .l{font-size:14px;color:var(--ink2)}
+.kpi .v{font-size:clamp(24px,2.4vw,32px);font-weight:600;letter-spacing:-.03em;margin:6px 0 2px;white-space:nowrap}
+.kpi .d{font-size:13px;color:var(--ink3)}
+.g2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;margin-top:14px}
+.panel{padding:22px}
+.panel h3{font-size:17px;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.panel h3 a{margin-left:auto;font-size:14px;font-weight:500;color:var(--blue);text-decoration:none}
+.lrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14.5px;cursor:pointer}
+.lrow:first-of-type{border-top:0}
+.lrow .av{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:600;font-size:14px;flex:none}
+.lrow .t{display:grid;line-height:1.3}.lrow .t span{font-size:13px;color:var(--ink3)}
+.lrow .num{margin-left:auto;text-align:right;white-space:nowrap}
+.donut{display:flex;align-items:center;gap:20px}
+.bars{display:grid;gap:12px;flex:1}
+.bars .b{display:grid;gap:5px;font-size:14px}.bars .b div{display:flex;justify-content:space-between;gap:10px}
+.bars .tr{height:8px;border-radius:8px;background:var(--paper2);overflow:hidden}.bars .tr i{display:block;height:100%;border-radius:8px;transition:width .8s cubic-bezier(.2,.7,.2,1)}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}}
+@media(max-width:560px){.kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi{padding:14px}.kpi .v{font-size:20px}.kpi .l,.kpi .d{font-size:12.5px}.panel{padding:16px}.g2{gap:10px;margin-top:10px}}
+</style>
+      <div class="ph"><div><p class="faint small">Demo workspace · Q3 2026 · USD</p><h1>Good morning, Ada</h1></div><span class="sp"></span><a class="btn sm" href="#receipts">Review receipts</a><a class="btn pri sm" href="#statements">New statement</a></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="g2">
+        <div class="card panel"><h3>Needs your attention <a href="#receipts">All receipts</a></h3><div id="attn"></div></div>
+        <div class="card panel"><h3>How receipts are treated</h3><div class="bars" id="mix"></div><p class="sample" style="margin-top:16px">Sample data from the demo workspace.</p></div>
+      </div>
+      <div class="g2">
+        <div class="card panel"><h3>Recent receipts <a href="#receipts">Open</a></h3><div id="recent"></div></div>
+        <div class="card panel"><h3>Statements <a href="#statements">Builder</a></h3><div id="wsStmts"></div></div>
+      </div>
+    </section>
+
+    <!-- CONNECT -->
+    <section class="sv" data-view="connect">
+<style>
+.wiz{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px}
+.wz{padding:28px}
+.wz h2{font-size:24px;margin-bottom:6px}
+.wz .sub2{color:var(--ink2);margin-bottom:22px}
+.wstep{display:none}.wstep.on{display:block;animation:vin .4s}
+.walbtn{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;text-align:left;min-height:64px;transition:border-color .2s,box-shadow .2s}
+.walbtn:hover{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-s)}
+.walbtn .lg{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none}
+.walbtn span{display:grid;line-height:1.3}.walbtn small{color:var(--ink3);font-size:13px}
+.walbtn em{margin-left:auto;font-style:normal;font-size:13px;color:var(--ink3)}
+.wlist{display:grid;gap:10px}
+.okrow{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:14px;background:var(--ok-s);color:var(--ok);font-size:14.5px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:15px}
+.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.seg button[disabled]{opacity:.45;cursor:not-allowed}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.prog{height:10px;border-radius:10px;background:var(--paper2);overflow:hidden;margin:20px 0 10px}.prog i{display:block;height:100%;width:0;background:var(--blue);border-radius:10px;transition:width .3s}
+.log{font-family:"Geist Mono",monospace;font-size:13px;color:var(--ink2);display:grid;gap:4px;min-height:140px}
+.wnav{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
+.explain{padding:24px;background:var(--ink);color:#d9dce4;border-color:var(--ink)}
+.explain h3{color:#fff;font-size:17px;margin-bottom:10px}
+.explain p{font-size:14.5px;margin-bottom:12px}
+.explain .sigbox{background:#1b1f29;color:#aab1c2}
+@media(max-width:1000px){.wiz{grid-template-columns:1fr}.fgrid{grid-template-columns:1fr}}
+</style>
+      <div class="ph"><div><p class="faint small">Step 1 and 2 of 5</p><h1>Prove wallet control</h1></div></div>
+      <div class="wiz">
+        <div class="card wz">
+          <div class="wstep" data-w="0">
+            <h2>Connect a Solana wallet</h2>
+            <p class="sub2">You will sign a plain message. It does not move funds or grant any permission.</p>
+            <div class="wlist">
+              <button class="walbtn" data-wal="Phantom"><span class="lg" style="background:#ab9ff2"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 13.5C4 8 8 4 12.5 4S21 7.5 21 12c0 1-.8 1.5-1.6 1.5H14c-.6 0-1 .5-1 1.2 0 2.7-2 5.3-5 5.3-2.6 0-4-2.6-4-6.5z" fill="#fff"/><circle cx="12" cy="10" r="1.3" fill="#ab9ff2"/><circle cx="16" cy="10" r="1.3" fill="#ab9ff2"/></svg></span><span><b>Phantom</b><small>Supported in the live slice</small></span><em>Recommended</em></button>
+              <button class="walbtn" data-wal="Solflare"><span class="lg" style="background:#fc7227"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 3l3 6 6 1-4.5 4.5L18 21l-6-3-6 3 1.5-6.5L3 10l6-1z" fill="#fff"/></svg></span><span><b>Solflare</b><small>Demo only</small></span><em>Demo</em></button>
+              <button class="walbtn" data-wal="Backpack"><span class="lg" style="background:#e33e3f"><svg width="18" height="18" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="14" rx="3" fill="#fff"/><path d="M9 7V5a3 3 0 016 0v2" stroke="#fff" stroke-width="2" fill="none"/></svg></span><span><b>Backpack</b><small>Demo only</small></span><em>Demo</em></button>
+            </div>
+          </div>
+          <div class="wstep" data-w="1">
+            <h2>Link the wallets you control</h2>
+            <p class="sub2">Own-wallet transfers are only excluded from earnings when both ends are proven.</p>
+            <div id="walList" class="wlist"></div>
+            <div class="wnav"><button class="btn" id="addWal">Link another wallet</button><button class="btn pri" data-next>Continue</button></div>
+          </div>
+          <div class="wstep" data-w="2">
+            <h2>Choose a reporting period and currency</h2>
+            <p class="sub2">Each receipt keeps its original token amount next to its historical value in this currency.</p>
+            <div class="seg" id="perSeg"><button data-p="q3" class="on">Q3 2026</button><button data-p="h2">Jul to Dec 2026</button><button data-p="ytd">Year to date</button><button data-p="c">Custom</button></div>
+            <div class="fgrid"><label class="f">From<input type="date" id="dFrom" value="2026-07-01"></label><label class="f">To<input type="date" id="dTo" value="2026-09-30"></label></div>
+            <p class="small" style="font-weight:500;margin-bottom:8px">Reporting currency</p>
+            <div class="seg" id="curSeg"><button class="on">USD</button><button disabled title="Live workspace">EUR</button><button disabled title="Live workspace">GBP</button><button disabled title="Live workspace">NGN</button></div>
+            <p class="tiny faint" style="margin-top:8px">The demo values receipts in USD. Other currencies come with the live workspace.</p>
+            <div class="wnav"><button class="btn" data-prev>Back</button><button class="btn pri" data-next>Import receipts</button></div>
+          </div>
+          <div class="wstep" data-w="3">
+            <h2>Importing receipts</h2>
+            <p class="sub2">Reading finalized transactions and fetching historical prices from CoinGecko.</p>
+            <div class="prog"><i id="impBar"></i></div>
+            <div class="log" id="impLog"></div>
+            <div class="wnav"><a class="btn pri" href="#receipts" id="impGo" style="display:none">Review 10 receipts</a></div>
+          </div>
+        </div>
+        <div class="card explain">
+          <h3>What a signature proves</h3>
+          <p>It shows the signer controlled this address at the moment of signing. It does not prove legal identity, and it does not explain where funds came from. Statable says exactly that to the reviewer.</p>
+          <div class="sigbox" id="sigPrev">Statable wallet control proof<br>Wallet: not connected<br>Nonce: will be generated<br>Issued at: on signing</div>
+          <p style="margin-top:14px" class="tiny">The reviewer can recheck this signature from the shared statement.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- RECEIPTS -->
+    <section class="sv" data-view="receipts">
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.tools .seg button{min-height:38px;font-size:14px;padding:0 14px}
+.tools input{max-width:260px;min-height:40px}
+.tbl{width:100%;border-collapse:collapse;font-size:14.5px}
+.tbl th{text-align:left;font-weight:500;color:var(--ink3);font-size:13px;padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr.rw{cursor:pointer;transition:background .15s}.tbl tr.rw:hover{background:#fafbfc}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .r{text-align:right;white-space:nowrap}
+.who{display:grid;line-height:1.3}.who span{font-size:13px;color:var(--ink3)}
+.tcard{overflow:hidden}
+.totbar{display:flex;flex-wrap:wrap;gap:10px 28px;padding:16px 20px;border-top:1px solid var(--line);background:#fafbfc;font-size:14.5px}
+.totbar b{font-weight:600}
+@media(max-width:700px){.tbl{font-size:14.5px}.tbl thead{display:none}.tbl tbody{display:block}.tbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"w v" "p o" "d e" "b b";padding:14px 16px;border-bottom:1px solid var(--line);gap:4px 12px;align-items:start}.tbl tr:last-child{border-bottom:0}.tbl td{border:0;padding:0;display:block}.tbl td.hm{display:block}.c-w{grid-area:w}.c-v{grid-area:v;font-weight:600}.c-p{grid-area:p;font-size:13.5px;color:var(--ink2)}.c-o{grid-area:o;font-size:13px;color:var(--ink3)}.c-d{grid-area:d;font-size:13px;color:var(--ink3)}.c-e{grid-area:e;justify-self:end}.c-b{grid-area:b;margin-top:8px}.c-b .btn{width:100%}.who span{display:none}.totbar{display:grid;gap:4px}}
+</style>
+      <div class="ph"><div><p class="faint small">Step 3 and 4 of 5</p><h1>Review receipts</h1></div><span class="sp"></span><a class="btn pri sm" href="#statements">Continue to statement</a></div>
+      <div class="tools"><div class="seg" id="rFilter"><button data-f="all" class="on">All</button><button data-f="open">Needs review</button><button data-f="count">Counts toward earnings</button><button data-f="ex">Excluded</button></div><input type="text" id="rSearch" placeholder="Search payer, asset or purpose" aria-label="Search receipts"></div>
+      <div class="card tcard"><table class="tbl"><thead><tr><th>Date</th><th>Sender</th><th>Purpose</th><th class="hm">Evidence</th><th class="r">Original</th><th class="r">Value</th></tr></thead><tbody id="rBody"></tbody></table><div class="totbar" id="rTot"></div></div>
+      <p class="sample" style="margin-top:10px">Sample data from the demo workspace. Select any receipt to inspect its source.</p>
+    </section>
+
+    <!-- PAYERS -->
+    <section class="sv" data-view="payers">
+<style>
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.payer{padding:22px;display:grid;gap:12px}
+.payer .hd{display:flex;align-items:center;gap:12px}
+.payer .av{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:600;flex:none}
+.payer h3{font-size:18px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;font-size:14px}.kv dt{color:var(--ink3)}.kv dd{margin:0}
+.tg{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;min-height:36px}
+.tg input{appearance:none;width:40px;height:24px;border-radius:24px;background:var(--paper2);position:relative;cursor:pointer;transition:background .2s;flex:none;margin:0}
+.tg input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.tg input:checked{background:var(--blue)}.tg input:checked::after{transform:translateX(16px)}
+.note{padding:12px 14px;border-radius:12px;background:var(--paper);font-size:13.5px;color:var(--ink2)}
+@media(max-width:900px){.pgrid{grid-template-columns:1fr}}
+</style>
+      <div class="ph"><div><p class="faint small">Reusable sender identities</p><h1>Saved Payers</h1></div></div>
+      <div class="pgrid" id="pGrid"></div>
+      <p class="sample" style="margin-top:10px">Sample data from the demo workspace.</p>
+    </section>
+
+    <!-- STATEMENTS -->
+    <section class="sv" data-view="statements">
+<style>
+.sb{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px;align-items:start}
+.tpls{display:grid;gap:10px}
+.tpl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;text-align:left;min-height:64px;transition:border-color .2s,box-shadow .2s}
+.tpl.on{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-s)}
+.tpl[disabled]{opacity:.55;cursor:not-allowed}
+.tpl .rd{width:20px;height:20px;border-radius:50%;border:2px solid var(--line)}
+.tpl.on .rd{border:6px solid var(--blue)}
+.tpl b{display:block}.tpl small{color:var(--ink2);font-size:13.5px;line-height:1.4;display:block}
+.disc{display:grid;gap:4px;margin-top:6px}
+.paperwrap{background:var(--paper2);border-radius:18px;padding:clamp(14px,3vw,32px);perspective:1600px}
+.paper{background:#fff;border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 20px 50px rgba(13,16,23,.12);padding:clamp(20px,3vw,40px);font-size:13.5px;transform-origin:top center;transition:transform .5s cubic-bezier(.2,.7,.2,1),opacity .3s}
+.paper.flip{transform:rotateX(8deg) translateY(8px);opacity:.3}
+.paper .ph2{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding-bottom:18px;border-bottom:2px solid var(--ink)}
+.paper h2{font-size:24px}
+.paper .tt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.paper .tt div{padding:12px;border-radius:10px;background:var(--paper)}
+.paper .tt b{display:block;font-size:19px;letter-spacing:-.02em;margin-top:2px;white-space:nowrap}
+.paper table{width:100%;border-collapse:collapse;margin-top:6px}
+.paper th{text-align:left;font-weight:500;color:var(--ink3);font-size:12px;padding:8px 6px;border-bottom:1px solid var(--line)}
+.paper td.num{white-space:nowrap}.paper td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.paper .r{text-align:right;white-space:nowrap}
+.paper h4{font-size:14px;margin:22px 0 4px}
+.paper .foot{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--ink3);display:flex;flex-wrap:wrap;gap:6px 18px}
+@media(max-width:1000px){.sb{grid-template-columns:1fr}}
+@media(max-width:560px){.paper .tt{grid-template-columns:1fr 1fr}.paper .tt div:first-child{grid-column:1/-1}.paper{font-size:12.5px;padding:18px}.paper h2{font-size:19px}.pt th:nth-child(3),.pt td:nth-child(3),.pt th:nth-child(4),.pt td:nth-child(4){display:none}.paperwrap{padding:10px;margin:0 -6px}.paper .ph2 svg{width:32px;height:32px}}
+</style>
+      <div class="ph"><div><p class="faint small">Step 5 of 5</p><h1>Generate a statement</h1></div></div>
+      <div class="sb">
+        <div class="card panel">
+          <h3>Template</h3>
+          <div class="tpls" id="tpls"></div>
+          <h3 style="margin-top:24px">Period and disclosure</h3>
+          <div class="fgrid" style="margin-top:0"><label class="f">Period<select id="sPer"><option>Q3 2026 (1 Jul to 30 Sep)</option></select></label><label class="f">Currency<select><option>USD</option></select></label></div>
+          <div class="disc">
+            <label class="tg"><input type="checkbox" id="dTrail" checked>Show upstream source trails</label>
+            <label class="tg"><input type="checkbox" id="dRec" checked>Show supporting records</label>
+            <label class="tg"><input type="checkbox" id="dAddr" checked>Show full addresses</label>
+          </div>
+          <div class="wnav"><button class="btn" id="pdfBtn">Export PDF</button><button class="btn blue" id="linkBtn">Create reviewer link</button></div>
+          <div id="links" style="margin-top:18px"></div>
+        </div>
+        <div class="paperwrap"><div class="paper" id="paper"></div></div>
+      </div>
+    </section>
+  </div>
+</section>
+
+<!-- ================= REVIEWER ================= -->
+<section class="view" data-view="reviewer" id="v-reviewer">
+<style>
+.rv{background:var(--paper);min-height:100vh;padding:20px 0 72px}.rvtop{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.rban{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 18px;border-radius:14px;background:#fff;border:1px solid var(--line);font-size:14px;margin-bottom:18px}
+.rban .sp{flex:1}
+.rhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end;margin-bottom:18px}
+.rhead h1{font-size:clamp(30px,4vw,44px)}
+.tabs{display:inline-flex;padding:4px;border-radius:999px;background:#fff;border:1px solid var(--line)}
+.tabs button{min-height:40px;padding:0 16px;border-radius:999px;border:0;background:transparent;cursor:pointer;font-size:14.5px;white-space:nowrap}
+.tabs button.on{background:var(--ink);color:#fff}
+.rk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.legend2{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.verify{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:18px 20px;margin-top:14px}
+.verify .res{font-size:14px}
+@media(max-width:900px){.rk{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tabs{display:flex;width:100%}.tabs button{flex:1;padding:0 8px}.rhead{grid-template-columns:1fr}}
+</style>
+<div class="rv"><div class="wrap"><div class="rvtop"><a class="logo" href="#workspace" aria-label="Statable"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><svg height="20" viewBox="0 -32.5 161.9 33.5" aria-hidden="true"><path transform="scale(0.042)" d="M287 12Q165 12 105.0 -39.0Q45 -90 39 -168L170 -174Q177 -132 203.5 -109.0Q230 -86 288 -86Q333 -86 356.5 -100.5Q380 -115 380 -146Q380 -164 371.5 -176.0Q363 -188 338.5 -197.0Q314 -206 267 -215Q186 -229 140.0 -249.5Q94 -270 75.5 -301.0Q57 -332 57 -378Q57 -452 114.5 -499.0Q172 -546 283 -546Q360 -546 409.5 -521.5Q459 -497 484.5 -456.5Q510 -416 514 -366L384 -360Q382 -398 358.0 -423.0Q334 -448 281 -448Q236 -448 212.5 -430.0Q189 -412 189 -382Q189 -350 211.5 -334.5Q234 -319 294 -309Q376 -297 424.0 -276.0Q472 -255 492.5 -223.5Q513 -192 513 -148Q513 -71 451.5 -29.5Q390 12 287 12ZM802.0 0Q722.0 0 684.5 -36.5Q647.0 -73 647.0 -153V-435H563.0V-534H647.0V-659H775.0V-534H916.0V-435H775.0V-165Q775.0 -127 791.5 -113.0Q808.0 -99 841.0 -99H916.0V0ZM1135.0 12Q1051.0 12 1000.0 -26.0Q949.0 -64 949.0 -134Q949.0 -203 992.0 -242.0Q1035.0 -281 1123.0 -298L1300.0 -333Q1300.0 -447 1197.0 -447Q1151.0 -447 1124.0 -425.5Q1097.0 -404 1088.0 -364L958.0 -370Q974.0 -454 1036.0 -500.0Q1098.0 -546 1197.0 -546Q1311.0 -546 1369.5 -488.5Q1428.0 -431 1428.0 -324V-130Q1428.0 -109 1435.5 -101.0Q1443.0 -93 1458.0 -93H1475.0V0Q1458.0 4 1428.0 4Q1385.0 4 1355.0 -14.0Q1325.0 -32 1317.0 -81V-82Q1297.0 -40 1248.5 -14.0Q1200.0 12 1135.0 12ZM1161.0 -81Q1225.0 -81 1262.5 -118.0Q1300.0 -155 1300.0 -216V-246L1162.0 -218Q1119.0 -209 1100.5 -191.5Q1082.0 -174 1082.0 -146Q1082.0 -81 1161.0 -81ZM1739.0 0Q1659.0 0 1621.5 -36.5Q1584.0 -73 1584.0 -153V-435H1500.0V-534H1584.0V-659H1712.0V-534H1853.0V-435H1712.0V-165Q1712.0 -127 1728.5 -113.0Q1745.0 -99 1778.0 -99H1853.0V0ZM2072.0 12Q1988.0 12 1937.0 -26.0Q1886.0 -64 1886.0 -134Q1886.0 -203 1929.0 -242.0Q1972.0 -281 2060.0 -298L2237.0 -333Q2237.0 -447 2134.0 -447Q2088.0 -447 2061.0 -425.5Q2034.0 -404 2025.0 -364L1895.0 -370Q1911.0 -454 1973.0 -500.0Q2035.0 -546 2134.0 -546Q2248.0 -546 2306.5 -488.5Q2365.0 -431 2365.0 -324V-130Q2365.0 -109 2372.5 -101.0Q2380.0 -93 2395.0 -93H2412.0V0Q2395.0 4 2365.0 4Q2322.0 4 2292.0 -14.0Q2262.0 -32 2254.0 -81V-82Q2234.0 -40 2185.5 -14.0Q2137.0 12 2072.0 12ZM2098.0 -81Q2162.0 -81 2199.5 -118.0Q2237.0 -155 2237.0 -216V-246L2099.0 -218Q2056.0 -209 2037.5 -191.5Q2019.0 -174 2019.0 -146Q2019.0 -81 2098.0 -81ZM2749.0 12Q2693.0 12 2651.0 -12.0Q2609.0 -36 2587.0 -79L2584.0 0H2462.0V-710H2590.0V-458Q2611.0 -494 2652.5 -520.0Q2694.0 -546 2749.0 -546Q2818.0 -546 2868.5 -511.5Q2919.0 -477 2946.5 -414.5Q2974.0 -352 2974.0 -267Q2974.0 -182 2946.5 -119.5Q2919.0 -57 2868.5 -22.5Q2818.0 12 2749.0 12ZM2720.0 -92Q2775.0 -92 2808.0 -138.5Q2841.0 -185 2841.0 -267Q2841.0 -350 2808.5 -396.0Q2776.0 -442 2721.0 -442Q2659.0 -442 2624.5 -396.0Q2590.0 -350 2590.0 -267Q2590.0 -185 2624.5 -138.5Q2659.0 -92 2720.0 -92ZM3176.0 0Q3117.0 0 3082.5 -30.0Q3048.0 -60 3048.0 -126V-710H3176.0V-139Q3176.0 -99 3216.0 -99H3255.0V0ZM3541.0 12Q3461.0 12 3402.0 -22.5Q3343.0 -57 3311.0 -120.0Q3279.0 -183 3279.0 -267Q3279.0 -351 3311.0 -414.0Q3343.0 -477 3401.5 -511.5Q3460.0 -546 3538.0 -546Q3614.0 -546 3671.0 -512.0Q3728.0 -478 3759.5 -414.0Q3791.0 -350 3791.0 -260V-231H3412.0Q3415.0 -161 3450.0 -125.5Q3485.0 -90 3542.0 -90Q3629.0 -90 3653.0 -164L3784.0 -156Q3762.0 -78 3697.5 -33.0Q3633.0 12 3541.0 12ZM3412.0 -317H3659.0Q3654.0 -382 3621.5 -413.5Q3589.0 -445 3538.0 -445Q3486.0 -445 3453.0 -412.0Q3420.0 -379 3412.0 -317Z" fill="currentColor"/></svg></a><span style="flex:1"></span><button class="btn sm" id="rvBack">Back</button></div>
+  <div class="rban"><span class="chip ev-ok"><i></i>Shared statement</span><span class="muted">Shared by <b style="color:var(--ink)">Ada Okafor</b> on 4 Dec 2026</span><span class="faint">Link expires in 14 days · revocable by the applicant</span><span class="sp"></span><button class="btn sm" id="rvPdf">Download copy</button></div>
+  <div class="rhead"><div><p class="faint small">Source-of-funds evidence for a residency application</p><h1 id="rvTitle">Freelance Proof</h1></div><div class="tabs" id="rvTabs"><button data-t="freelance" class="on">Freelance Proof</button><button data-t="sof">Full Source-of-Funds</button></div></div>
+  <div class="rk" id="rvK"></div>
+  <div class="legend2"><span class="chip ev-chain"><i></i>Verified onchain fact</span><span class="chip ev-doc"><i></i>Externally or document supported</span><span class="chip ev-decl"><i></i>Applicant declaration</span><span class="chip ev-warn"><i></i>Open question</span></div>
+  <div class="card tcard"><table class="tbl"><thead><tr><th>Date</th><th>Sender</th><th>Purpose</th><th class="hm">Evidence</th><th class="r">Value</th><th class="r"></th></tr></thead><tbody id="rvBody"></tbody></table></div>
+  <div class="card panel" style="margin-top:14px" id="rvEx"></div>
+  <div class="card verify"><div><b>Recheck the evidence yourself</b><p class="small muted">Verifies the wallet signature and refetches each transaction from Solana.</p></div><span style="flex:1"></span><button class="btn pri sm" id="recheck">Recheck signature and transactions</button><div class="res" id="recheckRes" style="flex-basis:100%"></div></div>
+  <p class="sample" style="margin-top:12px">Sample statement built from the demo workspace.</p>
+</div></div>
+</section>
+
+<!-- ================= DOCS ================= -->
+<section class="view" data-view="docs" id="v-docs">
+<style>
+.dk{display:grid;grid-template-columns:240px minmax(0,1fr) 200px;gap:40px;padding-top:32px;padding-bottom:80px}
+.dnav{position:sticky;top:96px;align-self:start;display:grid;gap:2px;font-size:14.5px;max-height:calc(100vh - 120px);overflow:auto}
+.dnav .g{font-size:12.5px;color:var(--ink3);padding:14px 10px 4px}
+.dnav button{all:unset;cursor:pointer;padding:8px 10px;border-radius:8px;color:var(--ink2)}
+.dnav button:hover{background:var(--paper);color:var(--ink)}.dnav button.on{background:var(--blue-s);color:var(--blue);font-weight:500}
+.dnav button:focus-visible{outline:2px solid var(--blue)}
+.doc{max-width:720px}
+.doc h1{font-size:clamp(34px,4vw,46px);margin-bottom:14px}
+.doc h2{font-size:28px;margin:64px 0 14px;padding-top:8px}
+.doc h3{font-size:19px;margin:30px 0 8px}
+.doc p,.doc li{color:#2d3240;font-size:16.5px;line-height:1.7}
+.doc p{margin:0 0 14px}
+.doc ul,.doc ol{padding-left:22px;margin:0 0 14px}
+.doc li{margin-bottom:6px}
+.doc table{width:100%;border-collapse:collapse;font-size:14.5px;margin:8px 0 18px}
+.doc th,.doc td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.doc th{font-weight:500;color:var(--ink3);font-size:13px}
+.call{padding:16px 18px;border-radius:12px;border:1px solid var(--line);background:var(--paper);margin:16px 0;font-size:15px;color:var(--ink2)}
+.call.w{background:var(--warn-s);border-color:#ffd3c4;color:#8a2c0e}
+.call.b{background:var(--blue-s);border-color:#d6dbff;color:#1a2a9a}
+.code{position:relative;margin:12px 0 20px}
+.code pre{margin:0;background:#0d1017;color:#d6dae3;border-radius:12px;padding:18px;font:13.5px/1.65 "Geist Mono",monospace;overflow-x:auto}
+.code button{position:absolute;top:10px;right:10px;min-height:32px;padding:0 12px;border-radius:8px;border:1px solid #2c3240;background:#1a1f2a;color:#c9cfdb;cursor:pointer;font-size:12.5px}
+.code .k{color:#8fa0ff}.code .s{color:#9fe0b8}.code .c{color:#6c7486}
+.toc{position:sticky;top:96px;align-self:start;font-size:13.5px;display:grid;gap:6px;color:var(--ink3)}
+.toc b{color:var(--ink);font-weight:500;margin-bottom:4px}
+.brandg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
+.bt{border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;place-items:center;gap:12px;font-size:13px;color:var(--ink3);background:#fff}
+.bt.wide{grid-column:span 2;min-height:150px}.bt.dark{background:#0d1017;border-color:#0d1017}.bt .lk{width:min(100%,250px);height:auto}
+.bt.sizes{grid-template-columns:repeat(4,auto);align-items:end;justify-content:center}.bt.sizes span{grid-column:1/-1}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:8px}
+@media(max-width:760px){.brandg{grid-template-columns:1fr 1fr}.bt svg[width="96"]{width:72px;height:72px}}
+.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0}
+.dgrid button{all:unset;cursor:pointer;padding:18px;border:1px solid var(--line);border-radius:14px;display:grid;gap:4px;transition:border-color .2s}
+.dgrid button:hover{border-color:var(--blue)}.dgrid button b{font-weight:600}.dgrid button span{font-size:14px;color:var(--ink2)}
+@media(max-width:1100px){.dk{grid-template-columns:220px minmax(0,1fr)}.toc{display:none}}
+@media(max-width:760px){.dk{grid-template-columns:1fr;gap:16px}.dnav{position:static;display:flex;overflow-x:auto;max-height:none;gap:4px;padding-bottom:6px}.dnav .g{display:none}.dnav button{flex:none;background:var(--paper)}.dgrid{grid-template-columns:1fr}}
+</style>
+<div class="wrap dk">
+  <nav class="dnav" id="dnav" aria-label="Documentation"></nav>
+  <article class="doc" id="doc">
+    <section data-d="overview">
+      <p class="eyebrow">Documentation</p>
+      <h1>Statable docs</h1>
+      <p>Statable helps people explain where the funds in their Solana wallets came from, and turns that explanation into evidence someone else can review. The applicant prepares the statement. The recipient decides whether the evidence meets their requirements.</p>
+      <div class="dgrid">
+        <button data-go="quickstart"><b>Quickstart</b><span>From wallet to shared statement in five steps.</span></button>
+        <button data-go="receipt-model"><b>The receipt model</b><span>Four questions every receipt answers.</span></button>
+        <button data-go="statements-doc"><b>Statements</b><span>Freelance Proof and Full Source-of-Funds.</span></button>
+        <button data-go="reviewers"><b>For reviewers</b><span>How to read and recheck a statement.</span></button>
+      </div>
+      <div class="call b">Statable is the standalone Consumer Apps entry for the CoinGecko Long Tail hackathon. Gapline and Qwibi are separate products.</div>
+    </section>
+
+    <section data-d="quickstart">
+      <h2>Quickstart</h2>
+      <ol>
+        <li><b>Prove wallet control.</b> Connect a Solana wallet and sign a message. Link more wallets you control the same way.</li>
+        <li><b>Choose a period and currency.</b> Select the wallets and dates relevant to the application.</li>
+        <li><b>Review receipts.</b> Correct the sender name and purpose independently, attach records, and confirm which receipts count toward earnings.</li>
+        <li><b>Inspect the source.</b> See the immediate sender, any supported attribution, and the upstream trail as far as the evidence goes.</li>
+        <li><b>Generate a statement.</b> Pick a template, preview exactly what the reviewer will see, then export a PDF or create a reviewer link.</li>
+      </ol>
+      <p>Your reviewed history is reusable. A new statement for a different period reuses every matching decision you already made.</p>
+    </section>
+
+    <section data-d="wallet-control">
+      <h2>Wallet control</h2>
+      <p>Statable asks the wallet to sign a message containing the address, a one-time nonce and the time of issue. The signature establishes control of the address at the time of signing.</p>
+      <div class="call w">A signature does not establish the signer's legal identity, and it does not explain the origin of funds. Statements say this to the reviewer in plain words.</div>
+      <div class="code"><button data-copy>Copy</button><pre>Statable wallet control proof
+Wallet: 9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM
+Nonce: 4f1c9a07e2b1
+Issued at: 2026-12-04T07:12:09Z</pre></div>
+      <h3>Own-wallet transfers</h3>
+      <p>A transfer between two of your wallets is excluded from new earnings only when control of both wallets is proven. It stays visible in the Full Source-of-Funds statement.</p>
+    </section>
+
+    <section data-d="receipt-model">
+      <h2>The receipt model</h2>
+      <table>
+        <thead><tr><th>Question</th><th>What Statable records</th></tr></thead>
+        <tbody>
+          <tr><td><b>What happened?</b></td><td>The transaction, timestamp, addresses, original amount and asset, and mechanics such as a transfer or swap.</td></tr>
+          <tr><td><b>Who sent it?</b></td><td>The direct sender and any supported attribution. A public treasury listing, a signed payer confirmation, a document and an applicant label are different evidence types.</td></tr>
+          <tr><td><b>Where did it come from?</b></td><td>The observed upstream trail, including intermediaries and the point where tracing stops.</td></tr>
+          <tr><td><b>What was it for?</b></td><td>The reviewed purpose, supporting records, and whether the receipt counts toward a total.</td></tr>
+        </tbody>
+      </table>
+      <h3>Purposes</h3>
+      <p>Client payment, recurring payment, documented salary, grant, gift, airdrop or reward, reimbursement, and unknown receipt. A recurring sender and cadence can suggest a recurring payment. Documented salary requires a payslip or payroll record.</p>
+    </section>
+
+    <section data-d="evidence">
+      <h2>Evidence types</h2>
+      <table>
+        <thead><tr><th>Type</th><th>Examples</th><th>Reviewer can</th></tr></thead>
+        <tbody>
+          <tr><td><span class="chip ev-chain"><i></i>Verified onchain</span></td><td>Wallet signatures, transaction signatures, amounts, timestamps</td><td>Recheck from the shared view</td></tr>
+          <tr><td><span class="chip ev-doc"><i></i>Document supported</span></td><td>Public treasury listing with citation, award letter, invoice, payslip, signed payer confirmation</td><td>Open the record</td></tr>
+          <tr><td><span class="chip ev-decl"><i></i>Applicant declared</span></td><td>Sender names and purposes the applicant entered</td><td>Ask for supporting evidence</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section data-d="trails">
+      <h2>Source trails</h2>
+      <p>For each receipt Statable shows the bounded upstream trail: the direct sender, any intermediaries, and the last visible point. A bridge, exchange, pooled payout wallet or unidentified account can be where tracing stops, and the statement shows that stopping point.</p>
+      <div class="call">An observed upstream connection through a pooled payout wallet leaves the exact funding origin unresolved. Statable never fills that gap with a guess.</div>
+    </section>
+
+    <section data-d="valuation">
+      <h2>Historical valuation</h2>
+      <p>CoinGecko supplies historical prices close to the time of receipt, subject to coverage and price granularity. Each valuation shows its source and price timestamp next to the transaction timestamp and the original token amount.</p>
+      <p>If no suitable price exists, the receipt stays visible as <b>unpriced</b> and is left out of fiat totals. The local app currently uses a daily SOL/USD snapshot when one is available.</p>
+      <div class="code"><button data-copy>Copy</button><pre><span class="c">// Daily SOL/USD price used for a receipt (CoinGecko history endpoint)</span>
+<span class="k">GET</span> https://api.coingecko.com/api/v3/coins/solana/history?date=<span class="s">09-09-2026</span>
+
+<span class="c">// Stored with the receipt</span>
+{ <span class="s">"source"</span>: <span class="s">"CoinGecko"</span>, <span class="s">"price"</span>: 142.30, <span class="s">"granularity"</span>: <span class="s">"daily"</span>,
+  <span class="s">"priceAt"</span>: <span class="s">"2026-09-09T00:00:00Z"</span>, <span class="s">"txAt"</span>: <span class="s">"2026-09-09T14:22:51Z"</span> }</pre></div>
+    </section>
+
+    <section data-d="payers-doc">
+      <h2>Saved Payers and corrections</h2>
+      <p>Identify a payer once, then apply the label to past exact-address matches, future matches, or both. Statable reuses the identity and can suggest a purpose. You still confirm whether each receipt belongs in totals.</p>
+      <ul>
+        <li><b>Change this receipt</b> creates a receipt-level correction.</li>
+        <li><b>Update the saved payer</b> changes the reusable record and preserves individual overrides.</li>
+        <li>Reused applicant labels stay marked <b>Identified by applicant</b>.</li>
+        <li>Shared exchange and payout addresses stay receipt-specific unless evidence supports a broader attribution.</li>
+      </ul>
+      <p>Example: Acme Studio stays the saved sender for a series of USDC payments, while one transfer is corrected to reimbursement and excluded from earnings.</p>
+    </section>
+
+    <section data-d="statements-doc">
+      <h2>Statements</h2>
+      <table>
+        <thead><tr><th>Statement</th><th>What it answers</th><th>Scope</th></tr></thead>
+        <tbody>
+          <tr><td><b>Freelance Proof</b></td><td>What did this applicant earn from freelance work in the period?</td><td>MVP</td></tr>
+          <tr><td><b>Full Source-of-Funds</b></td><td>What came into the selected wallets, where from, and how was it treated?</td><td>MVP</td></tr>
+          <tr><td><b>Nomad Proof</b></td><td>What recurring or documented income supports a remote-work or residency application?</td><td>Expansion</td></tr>
+          <tr><td><b>Gift Statement</b></td><td>What was received as a gift, from whom, and what supports it?</td><td>Expansion</td></tr>
+        </tbody>
+      </table>
+      <p>A shared statement is a snapshot of the evidence you chose to disclose at the time of sharing.</p>
+    </section>
+
+    <section data-d="reviewers">
+      <h2>For reviewers</h2>
+      <p>Open the statement to see the period, currency, totals and exclusions. Select <b>Inspect source</b> on any receipt to see the direct sender and attribution, the bounded upstream trail, the supporting records and the valuation evidence.</p>
+      <p>Use <b>Recheck</b> to verify the wallet signature and refetch each transaction from Solana. What you decide is up to your own requirements: Statable presents evidence, it does not approve applications.</p>
+    </section>
+
+    <section data-d="api">
+      <h2>API (planned)</h2>
+      <div class="call">The API is not live. This sketch shows the shape organizations will use for embedded intake.</div>
+      <div class="code"><button data-copy>Copy</button><pre><span class="c">// Request specific evidence from an applicant</span>
+<span class="k">POST</span> /v1/evidence-requests
+{
+  <span class="s">"statement"</span>: <span class="s">"stm_9f2c"</span>,
+  <span class="s">"items"</span>: [
+    { <span class="s">"type"</span>: <span class="s">"invoice"</span>, <span class="s">"receipt"</span>: <span class="s">"rcp_r6"</span> },
+    { <span class="s">"type"</span>: <span class="s">"wallet_control"</span>, <span class="s">"address"</span>: <span class="s">"8gRt...L3dg"</span> }
+  ]
+}</pre></div>
+    </section>
+
+    <section data-d="status">
+      <h2>Status and roadmap</h2>
+      <h3>Working in the local app</h3>
+      <ul><li>Separate demo and live workspaces</li><li>Phantom message signing</li><li>Import of an eligible finalized direct SOL transfer by signature</li><li>CoinGecko daily valuation when available</li><li>Receipt correction and reviewer recheck of signature and transaction</li></ul>
+      <h3>Before public preview</h3>
+      <ul><li>Expiring, revocable reviewer links</li><li>Live USDC import, document uploads and broader live tracing</li><li>Full browser walkthrough with a real Phantom wallet and mainnet receipt</li><li>Deployment through GitHub and Vercel</li></ul>
+    </section>
+
+
+    <section data-d="brand">
+      <h2>Brand and logo</h2>
+      <p>The mark is an S drawn as three statement lines joined by rounded turns. The top line ends in a cobalt seal: a receipt that has been checked. Use the lockup where there is room and the mark alone for icons and avatars.</p>
+      <div class="brandg">
+        <div class="bt wide"><svg class="lk" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224.9 48"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/><path transform="translate(62 38.6) scale(0.042)" d="M287 12Q165 12 105.0 -39.0Q45 -90 39 -168L170 -174Q177 -132 203.5 -109.0Q230 -86 288 -86Q333 -86 356.5 -100.5Q380 -115 380 -146Q380 -164 371.5 -176.0Q363 -188 338.5 -197.0Q314 -206 267 -215Q186 -229 140.0 -249.5Q94 -270 75.5 -301.0Q57 -332 57 -378Q57 -452 114.5 -499.0Q172 -546 283 -546Q360 -546 409.5 -521.5Q459 -497 484.5 -456.5Q510 -416 514 -366L384 -360Q382 -398 358.0 -423.0Q334 -448 281 -448Q236 -448 212.5 -430.0Q189 -412 189 -382Q189 -350 211.5 -334.5Q234 -319 294 -309Q376 -297 424.0 -276.0Q472 -255 492.5 -223.5Q513 -192 513 -148Q513 -71 451.5 -29.5Q390 12 287 12ZM802.0 0Q722.0 0 684.5 -36.5Q647.0 -73 647.0 -153V-435H563.0V-534H647.0V-659H775.0V-534H916.0V-435H775.0V-165Q775.0 -127 791.5 -113.0Q808.0 -99 841.0 -99H916.0V0ZM1135.0 12Q1051.0 12 1000.0 -26.0Q949.0 -64 949.0 -134Q949.0 -203 992.0 -242.0Q1035.0 -281 1123.0 -298L1300.0 -333Q1300.0 -447 1197.0 -447Q1151.0 -447 1124.0 -425.5Q1097.0 -404 1088.0 -364L958.0 -370Q974.0 -454 1036.0 -500.0Q1098.0 -546 1197.0 -546Q1311.0 -546 1369.5 -488.5Q1428.0 -431 1428.0 -324V-130Q1428.0 -109 1435.5 -101.0Q1443.0 -93 1458.0 -93H1475.0V0Q1458.0 4 1428.0 4Q1385.0 4 1355.0 -14.0Q1325.0 -32 1317.0 -81V-82Q1297.0 -40 1248.5 -14.0Q1200.0 12 1135.0 12ZM1161.0 -81Q1225.0 -81 1262.5 -118.0Q1300.0 -155 1300.0 -216V-246L1162.0 -218Q1119.0 -209 1100.5 -191.5Q1082.0 -174 1082.0 -146Q1082.0 -81 1161.0 -81ZM1739.0 0Q1659.0 0 1621.5 -36.5Q1584.0 -73 1584.0 -153V-435H1500.0V-534H1584.0V-659H1712.0V-534H1853.0V-435H1712.0V-165Q1712.0 -127 1728.5 -113.0Q1745.0 -99 1778.0 -99H1853.0V0ZM2072.0 12Q1988.0 12 1937.0 -26.0Q1886.0 -64 1886.0 -134Q1886.0 -203 1929.0 -242.0Q1972.0 -281 2060.0 -298L2237.0 -333Q2237.0 -447 2134.0 -447Q2088.0 -447 2061.0 -425.5Q2034.0 -404 2025.0 -364L1895.0 -370Q1911.0 -454 1973.0 -500.0Q2035.0 -546 2134.0 -546Q2248.0 -546 2306.5 -488.5Q2365.0 -431 2365.0 -324V-130Q2365.0 -109 2372.5 -101.0Q2380.0 -93 2395.0 -93H2412.0V0Q2395.0 4 2365.0 4Q2322.0 4 2292.0 -14.0Q2262.0 -32 2254.0 -81V-82Q2234.0 -40 2185.5 -14.0Q2137.0 12 2072.0 12ZM2098.0 -81Q2162.0 -81 2199.5 -118.0Q2237.0 -155 2237.0 -216V-246L2099.0 -218Q2056.0 -209 2037.5 -191.5Q2019.0 -174 2019.0 -146Q2019.0 -81 2098.0 -81ZM2749.0 12Q2693.0 12 2651.0 -12.0Q2609.0 -36 2587.0 -79L2584.0 0H2462.0V-710H2590.0V-458Q2611.0 -494 2652.5 -520.0Q2694.0 -546 2749.0 -546Q2818.0 -546 2868.5 -511.5Q2919.0 -477 2946.5 -414.5Q2974.0 -352 2974.0 -267Q2974.0 -182 2946.5 -119.5Q2919.0 -57 2868.5 -22.5Q2818.0 12 2749.0 12ZM2720.0 -92Q2775.0 -92 2808.0 -138.5Q2841.0 -185 2841.0 -267Q2841.0 -350 2808.5 -396.0Q2776.0 -442 2721.0 -442Q2659.0 -442 2624.5 -396.0Q2590.0 -350 2590.0 -267Q2590.0 -185 2624.5 -138.5Q2659.0 -92 2720.0 -92ZM3176.0 0Q3117.0 0 3082.5 -30.0Q3048.0 -60 3048.0 -126V-710H3176.0V-139Q3176.0 -99 3216.0 -99H3255.0V0ZM3541.0 12Q3461.0 12 3402.0 -22.5Q3343.0 -57 3311.0 -120.0Q3279.0 -183 3279.0 -267Q3279.0 -351 3311.0 -414.0Q3343.0 -477 3401.5 -511.5Q3460.0 -546 3538.0 -546Q3614.0 -546 3671.0 -512.0Q3728.0 -478 3759.5 -414.0Q3791.0 -350 3791.0 -260V-231H3412.0Q3415.0 -161 3450.0 -125.5Q3485.0 -90 3542.0 -90Q3629.0 -90 3653.0 -164L3784.0 -156Q3762.0 -78 3697.5 -33.0Q3633.0 12 3541.0 12ZM3412.0 -317H3659.0Q3654.0 -382 3621.5 -413.5Q3589.0 -445 3538.0 -445Q3486.0 -445 3453.0 -412.0Q3420.0 -379 3412.0 -317Z" fill="#0d1017"/></svg></div>
+        <div class="bt wide dark"><svg class="lk" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224.9 48"><rect width="48" height="48" rx="12" fill="#fff"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#0d1017" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/><path transform="translate(62 38.6) scale(0.042)" d="M287 12Q165 12 105.0 -39.0Q45 -90 39 -168L170 -174Q177 -132 203.5 -109.0Q230 -86 288 -86Q333 -86 356.5 -100.5Q380 -115 380 -146Q380 -164 371.5 -176.0Q363 -188 338.5 -197.0Q314 -206 267 -215Q186 -229 140.0 -249.5Q94 -270 75.5 -301.0Q57 -332 57 -378Q57 -452 114.5 -499.0Q172 -546 283 -546Q360 -546 409.5 -521.5Q459 -497 484.5 -456.5Q510 -416 514 -366L384 -360Q382 -398 358.0 -423.0Q334 -448 281 -448Q236 -448 212.5 -430.0Q189 -412 189 -382Q189 -350 211.5 -334.5Q234 -319 294 -309Q376 -297 424.0 -276.0Q472 -255 492.5 -223.5Q513 -192 513 -148Q513 -71 451.5 -29.5Q390 12 287 12ZM802.0 0Q722.0 0 684.5 -36.5Q647.0 -73 647.0 -153V-435H563.0V-534H647.0V-659H775.0V-534H916.0V-435H775.0V-165Q775.0 -127 791.5 -113.0Q808.0 -99 841.0 -99H916.0V0ZM1135.0 12Q1051.0 12 1000.0 -26.0Q949.0 -64 949.0 -134Q949.0 -203 992.0 -242.0Q1035.0 -281 1123.0 -298L1300.0 -333Q1300.0 -447 1197.0 -447Q1151.0 -447 1124.0 -425.5Q1097.0 -404 1088.0 -364L958.0 -370Q974.0 -454 1036.0 -500.0Q1098.0 -546 1197.0 -546Q1311.0 -546 1369.5 -488.5Q1428.0 -431 1428.0 -324V-130Q1428.0 -109 1435.5 -101.0Q1443.0 -93 1458.0 -93H1475.0V0Q1458.0 4 1428.0 4Q1385.0 4 1355.0 -14.0Q1325.0 -32 1317.0 -81V-82Q1297.0 -40 1248.5 -14.0Q1200.0 12 1135.0 12ZM1161.0 -81Q1225.0 -81 1262.5 -118.0Q1300.0 -155 1300.0 -216V-246L1162.0 -218Q1119.0 -209 1100.5 -191.5Q1082.0 -174 1082.0 -146Q1082.0 -81 1161.0 -81ZM1739.0 0Q1659.0 0 1621.5 -36.5Q1584.0 -73 1584.0 -153V-435H1500.0V-534H1584.0V-659H1712.0V-534H1853.0V-435H1712.0V-165Q1712.0 -127 1728.5 -113.0Q1745.0 -99 1778.0 -99H1853.0V0ZM2072.0 12Q1988.0 12 1937.0 -26.0Q1886.0 -64 1886.0 -134Q1886.0 -203 1929.0 -242.0Q1972.0 -281 2060.0 -298L2237.0 -333Q2237.0 -447 2134.0 -447Q2088.0 -447 2061.0 -425.5Q2034.0 -404 2025.0 -364L1895.0 -370Q1911.0 -454 1973.0 -500.0Q2035.0 -546 2134.0 -546Q2248.0 -546 2306.5 -488.5Q2365.0 -431 2365.0 -324V-130Q2365.0 -109 2372.5 -101.0Q2380.0 -93 2395.0 -93H2412.0V0Q2395.0 4 2365.0 4Q2322.0 4 2292.0 -14.0Q2262.0 -32 2254.0 -81V-82Q2234.0 -40 2185.5 -14.0Q2137.0 12 2072.0 12ZM2098.0 -81Q2162.0 -81 2199.5 -118.0Q2237.0 -155 2237.0 -216V-246L2099.0 -218Q2056.0 -209 2037.5 -191.5Q2019.0 -174 2019.0 -146Q2019.0 -81 2098.0 -81ZM2749.0 12Q2693.0 12 2651.0 -12.0Q2609.0 -36 2587.0 -79L2584.0 0H2462.0V-710H2590.0V-458Q2611.0 -494 2652.5 -520.0Q2694.0 -546 2749.0 -546Q2818.0 -546 2868.5 -511.5Q2919.0 -477 2946.5 -414.5Q2974.0 -352 2974.0 -267Q2974.0 -182 2946.5 -119.5Q2919.0 -57 2868.5 -22.5Q2818.0 12 2749.0 12ZM2720.0 -92Q2775.0 -92 2808.0 -138.5Q2841.0 -185 2841.0 -267Q2841.0 -350 2808.5 -396.0Q2776.0 -442 2721.0 -442Q2659.0 -442 2624.5 -396.0Q2590.0 -350 2590.0 -267Q2590.0 -185 2624.5 -138.5Q2659.0 -92 2720.0 -92ZM3176.0 0Q3117.0 0 3082.5 -30.0Q3048.0 -60 3048.0 -126V-710H3176.0V-139Q3176.0 -99 3216.0 -99H3255.0V0ZM3541.0 12Q3461.0 12 3402.0 -22.5Q3343.0 -57 3311.0 -120.0Q3279.0 -183 3279.0 -267Q3279.0 -351 3311.0 -414.0Q3343.0 -477 3401.5 -511.5Q3460.0 -546 3538.0 -546Q3614.0 -546 3671.0 -512.0Q3728.0 -478 3759.5 -414.0Q3791.0 -350 3791.0 -260V-231H3412.0Q3415.0 -161 3450.0 -125.5Q3485.0 -90 3542.0 -90Q3629.0 -90 3653.0 -164L3784.0 -156Q3762.0 -78 3697.5 -33.0Q3633.0 12 3541.0 12ZM3412.0 -317H3659.0Q3654.0 -382 3621.5 -413.5Q3589.0 -445 3538.0 -445Q3486.0 -445 3453.0 -412.0Q3420.0 -379 3412.0 -317Z" fill="#fff"/></svg></div>
+        <div class="bt"><svg width="96" height="96" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><span>Primary mark</span></div>
+        <div class="bt"><svg width="96" height="96" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#2742ff"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#0d1017"/></svg><span>Cobalt mark</span></div>
+        <div class="bt"><svg width="96" height="96" viewBox="0 0 48 48"><rect stroke="#e5e7ec" width="48" height="48" rx="12" fill="#fff"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#0d1017" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><span>Light mark</span></div>
+        <div class="bt sizes"><svg width="48" height="48" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><svg width="32" height="32" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><svg width="20" height="20" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><svg width="16" height="16" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><span>Holds at 16px</span></div>
+      </div>
+      <table><thead><tr><th>Token</th><th>Value</th><th>Use</th></tr></thead><tbody>
+      <tr><td><span class="sw" style="background:#0d1017"></span>Ink</td><td class="mono">#0D1017</td><td>Mark tile, text, primary buttons</td></tr>
+      <tr><td><span class="sw" style="background:#2742ff"></span>Cobalt</td><td class="mono">#2742FF</td><td>Seal, verified onchain facts, links</td></tr>
+      <tr><td><span class="sw" style="background:#a25c00"></span>Amber</td><td class="mono">#A25C00</td><td>Document supported evidence</td></tr>
+      <tr><td><span class="sw" style="background:#e5481b"></span>Signal</td><td class="mono">#E5481B</td><td>Open questions only</td></tr>
+      <tr><td><span class="sw" style="background:#fff;border:1px solid #e5e7ec"></span>Paper</td><td class="mono">#FFFFFF</td><td>Every background</td></tr></tbody></table>
+      <p>Type is Geist SemiBold for the wordmark and headings, Geist for text and Geist Mono for amounts. Keep clear space around the logo equal to the seal's diameter times two, and never recolor the seal to anything but cobalt or ink.</p>
+      <div class="code"><button data-copy>Copy</button><pre>&lt;svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"&gt;&lt;rect width="48" height="48" rx="12" fill="#0d1017"/&gt;&lt;path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/&gt;&lt;circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/&gt;&lt;/svg&gt;</pre></div>
+    </section>
+    <section data-d="faq">
+      <h2>FAQ</h2>
+      <h3>Does Statable approve my application?</h3><p>No. It prepares evidence. The recipient decides whether it meets their requirements.</p>
+      <h3>Can I hide a receipt?</h3><p>You choose which statement to share and what it discloses. Exclusions are listed with their reason, so totals always reconcile.</p>
+      <h3>What if a price is missing?</h3><p>The receipt stays visible as unpriced and is left out of fiat totals.</p>
+      <h3>Does Statable custody funds?</h3><p>No. Signing a message moves nothing and grants no permissions.</p>
+    </section>
+  </article>
+  <aside class="toc" id="toc"><b>On this page</b><span id="tocCur">Overview</span><a href="#reviewer" style="margin-top:14px;color:var(--blue);text-decoration:none">Open a sample statement</a><a href="#connect" style="color:var(--blue);text-decoration:none">Launch the app</a></aside>
+</div>
+</section>
+</main>
+
+<style>
+footer{border-top:1px solid var(--line);padding:40px 0;font-size:14px;color:var(--ink2)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:center}
+footer a{text-decoration:none}footer a:hover{color:var(--ink)}
+/* drawer + modal + toast */
+.scrim{position:fixed;inset:0;background:rgba(13,16,23,.28);opacity:0;pointer-events:none;transition:opacity .3s;z-index:70}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);background:#fff;z-index:80;transform:translateX(102%);transition:transform .45s cubic-bezier(.2,.7,.2,1);display:flex;flex-direction:column;box-shadow:-20px 0 60px rgba(13,16,23,.12)}
+.drawer.on{transform:none}
+@media(max-width:700px){.drawer{top:auto;width:100%;height:92vh;height:92dvh;border-radius:22px 22px 0 0;transform:translateY(104%)}.drawer::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:5px;background:#d5d9e0}.dh{padding:22px 18px 14px}.dh h3{font-size:19px}.db{padding:0 18px calc(24px + env(safe-area-inset-bottom))}.dl{grid-template-columns:96px minmax(0,1fr)}
+.modal{top:auto;bottom:0;left:0;width:100%;border-radius:22px 22px 0 0;transform:translateY(100%);padding:24px 20px calc(24px + env(safe-area-inset-bottom))}.modal.on{transform:none}.modal .wnav .btn{flex:1}}
+.dh{padding:20px 24px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.dh h3{font-size:22px;letter-spacing:-.02em}
+.db{padding:6px 24px 30px;overflow:auto;flex:1}
+.qs{padding:20px 0;border-bottom:1px solid var(--line)}
+.qs:last-child{border-bottom:0}
+.qs h4{font-size:15px;display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.qs h4 .q{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:12px;background:var(--ink);color:#fff}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;font-size:14px}
+.dl dt{color:var(--ink3);white-space:nowrap}.dl dd{margin:0;overflow-wrap:anywhere}
+.recs{display:grid;gap:8px}
+.recs div{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.modal{position:fixed;left:50%;top:50%;width:min(440px,calc(100vw - 32px));transform:translate(-50%,-46%) scale(.97);opacity:0;pointer-events:none;background:#fff;border-radius:20px;box-shadow:var(--sh2);z-index:85;transition:all .3s cubic-bezier(.2,.7,.2,1);padding:26px}
+.modal.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14.5px;z-index:95;transition:all .3s;pointer-events:none;max-width:calc(100vw - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<footer id="foot"><div class="wrap"><span class="logo" style="color:var(--ink)"><svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><svg height="20" viewBox="0 -32.5 161.9 33.5" aria-hidden="true"><path transform="scale(0.042)" d="M287 12Q165 12 105.0 -39.0Q45 -90 39 -168L170 -174Q177 -132 203.5 -109.0Q230 -86 288 -86Q333 -86 356.5 -100.5Q380 -115 380 -146Q380 -164 371.5 -176.0Q363 -188 338.5 -197.0Q314 -206 267 -215Q186 -229 140.0 -249.5Q94 -270 75.5 -301.0Q57 -332 57 -378Q57 -452 114.5 -499.0Q172 -546 283 -546Q360 -546 409.5 -521.5Q459 -497 484.5 -456.5Q510 -416 514 -366L384 -360Q382 -398 358.0 -423.0Q334 -448 281 -448Q236 -448 212.5 -430.0Q189 -412 189 -382Q189 -350 211.5 -334.5Q234 -319 294 -309Q376 -297 424.0 -276.0Q472 -255 492.5 -223.5Q513 -192 513 -148Q513 -71 451.5 -29.5Q390 12 287 12ZM802.0 0Q722.0 0 684.5 -36.5Q647.0 -73 647.0 -153V-435H563.0V-534H647.0V-659H775.0V-534H916.0V-435H775.0V-165Q775.0 -127 791.5 -113.0Q808.0 -99 841.0 -99H916.0V0ZM1135.0 12Q1051.0 12 1000.0 -26.0Q949.0 -64 949.0 -134Q949.0 -203 992.0 -242.0Q1035.0 -281 1123.0 -298L1300.0 -333Q1300.0 -447 1197.0 -447Q1151.0 -447 1124.0 -425.5Q1097.0 -404 1088.0 -364L958.0 -370Q974.0 -454 1036.0 -500.0Q1098.0 -546 1197.0 -546Q1311.0 -546 1369.5 -488.5Q1428.0 -431 1428.0 -324V-130Q1428.0 -109 1435.5 -101.0Q1443.0 -93 1458.0 -93H1475.0V0Q1458.0 4 1428.0 4Q1385.0 4 1355.0 -14.0Q1325.0 -32 1317.0 -81V-82Q1297.0 -40 1248.5 -14.0Q1200.0 12 1135.0 12ZM1161.0 -81Q1225.0 -81 1262.5 -118.0Q1300.0 -155 1300.0 -216V-246L1162.0 -218Q1119.0 -209 1100.5 -191.5Q1082.0 -174 1082.0 -146Q1082.0 -81 1161.0 -81ZM1739.0 0Q1659.0 0 1621.5 -36.5Q1584.0 -73 1584.0 -153V-435H1500.0V-534H1584.0V-659H1712.0V-534H1853.0V-435H1712.0V-165Q1712.0 -127 1728.5 -113.0Q1745.0 -99 1778.0 -99H1853.0V0ZM2072.0 12Q1988.0 12 1937.0 -26.0Q1886.0 -64 1886.0 -134Q1886.0 -203 1929.0 -242.0Q1972.0 -281 2060.0 -298L2237.0 -333Q2237.0 -447 2134.0 -447Q2088.0 -447 2061.0 -425.5Q2034.0 -404 2025.0 -364L1895.0 -370Q1911.0 -454 1973.0 -500.0Q2035.0 -546 2134.0 -546Q2248.0 -546 2306.5 -488.5Q2365.0 -431 2365.0 -324V-130Q2365.0 -109 2372.5 -101.0Q2380.0 -93 2395.0 -93H2412.0V0Q2395.0 4 2365.0 4Q2322.0 4 2292.0 -14.0Q2262.0 -32 2254.0 -81V-82Q2234.0 -40 2185.5 -14.0Q2137.0 12 2072.0 12ZM2098.0 -81Q2162.0 -81 2199.5 -118.0Q2237.0 -155 2237.0 -216V-246L2099.0 -218Q2056.0 -209 2037.5 -191.5Q2019.0 -174 2019.0 -146Q2019.0 -81 2098.0 -81ZM2749.0 12Q2693.0 12 2651.0 -12.0Q2609.0 -36 2587.0 -79L2584.0 0H2462.0V-710H2590.0V-458Q2611.0 -494 2652.5 -520.0Q2694.0 -546 2749.0 -546Q2818.0 -546 2868.5 -511.5Q2919.0 -477 2946.5 -414.5Q2974.0 -352 2974.0 -267Q2974.0 -182 2946.5 -119.5Q2919.0 -57 2868.5 -22.5Q2818.0 12 2749.0 12ZM2720.0 -92Q2775.0 -92 2808.0 -138.5Q2841.0 -185 2841.0 -267Q2841.0 -350 2808.5 -396.0Q2776.0 -442 2721.0 -442Q2659.0 -442 2624.5 -396.0Q2590.0 -350 2590.0 -267Q2590.0 -185 2624.5 -138.5Q2659.0 -92 2720.0 -92ZM3176.0 0Q3117.0 0 3082.5 -30.0Q3048.0 -60 3048.0 -126V-710H3176.0V-139Q3176.0 -99 3216.0 -99H3255.0V0ZM3541.0 12Q3461.0 12 3402.0 -22.5Q3343.0 -57 3311.0 -120.0Q3279.0 -183 3279.0 -267Q3279.0 -351 3311.0 -414.0Q3343.0 -477 3401.5 -511.5Q3460.0 -546 3538.0 -546Q3614.0 -546 3671.0 -512.0Q3728.0 -478 3759.5 -414.0Q3791.0 -350 3791.0 -260V-231H3412.0Q3415.0 -161 3450.0 -125.5Q3485.0 -90 3542.0 -90Q3629.0 -90 3653.0 -164L3784.0 -156Q3762.0 -78 3697.5 -33.0Q3633.0 12 3541.0 12ZM3412.0 -317H3659.0Q3654.0 -382 3621.5 -413.5Q3589.0 -445 3538.0 -445Q3486.0 -445 3453.0 -412.0Q3420.0 -379 3412.0 -317Z" fill="currentColor"/></svg></span><span>Solana source-of-funds proof</span><a href="#docs">Docs</a><a href="#reviewer">Sample statement</a><a href="#connect">Launch app</a><span style="flex:1"></span><span>Prices by CoinGecko · Built for the Long Tail hackathon</span></div></footer>
+
+<nav class="tabbar" id="tabbar" aria-label="App">
+<a href="#workspace" data-r="workspace"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Home</a>
+<a href="#receipts" data-r="receipts"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Receipts<span class="bd" id="tbOpen">2</span></a>
+<a href="#statements" data-r="statements" class="mid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Statement</a>
+<a href="#payers" data-r="payers"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><path d="M16 5.5a3 3 0 010 5.5M18.5 15c1.6.8 2.6 2.4 3 5"/></svg>Payers</a>
+<a href="#connect" data-r="connect"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 10h18"/></svg>Wallets</a>
+</nav>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle"><div class="dh"><div style="flex:1"><p class="faint small" id="dSub"></p><h3 id="dTitle"></h3><div id="dChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div></div><button class="btn sm" id="dClose" aria-label="Close">Close</button></div><div class="db" id="dBody"></div></aside>
+<div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="/wallet.js"></script>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=n=>n==null?'unpriced':n.toLocaleString('en-US',{style:'currency',currency:'USD'});
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- data (sample) ---------- */
+const PUR={client:'Client payment',recurring:'Recurring payment',salary:'Documented salary',grant:'Grant',gift:'Gift',reward:'Airdrop or reward',reimb:'Reimbursement',own:'Own-wallet transfer',swap:'Swap (conversion)',unknown:'Unknown receipt'};
+const EARN=new Set(['client','recurring','salary']);
+const EVL={chain:'Verified onchain',doc:'Document supported',decl:'Identified by applicant',warn:'Origin unresolved'};
+let ME='9WzD…AWWM';
+let liveProof=null;
+const period=()=>liveProof?`${$('#dFrom').value} to ${$('#dTo').value}`:'1 Jul to 30 Sep 2026';
+const R=[
+ {id:'r1',date:'2026-07-03',time:'10:14:02',asset:'USDC',amt:2400,price:1,from:'7xKpQe…Acm3',sender:'Acme Studio',payer:'acme',sev:'decl',purpose:'recurring',count:true,mech:'SPL transfer',sig:'5hT2xk…q9Lm',recs:[['doc','Invoice INV-0412.pdf']],trail:[['Acme Studio wallet','decl'],['Your wallet','chain']],stop:null},
+ {id:'r2',date:'2026-08-02',time:'09:51:40',asset:'USDC',amt:2400,price:1,from:'7xKpQe…Acm3',sender:'Acme Studio',payer:'acme',sev:'decl',purpose:'recurring',count:true,mech:'SPL transfer',sig:'3Bv9Lc…Yt2a',recs:[['doc','Invoice INV-0431.pdf']],trail:[['Acme Studio wallet','decl'],['Your wallet','chain']],stop:null},
+ {id:'r3',date:'2026-08-14',time:'16:03:18',asset:'USDC',amt:320,price:1,from:'7xKpQe…Acm3',sender:'Acme Studio',payer:'acme',sev:'decl',purpose:'reimb',count:false,override:true,mech:'SPL transfer',sig:'2kQm8n…Hs7c',recs:[['doc','Travel receipt (Lagos to Accra).pdf']],trail:[['Acme Studio wallet','decl'],['Your wallet','chain']],stop:null},
+ {id:'r4',date:'2026-08-21',time:'12:00:05',asset:'USDC',amt:5000,price:1,from:'LumNtr…G7ra',sender:'Lumen Grants DAO treasury',payer:'lumen',sev:'doc',purpose:'grant',count:false,mech:'SPL transfer',sig:'4Wz7Pp…Kd1e',recs:[['doc','Public treasury listing, observed 30 Jun 2026'],['doc','Award letter LG-2026-118.pdf']],trail:[['Lumen Grants DAO treasury','doc'],['Your wallet','chain']],stop:null},
+ {id:'r5',date:'2026-09-02',time:'10:02:33',asset:'USDC',amt:2400,price:1,from:'7xKpQe…Acm3',sender:'Acme Studio',payer:'acme',sev:'decl',purpose:'recurring',count:true,mech:'SPL transfer',sig:'5Yh1Qe…pP0s',recs:[['doc','Invoice INV-0450.pdf']],trail:[['Acme Studio wallet','decl'],['Your wallet','chain']],stop:null},
+ {id:'r6',date:'2026-09-09',time:'14:22:51',asset:'SOL',amt:18,price:142.30,from:'Hn4cRw…8Lw2',sender:'Northwind Labs',payer:'north',sev:'doc',purpose:'client',count:true,mech:'System transfer',sig:'67sFv2…aZ3m',recs:[['doc','Signed payer confirmation'],['decl','Scope: smart contract audit, 2 weeks']],trail:[['Northwind Labs ops wallet','doc'],['Your wallet','chain']],stop:null},
+ {id:'r7',date:'2026-09-12',time:'08:40:12',asset:'SOL',amt:40,price:139.85,from:'8gRt…L3dg (your Ledger)',sender:'Own wallet (Ledger)',payer:null,sev:'chain',purpose:'own',count:false,mech:'System transfer',sig:'2PzLm9…Wd8k',recs:[['chain','Control proven for both wallets']],trail:[['Your Ledger wallet','chain'],['Your wallet','chain']],stop:null},
+ {id:'r8',date:'2026-09-18',time:'11:15:09',asset:'USDC',amt:1150,price:1,from:'PoOLpy…v9Xe',sender:'Kestrel Agency',payer:'kestrel',sev:'decl',purpose:'client',count:true,open:true,mech:'SPL transfer',sig:'5nRw3c…Qa4t',recs:[['decl','Applicant note: invoice KA-77 paid via agency payout']],trail:[['Unknown origin','warn'],['Pooled payout wallet','warn'],['Your wallet','chain']],stop:'Tracing stops at a pooled payout wallet that pays many recipients. The exact funding origin is unresolved.'},
+ {id:'r9',date:'2026-09-24',time:'19:30:44',asset:'ORBT',amt:12000,price:null,from:'OrbDrp…5mQz',sender:'Orbit airdrop distributor',payer:null,sev:'decl',purpose:'reward',count:false,open:true,mech:'SPL transfer',sig:'3uYc6t…Rr9b',recs:[],trail:[['Orbit distributor','decl'],['Your wallet','chain']],stop:null},
+ {id:'r10',date:'2026-09-27',time:'13:05:27',asset:'SOL → USDC',amt:10,price:null,conv:'10 SOL to 1,402.10 USDC',from:'Your wallet (Jupiter route)',sender:'Swap',payer:null,sev:'chain',purpose:'swap',count:false,mech:'Swap',sig:'4Ln8Ws…Jk2v',recs:[['chain','Asset conversion, not new funds']],trail:[['Your wallet','chain'],['Your wallet','chain']],stop:null}
+];
+const P={
+ acme:{name:'Acme Studio',addr:'7xKpQe…Acm3',ev:'decl',evt:'Identified by applicant',past:true,future:true,col:'#2742ff'},
+ north:{name:'Northwind Labs',addr:'Hn4cRw…8Lw2',ev:'doc',evt:'Signed payer confirmation',past:true,future:false,col:'#a25c00'},
+ lumen:{name:'Lumen Grants DAO',addr:'LumNtr…G7ra',ev:'doc',evt:'Public treasury listing',past:true,future:true,col:'#0f8a5f'},
+ kestrel:{name:'Kestrel Agency',addr:'PoOLpy…v9Xe (shared payout)',ev:'decl',evt:'Identified by applicant',past:false,future:false,col:'#e5481b',shared:true}
+};
+const S={tpl:'freelance',wallets:[],signed:false,links:[],imported:false,wstep:0};
+R.forEach(r=>r.usd=r.price==null?null:+(r.amt*r.price).toFixed(2));
+
+const earn=()=>R.filter(r=>r.count&&EARN.has(r.purpose)&&r.usd!=null);
+const ext=()=>R.filter(r=>!['own','swap'].includes(r.purpose)&&r.usd!=null);
+const sum=a=>a.reduce((s,r)=>s+r.usd,0);
+const openN=()=>R.filter(r=>r.open).length;
+const chip=(k,t)=>`<span class="chip ev-${k}"><i></i>${esc(t||EVL[k])}</span>`;
+const orig=r=>r.conv?esc(r.conv):`${r.amt.toLocaleString('en-US')} ${esc(r.asset)}`;
+const fdate=d=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
+
+/* ---------- router ---------- */
+const APP=['workspace','connect','receipts','payers','statements'];
+const ROUTES=['home','docs','reviewer',...APP];
+function show(name){
+  if(!ROUTES.includes(name))name='home';
+  const bar=$('#bar');bar.style.opacity=1;bar.style.width='70%';
+  const go=()=>{
+    $$('.view').forEach(v=>v.classList.toggle('on',v.dataset.view===name));
+    const inApp=APP.includes(name);
+    $('#app').classList.toggle('on',inApp);
+    $$('.sv').forEach(v=>v.classList.toggle('on',v.dataset.view===name));
+    $$('#nav a,#mnav a').forEach(a=>{const r=a.dataset.r;a.classList.toggle('on',r===name)});
+    $$('#side a,#tabbar a').forEach(a=>a.classList.toggle('on',a.dataset.r===name));document.body.classList.toggle('inapp',inApp);document.body.classList.toggle('bare',name==='reviewer');
+    $('#foot').style.display=inApp||name==='reviewer'?'none':'';
+    window.scrollTo(0,0);
+    render(name);
+    hero.active(name==='home');
+  };
+  if(document.startViewTransition&&!RM)document.startViewTransition(go);else go();
+  setTimeout(()=>{bar.style.width='100%';setTimeout(()=>{bar.style.opacity=0;setTimeout(()=>bar.style.width=0,300)},200)},120);
+}
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+addEventListener('scroll',()=>$('#top').classList.toggle('sc',scrollY>8),{passive:true});
+
+function render(n){
+  rail();sideWal();$('#ctOpen').textContent=openN();$('#tbOpen').textContent=openN();$('#tbOpen').style.display=openN()?'':'none';
+  if(n==='home')homeStmts();
+  if(n==='workspace')workspace();
+  if(n==='connect')wiz();
+  if(n==='receipts')receipts();
+  if(n==='payers')payers();
+  if(n==='statements')builder();
+  if(n==='reviewer')reviewer();
+  if(n==='docs')docsInit();
+}
+
+/* ---------- progression rail ---------- */
+function rail(){
+  const reviewed=R.filter(r=>!r.open).length;
+  const st=[
+    ['connect','Prove control',S.signed?100:0,S.signed],
+    ['connect','Period',S.imported?100:S.signed?50:0,S.imported],
+    ['receipts','Review receipts',Math.round(reviewed/R.length*100),openN()===0],
+    ['receipts','Inspect sources',Math.round(reviewed/R.length*100),openN()===0],
+    ['statements','Generate',S.links.length?100:0,S.links.length>0]];
+  const cur=location.hash.slice(1);
+  const ai={connect:S.signed?1:0,receipts:2,statements:4,workspace:-1,payers:-1}[cur];const k=ai>=0?ai:Math.max(0,st.findIndex(x=>!x[3]));$('#railM').innerHTML=`<span>Step ${k+1} of 5 · <b>${st[k][1]}</b></span><span>${st.filter(x=>x[3]).length}/5 done</span>`;
+  $('#rail').innerHTML=st.map((s,i)=>`<a href="#${s[0]}" class="${s[3]?'done':''} ${cur===s[0]&&(i!==1||cur!=='connect')&&(i!==3)?'on':''}"><span>Step ${i+1}</span><b>${s[1]}</b><span class="pb"><i style="width:${s[2]}%"></i></span></a>`).join('');
+}
+function sideWal(){
+  $('#sideWal').innerHTML=S.signed?`<b>${S.wallets.length} wallet${S.wallets.length>1?'s':''} proven</b><p class="mono faint" style="margin-top:4px">${S.wallets.map(w=>esc(w.a)).join('<br>')}</p>`:`<b>No wallet proven</b><p class="faint" style="margin:4px 0 8px">Demo data is shown until you sign.</p><a class="btn sm blue" href="#connect" style="color:#fff;background:var(--blue);min-height:36px">Connect</a>`;
+}
+
+/* ---------- home ---------- */
+function homeStmts(){
+  const e=sum(earn()),x=sum(ext());
+  $('#homeStmts').innerHTML=`
+  <div class="card stmt"><span class="chip ev-chain"><i></i>MVP</span><div class="tot num">${usd(e)}</div><p class="muted">Freelance Proof · reviewed freelance earnings, Q3 2026</p><ul>${earn().map(r=>`<li><span>${esc(r.sender)}</span><span class="num">${usd(r.usd)}</span></li>`).join('')}</ul></div>
+  <div class="card stmt"><span class="chip ev-chain"><i></i>MVP</span><div class="tot num">${usd(x)}</div><p class="muted">Full Source-of-Funds · all priced external receipts, Q3 2026</p><ul><li><span>Freelance earnings</span><span class="num">${usd(e)}</span></li><li><span>Grant · Lumen Grants DAO</span><span class="num">${usd(5000)}</span></li><li><span>Reimbursement · Acme Studio</span><span class="num">${usd(320)}</span></li><li><span>Own-wallet transfer, swap, unpriced reward</span><span class="faint">shown, not totaled</span></li></ul></div>`;
+  $('#homeRecon').innerHTML=`<b>Why the totals differ</b><span class="muted">${usd(x)} external receipts</span><span class="muted">minus ${usd(5000)} grant</span><span class="muted">minus ${usd(320)} reimbursement</span><span><b class="num">= ${usd(e)}</b> freelance earnings</span><span class="sample" style="flex-basis:100%">Sample data from the demo workspace.</span>`;
+}
+const STEPS=[
+ ['Prove wallet control','Sign a message with Phantom. It proves control of the address at signing, not legal identity.',`<h4>Signature request</h4><div class="sigbox">Statable wallet control proof<br>Wallet: 9WzDXwBb…AWWM<br>Nonce: 4f1c9a07e2b1<br>Issued at: 2026-12-04T07:12:09Z</div><div class="mini" style="margin-top:14px"><div class="mrow">Phantom<span class="chip ev-chain" style="margin-left:auto"><i></i>Signed</span></div><div class="mrow">Ledger 8gRt…L3dg<span class="chip ev-chain" style="margin-left:auto"><i></i>Signed</span></div></div>`],
+ ['Choose period and currency','Pick the wallets and dates for this application. Original token amounts stay next to their historical value.',`<h4>Reporting settings</h4><div class="mini"><div class="mrow">Period<span class="num">1 Jul to 30 Sep 2026</span></div><div class="mrow">Currency<span class="num">USD</span></div><div class="mrow">Prices<span class="num">CoinGecko, daily</span></div><div class="mrow">Wallets<span class="num">2 proven</span></div></div>`],
+ ['Review receipts','Correct sender and purpose independently, attach records, confirm what counts toward earnings.',`<h4>10 receipts</h4><div class="mini"><div class="mrow">Acme Studio<span class="chip ev-decl"><i></i>Recurring</span><span class="num">2,400 USDC</span></div><div class="mrow">Acme Studio<span class="chip ev-doc"><i></i>Reimbursement</span><span class="num">320 USDC</span></div><div class="mrow">Northwind Labs<span class="chip ev-doc"><i></i>Client</span><span class="num">18 SOL</span></div><div class="mrow">Orbit airdrop<span class="chip ev-warn"><i></i>Unpriced</span><span class="num">12,000 ORBT</span></div></div>`],
+ ['Inspect the source','See the direct sender, the attribution, and the upstream trail up to the point where tracing stops.',`<h4>Kestrel Agency · 1,150 USDC</h4><div class="trail" style="margin:20px 0"><span class="tn stop">Unknown origin</span><span class="tl dash"></span><span class="tn stop">Pooled payout</span><span class="tl"></span><span class="tn">Your wallet</span></div><div class="note">Tracing stops at a pooled payout wallet. The exact funding origin is unresolved, and the reviewer sees that.</div>`],
+ ['Generate a statement','Preview exactly what the reviewer will see. Export a PDF or share an expiring reviewer link.',`<h4>Freelance Proof · Q3 2026</h4><div style="font-size:38px;font-weight:600;letter-spacing:-.03em" class="num">$10,911.40</div><div class="mini" style="margin-top:14px"><div class="mrow">5 receipts counted<span class="num">USD</span></div><div class="mrow">5 receipts excluded, with reasons</div><div class="mrow" style="border-color:var(--blue);color:var(--blue)">Reviewer link · expires in 14 days</div></div>`]];
+function howInit(){
+  $('#steps').insertAdjacentHTML('beforeend',STEPS.map((s,i)=>`<div class="step" data-i="${i}" tabindex="0"><span class="n">${i+1}</span><div><h3>${s[0]}</h3><p>${s[1]}</p></div></div>`).join(''));
+  $('#stage').innerHTML=STEPS.map((s,i)=>`<div class="scr" data-i="${i}">${s[2]}</div>`).join('');
+  const set=i=>{$$('.step').forEach(e=>{const k=+e.dataset.i;e.classList.toggle('on',k===i);e.classList.toggle('done',k<i)});$$('.scr').forEach(e=>e.classList.toggle('on',+e.dataset.i===i));const st=$$('.step');$('#stepfill').style.height=(st[i].offsetTop+22-24)+'px'};
+  set(0);
+  $$('.step').forEach(e=>{e.onclick=()=>set(+e.dataset.i);e.onkeydown=k=>{if(k.key==='Enter')set(+e.dataset.i)}});
+  const io=new IntersectionObserver(en=>en.forEach(x=>{if(x.isIntersecting)set(+x.target.dataset.i)}),{rootMargin:'-45% 0px -45% 0px'});
+  $$('.step').forEach(e=>io.observe(e));
+}
+
+/* ---------- workspace ---------- */
+function workspace(){
+  const e=sum(earn()),x=sum(ext()),rev=R.filter(r=>!r.open).length;
+  $('#kpis').innerHTML=[
+    ['Freelance earnings',usd(e),`${earn().length} receipts counted`],
+    ['External receipts',usd(x),'Priced, excluding own wallets and swaps'],
+    ['Reviewed',`${rev} of ${R.length}`,`${openN()} still need a decision`],
+    ['Open questions',String(R.filter(r=>r.stop||r.usd==null&&r.purpose!=='swap').length),'Unresolved origin or missing price']
+  ].map(k=>`<div class="card kpi"><div class="l">${k[0]}</div><div class="v num">${k[1]}</div><div class="d">${k[2]}</div></div>`).join('');
+  const att=R.filter(r=>r.open);
+  $('#attn').innerHTML=att.length?att.map(rowLite).join(''):`<p class="muted">Everything is reviewed. <a href="#statements" style="color:var(--blue)">Generate a statement</a></p>`;
+  $('#recent').innerHTML=R.slice(-4).reverse().map(rowLite).join('');
+  const g={Earnings:[sum(earn()),'#2742ff'],Grant:[sum(R.filter(r=>r.purpose==='grant'&&r.usd)),'#0f8a5f'],Reimbursement:[sum(R.filter(r=>r.purpose==='reimb'&&r.usd)),'#a25c00'],'Own wallet (not income)':[sum(R.filter(r=>r.purpose==='own'&&r.usd)),'#868c9b']};
+  const mx=Math.max(...Object.values(g).map(v=>v[0]));
+  $('#mix').innerHTML=Object.entries(g).map(([k,v])=>`<div class="b"><div><span>${k}</span><span class="num">${usd(v[0])}</span></div><span class="tr"><i style="width:0;background:${v[1]}" data-w="${(v[0]/mx*100).toFixed(1)}"></i></span></div>`).join('');
+  requestAnimationFrame(()=>$$('#mix i').forEach(i=>i.style.width=i.dataset.w+'%'));
+  $('#wsStmts').innerHTML=`<div class="lrow" onclick="location.hash='statements'"><span class="av ev-chain">FP</span><span class="t">Freelance Proof<span>Q3 2026 · ${usd(e)}</span></span><span class="num chip ${S.links.length?'ev-ok':''}">${S.links.length?'Shared':'Draft'}</span></div><div class="lrow" onclick="location.hash='statements'"><span class="av ev-doc">SF</span><span class="t">Full Source-of-Funds<span>Q3 2026 · ${usd(x)}</span></span><span class="num chip">Draft</span></div><div class="lrow" style="cursor:default;opacity:.6"><span class="av ev-decl">NP</span><span class="t">Nomad Proof<span>Expansion</span></span><span class="num chip">Soon</span></div>`;
+  bindRows($('#v-home').parentElement);
+}
+const rowLite=r=>`<div class="lrow" data-id="${r.id}"><span class="av" style="background:${r.payer&&P[r.payer]?P[r.payer].col+'18':'var(--paper2)'};color:${r.payer&&P[r.payer]?P[r.payer].col:'var(--ink2)'}">${esc(r.sender[0])}</span><span class="t">${esc(r.sender)}<span>${fdate(r.date)} · ${esc(PUR[r.purpose])}${r.open?' · needs review':''}</span></span><span class="num">${orig(r)}<br><span class="faint tiny">${usd(r.usd)}</span></span></div>`;
+function bindRows(root){$$('[data-id]',document).forEach(e=>{if(e._b)return;e._b=1;e.onclick=()=>openDrawer(e.dataset.id,e.closest('#v-reviewer')?'ro':'')})}
+
+/* ---------- connect wizard ---------- */
+function wiz(){
+  $$('.wstep').forEach(w=>w.classList.toggle('on',+w.dataset.w===S.wstep));
+  $('#walList').innerHTML=S.wallets.map(w=>`<div class="okrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l4 4 10-10"/></svg><span><b>${esc(w.n)}</b> · <span class="mono">${esc(w.a)}</span></span><span style="margin-left:auto" class="tiny">signed ${esc(w.t)}</span></div>`).join('');
+  $('#addWal').disabled=S.wallets.length>1;
+}
+function signFlow(name,addr,cb){
+  const nonce=Math.random().toString(16).slice(2,14),t=new Date().toISOString().slice(0,19)+'Z';
+  $('#sigPrev').innerHTML=`Statable wallet control proof<br>Wallet: ${esc(addr)}<br>Nonce: ${nonce}<br>Issued at: ${t}`;
+  modal(`<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><span style="width:40px;height:40px;border-radius:12px;background:#ab9ff2;display:grid;place-items:center;color:#fff;font-weight:700">${esc(name[0])}</span><div><b>${esc(name)}</b><p class="tiny faint">Signature request from statable.app</p></div></div><div class="sigbox">Statable wallet control proof<br>Wallet: ${esc(addr)}<br>Nonce: ${nonce}<br>Issued at: ${t}</div><p class="tiny faint" style="margin:12px 0 18px">Demo: this signature is simulated. The live workspace uses Phantom's signMessage.</p><div class="wnav" style="margin:0"><button class="btn" data-x>Cancel</button><button class="btn blue" id="doSign">Sign message</button></div>`);
+  $('#doSign').onclick=()=>{$('#doSign').textContent='Verifying…';setTimeout(()=>{closeAll();cb(t.slice(11,16)+' UTC');},700)};
+}
+$$('.walbtn').forEach(b=>b.onclick=()=>{
+  const demo=()=>signFlow(b.dataset.wal,'9WzDXwBb…AWWM',t=>{S.wallets=[{n:b.dataset.wal,a:ME,t}];S.signed=true;S.wstep=1;toast('Demo wallet linked');render('connect')});
+  if(liveProof){toast('Reload to start a separate demo or wallet session.');return}
+  if(b.dataset.wal!=='Phantom'||typeof linkWallet!=='function'){demo();return}
+  modal('<h3>Connect Phantom</h3><p class="muted">Sign a wallet-control message to import a real SOL receipt, or continue with fictional demo data.</p><div class="wnav"><button class="btn" id="demoPhantom">Use demo</button><button class="btn pri" id="livePhantom">Connect Phantom</button></div><p id="connectStatus" role="status"></p>');
+  $('#demoPhantom').onclick=demo;
+  $('#livePhantom').onclick=async e=>{
+    const button=e.currentTarget,status=$('#connectStatus');button.disabled=true;
+    try{
+      liveProof=await linkWallet();ME=liveProof.address;
+      R.splice(0);Object.keys(P).forEach(key=>delete P[key]);S.links=[];
+      S.wallets=[{n:'Phantom',a:ME,t:liveProof.issued}];S.signed=true;S.imported=false;S.wstep=1;
+      const now=new Date().toISOString().slice(0,10);
+      $('#dFrom').value=now.slice(0,4)+'-01-01';$('#dTo').value=now;
+      $('#addWal').hidden=true;$('#linkBtn').disabled=true;
+      const banner=$('#v-reviewer .rban');
+      if(banner){banner.children[0].textContent='Live statement preview';banner.children[1].textContent='Wallet '+ME;banner.children[2].textContent='This session only';}
+      for(const selector of ['#v-workspace .sample','#v-receipts .sample','#v-payers .sample']){
+        const note=$(selector);if(note)note.textContent='Live Solana workspace';
+      }
+      closeAll();render('connect');toast('Live wallet control verified');
+    }catch(error){status.textContent=error.message;button.disabled=false}
+  };
+});
+$('#addWal').onclick=()=>signFlow('Ledger via Phantom','8gRtNs…L3dg',t=>{S.wallets.push({n:'Ledger',a:'8gRt…L3dg',t});toast('Second wallet linked. Own-wallet transfers can now be excluded.');render('connect')});
+$$('[data-next]').forEach(b=>b.onclick=()=>{S.wstep++;wiz();if(S.wstep===3)runImport()});
+$$('[data-prev]').forEach(b=>b.onclick=()=>{S.wstep--;wiz()});
+$$('#perSeg button').forEach(b=>b.onclick=()=>{$$('#perSeg button').forEach(x=>x.classList.toggle('on',x===b));const m={q3:['2026-07-01','2026-09-30'],h2:['2026-07-01','2026-12-31'],ytd:['2026-01-01','2026-12-04']}[b.dataset.p];if(m){$('#dFrom').value=m[0];$('#dTo').value=m[1]}});
+function runImport(){
+  if(liveProof){liveImport();return}
+  const lines=['Fetching signatures for 9WzD…AWWM','Fetching signatures for 8gRt…L3dg','Parsing 10 finalized receipts','Matching 4 receipts to Saved Payer "Acme Studio"','Pricing via CoinGecko daily snapshots','1 receipt unpriced (ORBT): kept visible, left out of fiat totals','Tracing upstream sources: 1 stops at a pooled payout wallet','Done'];
+  let i=0;$('#impLog').innerHTML='';$('#impGo').style.display='none';
+  const tick=()=>{$('#impBar').style.width=((i+1)/lines.length*100)+'%';$('#impLog').insertAdjacentHTML('beforeend',`<span>${i===lines.length-1?'✓':'›'} ${esc(lines[i])}</span>`);i++;if(i<lines.length)setTimeout(tick,RM?0:380);else{S.imported=true;$('#impGo').style.display='';rail()}};
+  tick();
+}
+function liveImport(){
+  $('#impGo').style.display='none';
+  $('#impBar').style.width='0%';
+  $('#impLog').innerHTML='<form id="mainnetImport"><label class="f">Finalized direct SOL transaction signature<input name="signature" required autocomplete="off"></label><button class="btn pri">Import receipt</button><p id="liveImportStatus" role="status"></p></form>';
+  $('#mainnetImport').onsubmit=async e=>{
+    e.preventDefault();
+    const form=e.currentTarget,button=form.querySelector('button'),status=$('#liveImportStatus');
+    const sig=new FormData(form).get('signature').trim();
+    button.disabled=true;status.textContent='Checking Solana mainnet…';
+    try{
+      const facts=parseReceipt(await api('transaction',{signature:sig}),liveProof.address);
+      const date=facts.at.slice(0,10);
+      if(date<$('#dFrom').value||date>$('#dTo').value)throw Error('The receipt falls outside the selected dates.');
+      if(R.some(r=>r.sig===sig))throw Error('This receipt is already in the workspace.');
+      let price=null;
+      try{const quote=await api('price',{coin:'solana',date});if(Number.isFinite(quote.price)&&quote.price>0)price=quote.price}catch{}
+      const amt=facts.lamports/1e9;
+      R.push({id:'live-'+R.length,date,time:facts.at.slice(11,19),asset:'SOL',amt,price,usd:price===null?null:+(amt*price).toFixed(2),from:facts.source,sender:facts.source,sev:'chain',purpose:'unknown',count:false,open:true,mech:'System transfer',sig,recs:[],trail:[[facts.source,'chain'],[ME,'chain']],stop:null,facts});
+      S.imported=true;$('#impBar').style.width='100%';$('#impGo').textContent='Review receipts';$('#impGo').style.display='';
+      status.textContent=price===null?'Imported. No historical price available.':'Imported with a CoinGecko daily valuation.';rail();
+    }catch(error){status.textContent=error.message}
+    finally{button.disabled=false}
+  };
+}
+
+/* ---------- receipts ---------- */
+let rf='all';
+function receipts(){
+  const q=$('#rSearch').value.toLowerCase();
+  const list=R.filter(r=>rf==='all'||(rf==='open'&&r.open)||(rf==='count'&&r.count)||(rf==='ex'&&!r.count)).filter(r=>!q||(r.sender+r.asset+PUR[r.purpose]).toLowerCase().includes(q));
+  $('#rBody').innerHTML=list.map(r=>`<tr class="rw" data-id="${r.id}" tabindex="0"><td class="num c-d" style="white-space:nowrap">${fdate(r.date)}</td><td class="c-w"><span class="who">${esc(r.sender)}<span class="mono">${esc(r.from)}</span></span></td><td class="c-p">${esc(PUR[r.purpose])}${r.override?' <span class="chip tiny">override</span>':''}<br><span class="tiny ${r.count?'':'faint'}" style="color:${r.count?'var(--ok)':''}">${r.count?'Counts toward earnings':r.open?'Needs review':'Excluded'}</span></td><td class="hm c-e">${r.stop?chip('warn'):r.usd==null&&r.purpose!=='swap'?chip('warn','Unpriced'):chip(r.sev)}</td><td class="r num c-o">${orig(r)}</td><td class="r num c-v">${usd(r.usd)}</td></tr>`).join('')||`<tr><td colspan="6" class="muted" style="padding:28px;text-align:center">No receipts match.</td></tr>`;
+  $('#rTot').innerHTML=`<span>Freelance earnings <b class="num">${usd(sum(earn()))}</b></span><span>External receipts <b class="num">${usd(sum(ext()))}</b></span><span class="faint">${R.filter(r=>r.usd==null&&r.purpose!=='swap').length} unpriced · ${openN()} need review</span>`;
+  $$('#rBody tr[data-id]').forEach(t=>{t.onclick=()=>openDrawer(t.dataset.id);t.onkeydown=k=>{if(k.key==='Enter')openDrawer(t.dataset.id)}});
+}
+$$('#rFilter button').forEach(b=>b.onclick=()=>{rf=b.dataset.f;$$('#rFilter button').forEach(x=>x.classList.toggle('on',x===b));receipts()});
+$('#rSearch').oninput=receipts;
+
+/* ---------- drawer ---------- */
+let cur=null;
+function openDrawer(id,mode){
+  const r=R.find(x=>x.id===id);cur=r;const ro=mode==='ro';
+  $('#dSub').textContent=`${fdate(r.date)} 2026 · ${PUR[r.purpose]}`;
+  $('#dTitle').innerHTML=`${orig(r)} <span class="faint" style="font-weight:500">· ${usd(r.usd)}</span>`;
+  $('#dChips').innerHTML=chip('chain','Transaction verified')+(r.stop?chip('warn'):'')+(r.usd==null&&r.purpose!=='swap'?chip('warn','Unpriced'):'')+(r.count?chip('ok','Counts toward earnings'):'');
+  const p=r.payer&&P[r.payer];
+  const trail=r.trail.map((t,i)=>`${i?`<span class="tl ${r.trail[i-1][1]==='warn'?'dash':''}"></span>`:''}<span class="tn ${t[1]==='warn'?'stop':''}">${esc(t[0])}</span>`).join('');
+  $('#dBody').innerHTML=`
+  <div class="qs"><h4><span class="q">1</span>What happened? ${chip('chain','Onchain')}</h4><dl class="dl"><dt>Signature</dt><dd class="mono">${esc(r.sig)}</dd><dt>Timestamp</dt><dd class="mono">${r.date} ${r.time} UTC</dd><dt>From</dt><dd class="mono">${esc(r.from)}</dd><dt>To</dt><dd class="mono">${ME}</dd><dt>Mechanics</dt><dd>${esc(r.mech)}</dd><dt>Original</dt><dd class="num">${orig(r)}</dd></dl></div>
+  <div class="qs"><h4><span class="q">2</span>Who sent it? ${chip(r.sev,p?p.evt:EVL[r.sev])}</h4>
+    ${ro?`<p><b>${esc(r.sender)}</b></p><p class="small muted">Direct sender <span class="mono">${esc(r.from)}</span></p>`:`<label class="f">Sender name<input type="text" id="eSender" value="${esc(r.sender)}"></label>`}
+    ${p&&p.shared?`<div class="note" style="margin-top:10px">Shared payout address. This label stays specific to this receipt unless evidence supports a broader attribution.</div>`:''}</div>
+  <div class="qs"><h4><span class="q">3</span>Where did the funds come from?</h4><div class="trail">${trail}</div>${r.stop?`<div class="note" style="margin-top:12px;background:var(--warn-s);color:#8a2c0e">${esc(r.stop)}</div>`:`<p class="small muted" style="margin-top:12px">Trail shown as far as the available evidence goes.</p>`}</div>
+  <div class="qs"><h4><span class="q">4</span>What was it for?</h4>
+    ${ro?`<p><b>${esc(PUR[r.purpose])}</b> · ${r.count?'counts toward earnings':'excluded from earnings'}</p>`:`<label class="f">Purpose<select id="ePur">${Object.entries(PUR).map(([k,v])=>`<option value="${k}" ${k===r.purpose?'selected':''}>${v}</option>`).join('')}</select></label><p class="tiny" id="salWarn" style="color:var(--warn);margin-top:6px;display:none">Documented salary needs a payslip or payroll record.</p><label class="tg" style="margin-top:10px"><input type="checkbox" id="eCount" ${r.count?'checked':''}>Counts toward earnings</label>`}
+    <p class="small" style="font-weight:500;margin:14px 0 8px">Supporting records</p><div class="recs">${r.recs.length?r.recs.map(x=>`<div>${chip(x[0],x[0]==='doc'?'Record':x[0]==='chain'?'Onchain':'Declared')}<span>${esc(x[1])}</span></div>`).join(''):'<p class="small faint">No records attached.</p>'}</div>
+    ${ro?'':`<div class="acts"><button class="btn sm" id="eAttach">Attach record</button></div>`}</div>
+  <div class="qs"><h4><span class="q">$</span>Valuation</h4>${r.usd==null?`<p class="small muted">${r.purpose==='swap'?'Asset conversion. Shown in the full statement, not counted as new funds.':'No suitable CoinGecko price for ORBT at this time. The receipt stays visible as unpriced and is left out of fiat totals.'}</p>`:`<dl class="dl"><dt>Source</dt><dd>CoinGecko, daily</dd><dt>Price</dt><dd class="num">${usd(r.price)} per ${esc(r.asset)}</dd><dt>Price time</dt><dd class="mono">${r.date} 00:00 UTC</dd><dt>Tx time</dt><dd class="mono">${r.date} ${r.time} UTC</dd><dt>Value</dt><dd class="num"><b>${usd(r.usd)}</b></dd></dl>`}</div>
+  ${ro?'':`<div class="acts" style="position:sticky;bottom:0;background:#fff;padding:14px 0 4px;border-top:1px solid var(--line)"><button class="btn pri" id="eSave">Change this receipt</button>${p&&!p.shared?`<button class="btn" id="ePayer">Update the saved payer</button>`:''}</div>`}`;
+  if(!ro){
+    const sal=()=>{$('#salWarn').style.display=$('#ePur').value==='salary'&&!r.recs.some(x=>/payslip|payroll/i.test(x[1]))?'block':'none'};
+    $('#ePur').onchange=()=>{const v=$('#ePur').value;$('#eCount').checked=EARN.has(v);$('#eCount').disabled=!EARN.has(v);sal()};$('#eCount').disabled=!EARN.has(r.purpose);sal();
+    $('#eSave').onclick=()=>{r.sender=$('#eSender').value.trim()||r.sender;r.purpose=$('#ePur').value;r.count=$('#eCount').checked&&EARN.has(r.purpose);r.open=false;r.override=!!r.payer;closeAll();toast('Receipt-level correction saved');render(location.hash.slice(1))};
+    if($('#ePayer'))$('#ePayer').onclick=()=>{const n=$('#eSender').value.trim();if(n){p.name=n;R.filter(x=>x.payer===r.payer&&!x.override).forEach(x=>x.sender=n)}closeAll();toast('Saved payer updated. Individual overrides kept.');render(location.hash.slice(1))};
+    $('#eAttach').onclick=()=>{r.recs.push(['doc','Uploaded record (demo).pdf']);openDrawer(r.id);toast('Record attached')};
+  }
+  $('#scrim').classList.add('on');$('#drawer').classList.add('on');setTimeout(()=>$('#dClose').focus(),50);
+}
+function closeAll(){$('#scrim').classList.remove('on');$('#drawer').classList.remove('on');$('#modal').classList.remove('on')}
+function modal(h){$('#modal').innerHTML=h;$('#modal').classList.add('on');$('#scrim').classList.add('on');$$('[data-x]',$('#modal')).forEach(b=>b.onclick=closeAll)}
+$('#dClose').onclick=closeAll;$('#scrim').onclick=closeAll;addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+
+/* ---------- payers ---------- */
+function payers(){
+  $('#pGrid').innerHTML=Object.entries(P).map(([k,p])=>{const m=R.filter(r=>r.payer===k),ov=m.filter(r=>r.override).length;return `<div class="card payer"><div class="hd"><span class="av" style="background:${p.col}18;color:${p.col}">${esc(p.name[0])}</span><div><h3>${esc(p.name)}</h3><span class="mono tiny faint">${esc(p.addr)}</span></div><span style="margin-left:auto">${chip(p.ev,p.evt)}</span></div><dl class="kv"><dt>Matches</dt><dd>${m.length} receipt${m.length===1?'':'s'} · ${usd(sum(m.filter(r=>r.usd!=null)))}</dd><dt>Overrides</dt><dd>${ov?`${ov} receipt-level correction${ov>1?'s':''} kept`:'None'}</dd></dl>${p.shared?`<div class="note">This is a shared payout address. The label stays on one receipt until evidence supports a broader attribution.</div>`:`<label class="tg"><input type="checkbox" data-k="${k}" data-o="past" ${p.past?'checked':''}>Apply to past exact-address matches</label><label class="tg"><input type="checkbox" data-k="${k}" data-o="future" ${p.future?'checked':''}>Apply to future matches</label>`}</div>`}).join('');
+  $$('#pGrid input').forEach(i=>i.onchange=()=>{P[i.dataset.k][i.dataset.o]=i.checked;toast(`${P[i.dataset.k].name}: ${i.dataset.o} matches ${i.checked?'on':'off'}`)});
+}
+
+/* ---------- statements ---------- */
+const TPL=[['freelance','Freelance Proof','What did this applicant earn from freelance work in the period?',1],['sof','Full Source-of-Funds','What came in, where it came from, and how it was treated.',1],['nomad','Nomad Proof','Recurring or documented income for residency. Expansion.',0],['gift','Gift Statement','Gifts received, who gave them, and what supports it. Expansion.',0]];
+function builder(){
+  $('#tpls').innerHTML=TPL.map(t=>`<button class="tpl ${S.tpl===t[0]?'on':''}" data-t="${t[0]}" ${t[3]?'':'disabled'}><span class="rd"></span><span><b>${t[1]}</b><small>${t[2]}</small></span>${t[3]?'':'<span class="chip">Soon</span>'}</button>`).join('');
+  $$('.tpl').forEach(b=>b.onclick=()=>{S.tpl=b.dataset.t;const pp=$('#paper');pp.classList.add('flip');setTimeout(()=>{builder();pp.classList.remove('flip')},RM?0:220)});
+  $('#paper').innerHTML=paperHTML(S.tpl);
+  $('#links').innerHTML=S.links.map((l,i)=>`<div class="okrow" style="background:${l.rev?'var(--paper)':'var(--ok-s)'};color:${l.rev?'var(--ink3)':'var(--ok)'};margin-bottom:8px;flex-wrap:wrap"><span class="mono tiny">${esc(l.url)}</span><span class="tiny">${l.rev?'Revoked':`${esc(l.tpl)} · expires in ${l.exp} days`}</span>${l.rev?'':`<button class="btn sm" style="margin-left:auto" data-rev="${i}">Revoke</button>`}</div>`).join('');
+  $$('[data-rev]').forEach(b=>b.onclick=()=>{S.links[+b.dataset.rev].rev=true;builder();toast('Link revoked. Reviewers can no longer open it.')});
+}
+['dTrail','dRec','dAddr'].forEach(i=>$('#'+i).onchange=()=>$('#paper').innerHTML=paperHTML(S.tpl));
+function paperHTML(t){
+  const html=renderPaper(t);
+  if(!liveProof)return html;
+  return html.replace('Ada Okafor · wallets','Wallet')
+    .replace('1 Jul to 30 Sep 2026',esc(period()))
+    .replace(/minus grant and reimbursement, equals ([^<]+) freelance earnings\./,'with $1 classified as freelance earnings.')
+    .replace('Wallet signatures verified '+new Date().toLocaleDateString('en-GB'),'Wallet control verified at '+esc(liveProof.issued));
+}
+function renderPaper(t){
+  const fl=t==='freelance',rows=fl?earn():R,e=sum(earn()),x=sum(ext());
+  const ex=fl?R.filter(r=>!(r.count&&EARN.has(r.purpose)&&r.usd!=null)):[];
+  const showA=$('#dAddr').checked,showT=$('#dTrail').checked;
+  const why=r=>r.purpose==='own'?'Own-wallet transfer, both wallets proven':r.purpose==='swap'?'Asset conversion':r.usd==null?'Unpriced':r.purpose==='grant'?'Grant, not earnings':r.purpose==='reimb'?'Reimbursement':'Not marked as earnings';
+  return `<div class="ph2"><div><p class="faint tiny">Statable · ${fl?'Freelance Proof':'Full Source-of-Funds'}</p><h2>${fl?'Freelance earnings statement':'Source-of-funds statement'}</h2><p class="tiny muted" style="margin-top:6px">Ada Okafor · wallets ${ME}${S.wallets.length>1?', 8gRt…L3dg':''} · 1 Jul to 30 Sep 2026 · USD</p></div><svg width="44" height="44" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="#2742ff" stroke-width="2"/><path d="M10.5 16.3l3.6 3.6 7.4-7.6" stroke="#2742ff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
+  <div class="tt"><div><span class="faint tiny">${fl?'Freelance earnings':'External receipts'}</span><b class="num">${usd(fl?e:x)}</b></div><div><span class="faint tiny">${fl?'Receipts counted':'Of which earnings'}</span><b class="num">${fl?earn().length:usd(e)}</b></div><div><span class="faint tiny">Open questions</span><b class="num">${R.filter(r=>r.stop||(r.usd==null&&r.purpose!=='swap')).length}</b></div></div>
+  <table class="pt"><thead><tr><th>Date</th><th>Sender and purpose</th><th>Evidence</th><th class="r">Original</th><th class="r">USD</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num">${fdate(r.date)}</td><td><b style="font-weight:500">${esc(r.sender)}</b><br><span class="faint">${esc(PUR[r.purpose])}${showA?` · <span class="mono">${esc(r.from)}</span>`:''}</span>${showT&&r.stop?`<br><span style="color:var(--warn)">Origin unresolved: pooled payout</span>`:''}</td><td>${r.stop?chip('warn','Open'):chip(r.sev,r.sev==='doc'?'Doc':r.sev==='chain'?'Onchain':'Declared')}</td><td class="r num">${orig(r)}</td><td class="r num">${r.usd==null?'<span class="faint">unpriced</span>':usd(r.usd)}${!fl&&(r.purpose==='own'||r.purpose==='swap')?'<br><span class="faint">not totaled</span>':''}</td></tr>`).join('')}</tbody></table>
+  ${fl?`<h4>Excluded from this statement</h4><table><tbody>${ex.map(r=>`<tr><td>${esc(r.sender)}</td><td class="faint">${why(r)}</td><td class="r num">${r.usd==null?orig(r):usd(r.usd)}</td></tr>`).join('')}</tbody></table>`:`<h4>Reconciliation</h4><p class="muted">${usd(x)} external receipts, minus grant and reimbursement, equals ${usd(e)} freelance earnings.</p>`}
+  <div class="foot"><span>Prices: CoinGecko daily snapshots</span><span>Wallet signatures verified ${new Date().toLocaleDateString('en-GB')}</span><span>A signature proves control of an address, not legal identity.</span></div>`;
+}
+function printStatement(template, preview){
+  const sheet=document.createElement('div');
+  sheet.id='print-statement';
+  sheet.className='paper';
+  sheet.innerHTML=preview;
+  const styles=document.createElement('style');
+  styles.textContent='#print-statement{display:none}@media print{body>*:not(#print-statement){display:none!important}html,body{background:white!important;height:auto!important;overflow:visible!important}#print-statement{display:block!important;border:0!important;box-shadow:none!important;margin:0!important;width:auto!important;max-width:none!important;transform:none!important}#print-statement tr{break-inside:avoid}}';
+  sheet.append(styles);
+  document.body.append(sheet);
+  const title=document.title;
+  document.title='Statable - '+template;
+  try{window.print()}finally{document.title=title;sheet.remove()}
+}
+$('#pdfBtn').onclick=()=>printStatement(S.tpl,$('#paper').innerHTML);
+$('#rvPdf').onclick=()=>printStatement(rvt,paperHTML(rvt));
+$('#linkBtn').onclick=()=>modal(`<h3 style="font-size:20px;margin-bottom:8px">Create reviewer link</h3><p class="muted small" style="margin-bottom:16px">The reviewer sees a snapshot of what you disclose now. You can revoke it at any time.</p><label class="f">Expires after<select id="lExp"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></label><div class="wnav"><button class="btn" data-x>Cancel</button><button class="btn blue" id="lMake">Create link</button></div>`)||($('#lMake').onclick=()=>{const id=Math.random().toString(36).slice(2,8);S.links.unshift({url:`statable.app/r/${id}`,exp:+$('#lExp').value,tpl:TPL.find(t=>t[0]===S.tpl)[1]});closeAll();builder();rail();toast('Reviewer link created')});
+
+/* ---------- reviewer ---------- */
+let rvt='freelance';
+function reviewer(){
+  const fl=rvt==='freelance',rows=fl?earn():R,e=sum(earn()),x=sum(ext());
+  $('#rvTitle').textContent=fl?'Freelance Proof':'Full Source-of-Funds';
+  $$('#rvTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===rvt));
+  $('#rvK').innerHTML=[[fl?'Freelance earnings':'External receipts',usd(fl?e:x)],['Period','Q3 2026'],['Receipts shown',String(rows.length)],['Open questions',String(R.filter(r=>r.stop||(r.usd==null&&r.purpose!=='swap')).length)]].map(k=>`<div class="card kpi"><div class="l">${k[0]}</div><div class="v num">${k[1]}</div></div>`).join('');
+  $('#rvBody').innerHTML=rows.map(r=>`<tr class="rw" data-id="${r.id}"><td class="num c-d">${fdate(r.date)}</td><td class="c-w"><span class="who">${esc(r.sender)}<span class="mono">${esc(r.from)}</span></span></td><td class="c-p">${esc(PUR[r.purpose])}</td><td class="hm c-e">${r.stop?chip('warn'):r.usd==null&&r.purpose!=='swap'?chip('warn','Unpriced'):chip(r.sev)}</td><td class="r num c-v">${usd(r.usd)}<br><span class="faint tiny">${orig(r)}</span></td><td class="r c-b"><button class="btn sm">Inspect source</button></td></tr>`).join('');
+  $$('#rvBody tr').forEach(t=>t.onclick=()=>openDrawer(t.dataset.id,'ro'));
+  $('#rvEx').innerHTML=fl?`<h3>Why this differs from the Full Source-of-Funds total</h3><p class="muted">${usd(x)} in external receipts includes a ${usd(5000)} grant from Lumen Grants DAO and a ${usd(320)} reimbursement from Acme Studio, which the applicant did not count as earnings. A 40 SOL own-wallet transfer, a swap and an unpriced ORBT reward are shown in the full statement and left out of both totals.</p>`:`<h3>How receipts were treated</h3><p class="muted">Earnings ${usd(e)} · Grant ${usd(5000)} · Reimbursement ${usd(320)}. Own-wallet transfer and swap are visible but not totaled. The ORBT reward has no suitable price and is left out of fiat totals.</p>`;
+  if(liveProof){
+    $('#rvK .kpi:nth-child(2) .v').textContent=period();
+    $('#rvEx').innerHTML=`<h3>How receipts were treated</h3><p class="muted">${usd(e)} in priced earnings · ${usd(x)} in priced external receipts. Unpriced receipts remain visible in Full Source-of-Funds.</p>`;
+  }
+}
+$$('#rvTabs button').forEach(b=>b.onclick=()=>{rvt=b.dataset.t;reviewer()});
+$('#recheck').onclick=()=>{const el=$('#recheckRes');const st=['Verifying ed25519 signature for 9WzD…AWWM','Refetching '+R.length+' transactions from Solana mainnet','Comparing amounts, addresses and timestamps'];let i=0;el.innerHTML='';const t=()=>{if(i<st.length){el.insertAdjacentHTML('beforeend',`<p class="mono tiny muted">› ${st[i++]}</p>`);setTimeout(t,RM?0:500)}else el.insertAdjacentHTML('beforeend',`<p style="margin-top:6px">${chip('ok','Signature valid')} ${chip('chain','All transactions match')}</p><p class="tiny faint" style="margin-top:6px">Demo recheck. The live slice verifies Phantom signatures and direct SOL transfers.</p>`)};t()};
+
+/* ---------- docs ---------- */
+const demoRecheck=$('#recheck').onclick;
+$('#recheck').onclick=async()=>{
+  if(!liveProof){demoRecheck();return}
+  const status=$('#recheckRes');
+  status.textContent='Rechecking wallet signature and imported Solana receipts…';
+  try{
+    if(!await verifyProof(liveProof))throw Error('The wallet signature does not match.');
+    for(const row of R){
+      const facts=parseReceipt(await api('transaction',{signature:row.sig}),liveProof.address);
+      if(facts.source!==row.facts.source||facts.lamports!==row.facts.lamports||facts.at!==row.facts.at)throw Error('A receipt no longer matches its imported evidence.');
+    }
+    status.textContent='Wallet-control signature and '+R.length+' imported receipt(s) verified.';
+  }catch(error){status.textContent=error.message}
+};
+const DN=[['Getting started',[['overview','Overview'],['quickstart','Quickstart'],['wallet-control','Wallet control']]],['Concepts',[['receipt-model','The receipt model'],['evidence','Evidence types'],['trails','Source trails'],['valuation','Historical valuation'],['payers-doc','Saved Payers']]],['Statements',[['statements-doc','Templates'],['reviewers','For reviewers'],['api','API (planned)']]],['Project',[['status','Status and roadmap'],['brand','Brand and logo'],['faq','FAQ']]]];
+let dio;
+function docsInit(){
+  if(!$('#dnav').innerHTML)$('#dnav').innerHTML=DN.map(g=>`<div class="g">${g[0]}</div>`+g[1].map(i=>`<button data-go="${i[0]}">${i[1]}</button>`).join('')).join('');
+  $$('[data-go]').forEach(b=>b.onclick=()=>$(`[data-d="${b.dataset.go}"]`).scrollIntoView({behavior:RM?'auto':'smooth'}));
+  if(!dio){dio=new IntersectionObserver(en=>en.forEach(x=>{if(x.isIntersecting){const d=x.target.dataset.d;$$('#dnav button').forEach(b=>b.classList.toggle('on',b.dataset.go===d));const b=$(`#dnav button[data-go="${d}"]`);if(b)$('#tocCur').textContent=b.textContent}}),{rootMargin:'-20% 0px -70% 0px'});$$('#doc section').forEach(s=>dio.observe(s))}
+}
+let lastApp=null;addEventListener('hashchange',e=>{const f=(e.oldURL.split('#')[1]||'');if(APP.includes(f))lastApp=f});
+$('#rvBack').onclick=()=>{location.hash=lastApp||'home'};
+$$('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.innerText);b.textContent='Copied'}catch(e){b.textContent='Select to copy'}setTimeout(()=>b.textContent='Copy',1600)});
+
+/* ---------- 3D hero ---------- */
+const hero=(()=>{
+  const box=$('#hero3d');let on=false,run=false,ok=false;
+  const api={active(v){on=v;if(v&&ok&&!run){run=true;requestAnimationFrame(loop)}}};
+  if(!window.THREE){box.classList.add('nogl');return api}
+  const T=THREE;let rd;
+  try{rd=new T.WebGLRenderer({antialias:true,alpha:true});}catch(e){box.classList.add('nogl');return api}
+  ok=true;rd.setPixelRatio(Math.min(devicePixelRatio,2));box.appendChild(rd.domElement);
+  const sc=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.1,100);cam.position.set(0,.4,15);
+  sc.add(new T.HemisphereLight(0xffffff,0xdfe3ea,.95));const dl=new T.DirectionalLight(0xffffff,.7);dl.position.set(4,7,9);sc.add(dl);
+  const root=new T.Group();sc.add(root);
+  const tex=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');fn(x,w,h);const t=new T.CanvasTexture(c);t.anisotropy=rd.capabilities.getMaxAnisotropy();t.userData={c,x,fn};return t};
+  const rr=(x,X,Y,W,H,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath()};
+  const F='Geist, system-ui, sans-serif',FM='"Geist Mono", monospace';
+  let total=0;
+  const drawDoc=(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#0d1017';x.font=`600 54px ${F}`;x.fillText('Freelance Proof',56,104);x.fillStyle='#868c9b';x.font=`400 26px ${F}`;x.fillText('Q3 2026 · USD · 2 wallets proven',56,145);x.fillStyle='#0d1017';x.fillRect(56,172,w-112,4);
+    x.fillStyle='#868c9b';x.font=`400 24px ${F}`;x.fillText('Freelance earnings',56,232);x.fillStyle='#0d1017';x.font=`600 78px ${FM}`;x.fillText('$'+total.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),52,312);
+    const rows=[['Acme Studio','#5b6170','$2,400.00'],['Acme Studio','#5b6170','$2,400.00'],['Acme Studio','#5b6170','$2,400.00'],['Northwind Labs','#a25c00','$2,561.40'],['Kestrel Agency','#e5481b','$1,150.00']];
+    rows.forEach((r,i)=>{const y=380+i*74;x.fillStyle='#e5e7ec';x.fillRect(56,y-40,w-112,2);x.fillStyle=r[1];x.beginPath();x.arc(70,y,9,0,7);x.fill();x.fillStyle='#0d1017';x.font=`500 32px ${F}`;x.fillText(r[0],92,y+11);x.font=`500 32px ${FM}`;x.textAlign='right';x.fillText(r[2],w-56,y+10);x.textAlign='left'});
+    x.fillStyle='#eef0ff';rr(x,56,h-170,w-112,100,18);x.fill();x.fillStyle='#2742ff';x.font=`600 26px ${F}`;x.fillText('✓ Signatures and transactions verified',84,h-110);};
+  const docT=tex(760,1000,drawDoc);
+  const white=new T.MeshStandardMaterial({color:0xffffff,roughness:.6}),edge=new T.MeshStandardMaterial({color:0xe9ecf1,roughness:.7});
+  const docG=new T.Group();root.add(docG);docG.position.set(2.65,.1,0);docG.rotation.set(-.06,-.42,.02);
+  const doc=new T.Mesh(new T.BoxGeometry(3,3.95,.05),[edge,edge,edge,edge,new T.MeshStandardMaterial({map:docT,roughness:.55,emissive:0x2742ff,emissiveIntensity:0}),white]);docG.add(doc);
+  [-.16,-.3].forEach((z,i)=>{const pg=new T.Mesh(new T.BoxGeometry(3,3.95,.04),[edge,edge,edge,edge,white,white]);pg.position.set(.14*(i+1),-.12*(i+1),z);docG.add(pg)});
+  const seal=new T.Mesh(new T.TorusGeometry(.42,.06,16,64),new T.MeshStandardMaterial({color:0x2742ff,metalness:.3,roughness:.3}));seal.position.set(1.45,1.9,.2);docG.add(seal);
+  const sh=new T.Mesh(new T.PlaneGeometry(6,2.2),new T.MeshBasicMaterial({map:tex(256,128,(x,w,h)=>{const g=x.createRadialGradient(w/2,h/2,4,w/2,h/2,w/2);g.addColorStop(0,'rgba(13,16,23,.22)');g.addColorStop(1,'rgba(13,16,23,0)');x.fillStyle=g;x.fillRect(0,0,w,h)}),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set(2.6,-2.3,0);root.add(sh);
+  const SRC=[['Acme Studio','#2742ff','2,400 USDC','Recurring','decl'],['Northwind Labs','#a25c00','18 SOL','Client · signed','doc'],['Lumen Grants DAO','#0f8a5f','5,000 USDC','Grant · listed','doc'],['Pooled payout','#e5481b','1,150 USDC','Origin open','warn']];
+  const end=new T.Vector3(1.35,0,.3),paths=[],parts=[],cards=[];
+  SRC.forEach((s,i)=>{
+    const y=1.9-i*1.27,st=new T.Vector3(-3.9,y,-.6+(i%2)*.6),col=new T.Color(s[1]);
+    const n=new T.Mesh(new T.SphereGeometry(.2,32,32),new T.MeshStandardMaterial({color:col,roughness:.35}));n.position.copy(st);root.add(n);
+    const ring=new T.Mesh(new T.TorusGeometry(.34,.015,8,48),new T.MeshBasicMaterial({color:col,transparent:true,opacity:.35}));ring.position.copy(st);root.add(ring);n.userData.ring=ring;
+    const lbl=new T.Sprite(new T.SpriteMaterial({map:tex(512,96,(x,w,h)=>{x.fillStyle='#0d1017';x.font=`500 40px ${F}`;x.fillText(s[0],8,60)}),transparent:true,depthWrite:false,depthTest:false}));lbl.renderOrder=9;lbl.scale.set(2.2,.41,1);lbl.position.set(st.x+.9,st.y+.42,st.z);root.add(lbl);
+    const c=new T.CubicBezierCurve3(st,new T.Vector3(-2.1,y,0),new T.Vector3(-.3,y*.35,.6),end.clone().add(new T.Vector3(0,y*.18,0)));paths.push(c);
+    const tube=new T.Mesh(new T.TubeGeometry(c,80,.014,8),new T.MeshBasicMaterial({color:s[4]==='warn'?0xffb9a3:0xcdd2dc,transparent:true,opacity:s[4]==='warn'?.9:1}));root.add(tube);
+    if(s[4]==='warn'){const q=new T.Mesh(new T.OctahedronGeometry(.13),new T.MeshStandardMaterial({color:col}));q.position.copy(c.getPoint(.2));root.add(q);n.userData.q=q}
+    for(let k=0;k<3;k++){const p=new T.Mesh(new T.SphereGeometry(.065,16,16),new T.MeshBasicMaterial({color:col}));p.userData={c,t:k/3+i*.11,i};root.add(p);parts.push(p)}
+    const card=new T.Mesh(new T.BoxGeometry(1.6,.82,.035),[edge,edge,edge,edge,new T.MeshStandardMaterial({map:tex(512,264,(x,w,h)=>{x.fillStyle='#fff';rr(x,0,0,w,h,34);x.fill();x.strokeStyle='#e5e7ec';x.lineWidth=4;rr(x,2,2,w-4,h-4,32);x.stroke();x.fillStyle='#868c9b';x.font=`400 30px ${F}`;x.fillText('Receipt',34,58);x.fillStyle='#0d1017';x.font=`600 56px ${FM}`;x.fillText(s[2],34,138);x.fillStyle=s[1]+'22';rr(x,34,168,40+s[3].length*17,54,27);x.fill();x.fillStyle=s[1];x.font=`600 30px ${F}`;x.fillText(s[3],52,206)}),roughness:.5}),white]);
+    const cp=c.getPoint([.42,.6,.4,.58][i]);card.position.set(cp.x,cp.y+.08,cp.z+.5);card.userData={b:card.position.clone(),i};card.rotation.y=.18;root.add(card);cards.push(card);
+  });
+  const amt=[2400,2561.4,0,1150];let flash=0,mx=0,my=0,drag=null,yaw=0;
+  box.addEventListener('pointermove',e=>{const b=box.getBoundingClientRect();mx=(e.clientX-b.left)/b.width-.5;my=(e.clientY-b.top)/b.height-.5;if(drag!==null){yaw+=(e.clientX-drag)*.004;drag=e.clientX}});
+  box.addEventListener('pointerdown',e=>{drag=e.clientX});addEventListener('pointerup',()=>drag=null);
+  const fit=()=>{const w=box.clientWidth,h=box.clientHeight;if(!w)return;rd.setSize(w,h,false);cam.aspect=w/h;cam.aspect=w/h;cam.position.z=Math.max(12.5,(w<620?9.8:9.4)/(.5735*cam.aspect));root.position.x=-.15;cam.updateProjectionMatrix()};
+  const ro=new ResizeObserver(fit);ro.observe(box);
+  const redraw=()=>{const u=docT.userData;u.fn(u.x,760,1000);docT.needsUpdate=true};
+  let last=performance.now(),acc=0;
+  function loop(now){
+    if(!on){run=false;return}
+    const dt=Math.min((now-last)/1000,.05);last=now;acc+=dt;
+    parts.forEach(p=>{const u=p.userData;u.t+=dt*.16;if(u.t>=1){u.t-=1;if(u.i!==2){total+=amt[u.i]/3;if(total>10911.4)total=0;redraw();flash=1}}p.position.copy(u.c.getPoint(u.t));const s=.6+Math.sin(u.t*Math.PI)*.8;p.scale.setScalar(s)});
+    cards.forEach(c=>{const u=c.userData;c.position.y=u.b.y+Math.sin(acc*1.1+u.i*1.4)*.12;c.rotation.x=Math.sin(acc*.8+u.i)*.06});
+    root.children.forEach(o=>{if(o.userData.ring){const s=1+((acc*.6+o.position.y)%1)*.6;o.userData.ring.scale.setScalar(s);o.userData.ring.material.opacity=.4*(1.6-s)}if(o.userData.q)o.userData.q.rotation.y+=dt*2});
+    seal.rotation.z+=dt*.8;seal.rotation.y=Math.sin(acc)*.4;
+    flash*=.92;doc.material[4].emissiveIntensity=flash*.12;
+    docG.position.y=.1+Math.sin(acc*.7)*.06;
+    root.rotation.y+=((mx*.22+yaw)-root.rotation.y)*.05;root.rotation.x+=((my*.1)-root.rotation.x)*.05;
+    rd.render(sc,cam);
+    if(RM){run=false;return}
+    requestAnimationFrame(loop);
+  }
+  (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{total=0;redraw();root.children.forEach(o=>{const m=o.material;[].concat(m||[]).forEach(mm=>{if(mm&&mm.map&&mm.map.userData.fn&&mm.map!==docT){const u=mm.map.userData;u.x.clearRect(0,0,u.c.width,u.c.height);u.fn(u.x,u.c.width,u.c.height);mm.map.needsUpdate=true}})});fit()});
+  fit();
+  return api;
+})();
+
+howInit();
+show(location.hash.slice(1)||'home');
+}
+</script>
+</body>
+</html>

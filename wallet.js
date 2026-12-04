@@ -1,0 +1,135 @@
+const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+const signaturePattern=/^[1-9A-HJ-NP-Za-km-z]{80,90}$/;
+const addressPattern=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const liveStore='statable-live-v1';
+let demoState=typeof state==='undefined'?null:state, liveState={rows:[],payers:{}}, live=false, proof;
+try{liveState=JSON.parse(localStorage.getItem(liveStore))||liveState}catch{}
+// The demo and live receipt histories stay in separate storage.
+function persistLive(){localStorage.setItem(liveStore,JSON.stringify(liveState))}
+const decode64=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
+const encode64=bytes=>btoa(String.fromCharCode(...bytes));
+function decode58(value){
+ if(!addressPattern.test(value))throw Error('Invalid wallet address.');
+ let integer=0n;
+ for(const char of value)integer=integer*58n+BigInt(alphabet.indexOf(char));
+ const bytes=[];
+ while(integer){bytes.unshift(Number(integer%256n));integer/=256n}
+ for(const char of value){if(char!=='1')break;bytes.unshift(0)}
+ if(bytes.length!==32)throw Error('Invalid wallet address.');
+ return Uint8Array.from(bytes);
+}
+function challenge(p){
+ return 'Statable wallet control\nOrigin: '+p.origin+'\nWallet: '+p.address+'\nIssued: '+p.issued+'\nNonce: '+p.nonce+'\nThis signature does not authorize a transaction.';
+}
+async function verifyProof(p){
+ const key=await crypto.subtle.importKey('raw',decode58(p.address),{name:'Ed25519'},false,['verify']);
+ return crypto.subtle.verify('Ed25519',key,decode64(p.signature),new TextEncoder().encode(challenge(p)));
+}
+async function linkWallet(){
+ const wallet=window.phantom?.solana;
+ if(!wallet?.isPhantom)throw Error('Install or enable Phantom on this browser to sign a wallet-control message.');
+ const connected=await wallet.connect();
+ const p={address:connected.publicKey.toString(),origin:location.origin,issued:new Date().toISOString(),nonce:crypto.randomUUID()};
+ const result=await wallet.signMessage(new TextEncoder().encode(challenge(p)),'utf8');
+ p.signature=encode64(result.signature);
+ if(!await verifyProof(p))throw Error('The wallet signature could not be verified.');
+ return p;
+}
+async function api(path,params){
+ const response=await fetch('/api/'+path+'?'+new URLSearchParams(params));
+ const data=await response.json();
+ if(!response.ok)throw Error(data.error||'Provider request failed.');
+ return data;
+}
+function parseReceipt(tx,address){
+ if(!tx?.meta||tx.meta.err||!Number.isSafeInteger(tx.blockTime))throw Error('A successful finalized transaction with a timestamp is required.');
+ const instructions=tx.transaction?.message?.instructions||[];
+ const payments=instructions.filter(i=>i.program==='system'&&i.parsed?.type==='transfer'&&i.parsed.info?.destination===address&&i.parsed.info.source!==address);
+ if(payments.length!==1||instructions.some(i=>i.programId!=='ComputeBudget111111111111111111111111111111'&&i!==payments[0])||tx.meta.innerInstructions?.some(i=>i.instructions.length))throw Error('Import requires one direct SOL transfer into your signed wallet. Swaps and multi-instruction transfers are unsupported.');
+ const {source,lamports}=payments[0].parsed.info;
+ if(!Number.isSafeInteger(lamports)||lamports<=0)throw Error('Unsupported transfer amount.');
+ return {source,lamports,at:new Date(tx.blockTime*1000).toISOString()};
+}
+async function importReceipt(signature){
+ if(!proof)throw Error('Sign a wallet-control message first.');
+ if(!signaturePattern.test(signature))throw Error('Enter a valid transaction signature.');
+ if(state.rows.some(row=>row.chain?.signature===signature))throw Error('This receipt is already imported.');
+ const match=proof;
+ const facts=parseReceipt(await api('transaction',{signature}),match.address);
+ const date=facts.at.slice(0,10),amount=facts.lamports/1e9;
+ let rate=null;
+ try{
+  const quote=await api('price',{coin:'solana',date});
+  if(Number.isFinite(quote.price)&&quote.price>0)rate=quote.price;
+ }catch{}
+ const payer=state.payers[facts.source];
+ const row={id:100+state.rows.length,date,address:facts.source,name:payer?.future?payer.name:facts.source,amount,token:'SOL',p:6,usd:rate===null?null:Math.round(rate*amount*100)/100,record:'',earn:false,override:false,identity:payer?.future?'Identified by applicant':'Onchain address',chain:{...facts,signature,proof:match,rate}};
+ if(state.rows.some(row=>row.chain?.signature===signature))throw Error('This receipt is already imported.');
+ state.rows.push(row);
+ try{persistLive()}catch(error){state.rows.pop();throw error}
+ from=[from,date].sort()[0];to=[to,date].sort()[1];
+}
+function inspectLive(row){
+ const c=row.chain;
+ const explorer=signaturePattern.test(c.signature)?'<a target="_blank" rel="noopener noreferrer" href="https://explorer.solana.com/tx/'+c.signature+'">Open in Solana Explorer</a>':'';
+ popup('Inspect source','<p><strong>Solana mainnet receipt</strong><br>'+esc(c.at)+' · '+esc(c.lamports)+' lamports<br>From '+esc(c.source)+'<br>To '+esc(c.proof?.address)+'</p><p>'+explorer+'</p><p><strong>Claimed sender and purpose</strong><br>'+esc(row.name)+' · '+esc(purposes[row.p])+'<br>Record reference (applicant supplied): '+esc(row.record||'None')+'</p><p><strong>Historical valuation</strong><br>'+(c.rate==null?'Unpriced. Excluded from USD totals.':'CoinGecko SOL/USD daily snapshot · '+esc(row.date)+' 00:00 UTC · '+usd(c.rate)+' per SOL')+'</p><button id="recheck">Verify wallet signature and transfer</button><p id="verification" role="status"></p>');
+ $('#recheck').onclick=async()=>{
+  const status=$('#verification');
+  status.textContent='Checking…';
+  try{
+   if(!await verifyProof(c.proof))throw Error('Wallet signature is invalid.');
+   const actual=parseReceipt(await api('transaction',{signature:c.signature}),c.proof.address);
+   if(actual.source!==c.source||actual.lamports!==c.lamports||actual.at!==c.at||row.address!==actual.source||row.date!==actual.at.slice(0,10)||row.token!=='SOL'||row.amount!==actual.lamports/1e9)throw Error('The transaction differs from this statement.');
+   status.textContent='Wallet-control signature and finalized transfer match. Signature issued '+c.proof.issued+'.';
+  }catch(error){status.textContent=error.message}
+ };
+}
+if(demoState){
+const renderBase=render;
+render=function(){
+ renderBase();
+ const badge=$('main .badge');
+ if(view!=='workspace'&&(report.mode==='live'||report.rows.some(r=>r.chain))){
+  badge.textContent=view==='preview'?'Live receipts · Disclosure preview':'Live receipts · Reviewer view';
+ }
+ if(view!=='workspace')return;
+ const panel=document.createElement('section');
+ panel.innerHTML='<div class="bar"><button id="mode">'+(live?'Open demo workspace':'Open live workspace')+'</button>'+(live?'<button id="sign-wallet">Sign wallet-control message</button>':'')+'</div>'+(live?'<p id="wallet-state"></p><form id="import-receipt"><label>Finalized mainnet transfer signature <input name="signature" required size="35"></label><button class="primary">Import SOL receipt</button></form><p role="status" id="wallet-status"></p>':'');
+ $('main').prepend(panel);
+ $('#mode').onclick=()=>{
+  live=!live;state=live?liveState:demoState;storageKey=live?liveStore:'statable-v1';
+  const dates=state.rows.map(r=>r.date).sort();
+  const today=new Date().toISOString().slice(0,10);
+  from=live?(dates[0]||today):'2026-09-01';to=live?(dates.at(-1)||today):'2026-10-31';
+  render();
+ };
+ if(!live)return;
+ badge.textContent='Live workspace · Solana mainnet';
+ $('#sol').closest('section').hidden=true;
+ $('#wallet-state').textContent=proof?'Signed wallet: '+proof.address:'Sign with Phantom to verify wallet control before importing.';
+ $('#sign-wallet').onclick=async e=>{
+  const button=e.currentTarget,status=$('#wallet-status');button.disabled=true;
+  try{proof=await linkWallet();render()}catch(error){status.textContent=error.message}finally{button.disabled=false}
+ };
+ $('#import-receipt').onsubmit=async e=>{
+  e.preventDefault();
+  const form=e.currentTarget,button=form.querySelector('button'),status=$('#wallet-status');
+  button.disabled=true;$('#mode').disabled=true;$('#sign-wallet').disabled=true;status.textContent='Importing finalized transfer and looking up price…';
+  try{await importReceipt(new FormData(form).get('signature').trim());render();$('#wallet-status').textContent='Receipt imported. Review its purpose and earnings inclusion.'}
+  catch(error){status.textContent=error.message;$('#mode').disabled=false;$('#sign-wallet').disabled=false}
+  finally{button.disabled=false}
+ };
+};
+const buildBase=build;
+// Mark empty live statements as live as well.
+const createPreview=()=>{report=buildBase();report.mode=live?'live':'demo';view='preview';render()};
+const renderWorkspace=render;
+render=function(){
+ renderWorkspace();
+ if(view==='workspace')$('#preview').onclick=()=>{
+  if(!from||!to||from>to){alert('Choose a valid date range.');return}
+  createPreview();
+ };
+};
+render();
+}
