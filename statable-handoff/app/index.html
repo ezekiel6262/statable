@@ -542,7 +542,8 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
           <h3>Template</h3>
           <div class="tpls" id="tpls"></div>
           <h3 style="margin-top:24px">Period and disclosure</h3>
-          <div class="fgrid" style="margin-top:0"><label class="f">Period<select id="sPer"><option>Q3 2026 (1 Jul to 30 Sep)</option></select></label><label class="f">Currency<select><option>USD</option></select></label></div>
+          <div class="fgrid" style="margin-top:0"><label class="f">Period<select id="sPer" disabled><option>Q3 2026 (1 Jul to 30 Sep)</option></select><a id="statementDates" href="#connect" hidden>Change reporting dates</a></label><label class="f">Currency<select><option>USD</option></select></label></div>
+          <p id="statementCoverage" class="tiny muted"></p>
           <div class="disc">
             <label class="tg"><input type="checkbox" id="dTrail" checked>Show upstream source trails</label>
             <label class="tg"><input type="checkbox" id="dRec" checked>Show supporting records</label>
@@ -969,7 +970,15 @@ $('#accountOpen').onclick=async()=>{
     $('#walletSignOut').click();
     return;
   }
-  modal('<h3>Statable account</h3><form id="accountForm"><label class="f">Email<input name="email" type="email" required autocomplete="email"></label><label class="f">Password<input name="password" type="password" minlength="8" required autocomplete="current-password"></label><div class="wnav"><button class="btn" data-x type="button">Cancel</button><button class="btn" value="signup">Create account</button><button class="btn pri" value="signin">Sign in</button></div><p id="accountMessage" role="status"></p></form>');
+  modal('<h3>Statable account</h3><form id="accountForm"><label class="f">Email<input name="email" type="email" required autocomplete="email"></label><label class="f">Password<input name="password" type="password" minlength="8" required autocomplete="current-password"></label><div class="wnav"><button class="btn" data-x type="button">Cancel</button><button class="btn" value="signup">Create account</button><button class="btn pri" value="signin">Sign in</button></div><button type="button" class="btn sm" id="accountRecovery">Forgot password</button><p id="accountMessage" role="status"></p></form>');
+  $('#accountRecovery').onclick=async e=>{
+    const email=$('#accountForm').elements.email,status=$('#accountMessage'),button=e.currentTarget;
+    if(!email.reportValidity())return;
+    button.disabled=true;
+    try{await statableAccount.sendRecovery(email.value);status.textContent='If the address is registered, check your inbox for a reset link.'}
+    catch(error){status.textContent=error.message}
+    finally{button.disabled=false}
+  };
   $('#accountForm').onsubmit=async e=>{
     e.preventDefault();
     const form=e.currentTarget,submit=e.submitter,data=new FormData(form),message=$('#accountMessage');
@@ -983,13 +992,25 @@ $('#accountOpen').onclick=async()=>{
     finally{controls.forEach(button=>button.disabled=false)}
   };
 };
+function openPasswordReset(recoveryToken){
+  modal('<h3>Set a new password</h3><form id="resetAccount"><label class="f">New password<input name="password" type="password" minlength="8" required autocomplete="new-password"></label><div class="wnav"><button type="button" data-x class="btn">Cancel</button><button class="btn pri">Reset password</button></div><p id="resetStatus" role="status"></p></form>');
+  $('#resetAccount').onsubmit=async e=>{
+    e.preventDefault();
+    const form=e.currentTarget,button=form.querySelector('button:not([type])'),status=$('#resetStatus');
+    button.disabled=true;
+    try{
+      await statableAccount.resetPassword(recoveryToken,form.elements.password.value);
+      closeAll();accountPanel();toast('Password updated. Sign in with your new password.');
+    }catch(error){status.textContent=error.message}
+    finally{button.disabled=false}
+  };
+}
 $('#accountSave').onclick=async e=>{
   if(!liveProof)return;
   const button=e.currentTarget;button.disabled=true;
   try{
-    const {links,...workspace}=walletWorkspace();
-    await statableAccount.save(liveProof.address,workspace);
-    toast('Wallet receipts and Saved Payers backed up to your account.');
+    await statableAccount.save(liveProof.address,walletWorkspace());
+    toast('Receipts, Saved Payers, and reviewer-link controls backed up.');
   }catch(error){toast(error.message)}
   finally{button.disabled=false}
 };
@@ -1000,7 +1021,12 @@ $('#accountLoad').onclick=async e=>{
     const workspace=await statableAccount.load(liveProof.address);
     if(!workspace){toast('No backup for this wallet in your account.');return}
     if(R.length&&!confirm('Replace the current receipt reviews and Saved Payers with the account backup?'))return;
-    applyWalletWorkspace(workspace);saveWalletReview();S.imported=R.length>0;render('connect');toast('Wallet workspace restored.');
+    const localLinks=S.links.slice();
+    applyWalletWorkspace(workspace);
+    const merged=new Map(localLinks.filter(l=>shareToken(l.id)).map(l=>[l.id,l]));
+    for(const link of S.links){const previous=merged.get(link.id);merged.set(link.id,{...link,rev:!!(link.rev||previous?.rev)})}
+    S.links=[...merged.values()];
+    saveWalletReview();S.imported=R.length>0;render('connect');toast('Wallet workspace restored.');
   }catch(error){toast(error.message)}
   finally{button.disabled=false}
 };
@@ -1098,7 +1124,7 @@ $$('.walbtn').forEach(b=>b.onclick=()=>{
   $('#livePhantom').onclick=async e=>{
     const button=e.currentTarget,status=$('#connectStatus');button.disabled=true;
     try{
-      liveProof=await linkWallet();ME=liveProof.address;
+      liveProof=await linkWallet(statableAccount.user()?.id);ME=liveProof.address;
       R.splice(0);Object.keys(P).forEach(key=>delete P[key]);S.links=[];
       S.wallets=[{n:'Phantom',a:ME,t:liveProof.issued}];S.signed=true;S.imported=false;S.wstep=1;
       const now=new Date().toISOString().slice(0,10);
@@ -1165,7 +1191,24 @@ async function addLiveReceipt(sig){
   return true;
 }
 let historySources=[],historyPeriod='',accountDiscoveryWarning='';
+let completedScanPeriod='';
 const scannedActivity=new Map();
+function scanCheckpointKey(){
+  return 'statable:scan:v1:'+liveProof.address+':'+historyPeriod;
+}
+function saveScanCheckpoint(){
+  if(!historySources.length||accountDiscoveryWarning)return;
+  try{localStorage.setItem(scanCheckpointKey(),JSON.stringify({sources:historySources}))}catch{}
+}
+function restoreScanCheckpoint(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(scanCheckpointKey()));
+    if(!Array.isArray(saved?.sources)||!saved.sources.length)return;
+    if(!saved.sources.every(item=>addressPattern.test(item.address)&&(!item.before||signaturePattern.test(item.before))&&typeof item.done==='boolean'))return;
+    historySources=saved.sources;
+    if(historySources.every(item=>item.done))completedScanPeriod=historyPeriod;
+  }catch{}
+}
 function renderScannedActivity(){
   const list=$('#scannedActivity');
   if(!list)return;
@@ -1189,7 +1232,10 @@ function liveImport(){
   const prior=$$('#scannedSection');if(prior.length>1)prior.at(-1).remove();
   const scan=$('#scanHistory'),status=$('#scanStatus'),manual=$('#mainnetImport button');
   const dates=period();
-  if(historyPeriod!==dates){historyPeriod=dates;historySources=[];scannedActivity.clear();accountDiscoveryWarning=''}
+  if(historyPeriod!==dates){
+    historyPeriod=dates;historySources=[];scannedActivity.clear();accountDiscoveryWarning='';
+    restoreScanCheckpoint();
+  }
   renderScannedActivity();
   const reveal=()=>{
     S.imported=R.length>0;$('#impBar').style.width='100%';
@@ -1228,8 +1274,10 @@ function liveImport(){
         if(page.length)source.before=page.at(-1).signature;
         historySources.splice(historySources.indexOf(source),1);
         historySources.push(source);
+        saveScanCheckpoint();
       }
       finished=historySources.every(s=>s.done);
+      if(finished&&!accountDiscoveryWarning)completedScanPeriod=dates;
       status.textContent=imported+' imported · '+skipped+' skipped (unsupported, outside period, or already imported).'+(errors?' '+errors+' provider error(s). Retry this batch.':finished?' Reached the end of this scan.':' Continue scanning wallet and token accounts.')+accountDiscoveryWarning;
       scan.textContent=errors?'Retry batch':'Scan more activity';
     }catch(error){status.textContent=error.message}
@@ -1249,6 +1297,13 @@ function liveImport(){
   };
   if(accountDiscoveryWarning)historySources=[];
   if(!historySources.length)scan.click();
+  else {
+    finished=historySources.every(source=>source.done);
+    scan.disabled=finished;
+    scan.textContent=finished?'Scan complete':'Resume scan';
+    status.textContent=finished?'Saved scan reached the selected date boundary for discovered accounts.':'Saved progress found. Resume scanning for older activity.';
+    reveal();
+  }
 }
 
 /* ---------- receipts ---------- */
@@ -1361,6 +1416,13 @@ function payers(){
 /* ---------- statements ---------- */
 const TPL=[['freelance','Freelance Proof','What did this applicant earn from freelance work in the period?',1],['sof','Full Source-of-Funds','What came in, where it came from, and how it was treated.',1],['nomad','Nomad Proof','Recurring or documented income for residency. Expansion.',0],['gift','Gift Statement','Gifts received, who gave them, and what supports it. Expansion.',0]];
 function builder(){
+  $('#sPer').options[0].textContent=period();
+  $('#statementDates').hidden=!liveProof;
+  $('#statementDates').onclick=()=>{S.wstep=2};
+  $('#statementCoverage').textContent=liveProof?
+    `${periodRows().length} imported receipts · ${periodRows().filter(r=>r.usd===null).length} unpriced. `+
+      (completedScanPeriod===period()?'Scan finished for the wallet and token accounts found. Closed accounts may be missing.':'History may be partial. Return to Wallets to scan more activity.'):
+    'Fictional sample receipts.';
   $('#tpls').innerHTML=TPL.map(t=>`<button class="tpl ${S.tpl===t[0]?'on':''}" data-t="${t[0]}" ${t[3]?'':'disabled'}><span class="rd"></span><span><b>${t[1]}</b><small>${t[2]}</small></span>${t[3]?'':'<span class="chip">Soon</span>'}</button>`).join('');
   $$('.tpl').forEach(b=>b.onclick=()=>{S.tpl=b.dataset.t;const pp=$('#paper');pp.classList.add('flip');setTimeout(()=>{builder();pp.classList.remove('flip')},RM?0:220)});
   $('#paper').innerHTML=paperHTML(S.tpl);
@@ -1446,15 +1508,28 @@ async function reviewerRequest(id,options){
 }
 $('#linkBtn').onclick=()=>{
   if(liveProof&&!periodRows().length){toast('Import a receipt in the selected period first.');return}
-  const template=S.tpl,markup=$('#paper').innerHTML;
-  modal('<h3>Create reviewer link</h3><p class="muted small">Anyone with the link can see this exact disclosure until it expires or you revoke it. Manage revocation from this browser.</p><label class="f">Expires after<select id="lExp"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></label><div class="wnav"><button class="btn" data-x>Cancel</button><button class="btn blue" id="lMake">Create link</button></div><p id="linkStatus" role="status"></p>');
+  if(liveProof&&!statableAccount.user()){toast('Sign in from Wallets to publish a reviewer link.');return}
+  const template=S.tpl;
+  const receipts=periodRows().filter(r=>template==='sof'||r.count&&EARN.has(r.purpose));
+  if(liveProof&&(!receipts.length||receipts.length>20)){toast('Choose a period with 1–20 qualifying receipts to publish a verified link.');return}
+  modal('<h3>Create reviewer link</h3><p class="muted small">Anyone with the link can see the disclosed statement until it expires or you revoke it. Statable rechecks the wallet and receipts and recalculates historical prices. This version shares direct receipt evidence. Upstream leads and supporting record references stay in the local preview and PDF.</p><label class="f">Expires after<select id="lExp"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></label><div class="wnav"><button class="btn" data-x>Cancel</button><button class="btn blue" id="lMake">Create link</button></div><p id="linkStatus" role="status"></p>');
   $('#lMake').onclick=async e=>{
     const button=e.currentTarget,days=Number($('#lExp').value),status=$('#linkStatus');
     const tpl=TPL.find(t=>t[0]===template)[1];
     button.disabled=true;
     try{
       if(liveProof){
-        const result=await reviewerRequest(null,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({days,snapshot:{template,markup}})});
+        status.textContent='Verifying wallet control, transactions, and prices…';
+        const accountId=statableAccount.user().id;
+        if(liveProof.accountId!==accountId||Date.now()-Date.parse(liveProof.issued)>=86400000){
+          status.textContent='Sign the wallet-control message in Phantom to publish.';
+          const signed=await linkWallet(accountId);
+          if(signed.address!==liveProof.address)throw Error('Use the same wallet that owns these receipts.');
+          liveProof=signed;
+        }
+        const snapshot={template,from:$('#dFrom').value,to:$('#dTo').value,proof:liveProof,showAddresses:$('#dAddr').checked,
+          receipts:receipts.map(r=>({signature:r.sig,name:r.sender.slice(0,100),purpose:r.purpose,count:r.count}))};
+        const result=await statableAccount.publish({days,snapshot});
         const url=new URL('/',location.origin);url.hash='share='+result.id;
         S.links.unshift({id:result.id,key:result.revocationKey,url:url.href,exp:days,expiresAt:result.expiresAt,tpl});
         saveWalletReview();
@@ -1482,6 +1557,18 @@ function safeReviewMarkup(markup){
   for(const child of template.content.childNodes)result.append(copy(child));
   return result;
 }
+function buildVerifiedReview(snapshot){
+  const note=snapshot.wallet?'Wallet '+esc(snapshot.wallet):'Wallet address withheld by applicant';
+  const purpose=row=>esc(PUR[row.purpose]||'Unknown');
+  const table=snapshot.rows.map(row=>{
+    const price=row.price===null?'Unpriced · excluded from USD totals':usd(row.price)+' per token · '+esc(row.priceAt)+' · CoinGecko';
+    const link=typeof row.signature==='string'&&signaturePattern.test(row.signature)?
+      '<a target="_blank" rel="noopener noreferrer" href="https://explorer.solana.com/tx/'+row.signature+'">Check Solana transaction</a>':'';
+    const sender=row.name?esc(row.name)+' · Identified by applicant':row.sender?esc(row.sender):'Sender address withheld';
+    return `<tr><td>${esc(row.at.slice(0,10))}</td><td>${sender}<br>${purpose(row)} · Applicant declaration</td><td>${esc(row.amount)} ${esc(row.asset)}</td><td>${row.cents===null?'Unpriced':usd(row.cents/100)}</td></tr><tr><td colspan="4"><details><summary>Inspect source</summary><p>Finalized Solana receipt · ${esc(row.at)}</p>${row.sender?'<p>Direct sender '+esc(row.sender)+'</p>':''}${row.mint?'<p>Solana mint '+esc(row.mint)+'</p>':''}<p>${price}</p>${link}<p>Exact upstream funding origin unresolved.</p></details></td></tr>`;
+  }).join('');
+  return `<h2>${esc(snapshot.title)}</h2><p>${esc(snapshot.from)} to ${esc(snapshot.to)} · USD</p><p>${note}</p><p>Wallet control checked · ${esc(snapshot.walletProofAt)}<br>Solana transactions and prices checked · ${esc(snapshot.verifiedAt)}</p><p><strong>Priced earnings ${usd(snapshot.earningsCents/100)}</strong>${snapshot.externalCents===null?'':' · Priced external receipts '+usd(snapshot.externalCents/100)} · ${esc(snapshot.unpriced)} unpriced</p><table class="pt"><thead><tr><th>Date</th><th>Sender and purpose</th><th>Original amount</th><th>USD</th></tr></thead><tbody>${table}</tbody></table><p>Valuations by CoinGecko. This statement covers the receipts submitted for verification. The recipient decides whether the evidence meets their requirements.</p>`;
+}
 async function openSharedStatement(id){
   document.body.dataset.sharedStatement='true';
   const view=document.createElement('main');view.className='wrap';
@@ -1490,7 +1577,12 @@ async function openSharedStatement(id){
   try{
     if(!shareToken(id))throw Error('Statement unavailable.');
     const {snapshot,expiresAt}=await reviewerRequest(id);
-    const paper=document.createElement('article');paper.className='paper';paper.append(safeReviewMarkup(snapshot.markup));
+    const paper=document.createElement('article');paper.className='paper';
+    if(snapshot.version===2)paper.innerHTML=buildVerifiedReview(snapshot);
+    else {
+      const disclaimer=document.createElement('p');disclaimer.textContent='Legacy applicant-provided snapshot. Statable has not reverified its claims.';
+      paper.append(disclaimer,safeReviewMarkup(snapshot.markup));
+    }
     const printButton=document.createElement('button');printButton.className='btn';printButton.textContent='Print / Save PDF';
     printButton.onclick=()=>printStatement(snapshot.template,paper.innerHTML);
     status.textContent='Shared statement · expires '+new Date(expiresAt).toLocaleString();
@@ -1612,9 +1704,14 @@ const hero=(()=>{
 howInit();
 if(location.hash.startsWith('#share='))openSharedStatement(location.hash.slice(7));
 else {
-  if(/(?:^#|&)access_token=/.test(location.hash))history.replaceState(null,'',location.pathname+'#connect');
+  const callback=new URLSearchParams(location.hash.slice(1));
+  const recovery=callback.get('type')==='recovery'?callback.get('access_token'):null;
+  if(callback.has('access_token'))history.replaceState(null,'',location.pathname+'#connect');
   show(location.hash.slice(1)||'home');
-  if(typeof statableAccount!=='undefined')statableAccount.restore().then(accountPanel);
+  if(typeof statableAccount!=='undefined'){
+    if(recovery)openPasswordReset(recovery);
+    else statableAccount.restore().then(accountPanel);
+  }
 }
 }
 </script>

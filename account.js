@@ -1,6 +1,7 @@
 const statableAccount=(()=>{
  const sessionKey='statable:account:v1';
  let session=null,config=null;
+ let refreshInFlight=null;
  async function configuration(){
   if(!config){
    const response=await fetch('/api/account-config',{cache:'no-store'});
@@ -22,7 +23,7 @@ const statableAccount=(()=>{
   return response.status===204?null:response.json();
  }
  function keep(value){
-  session=value?.access_token?value:null;
+  session=value?.access_token?{...value,expires_at:value.expires_at??(value.expires_in?Math.floor(Date.now()/1000)+value.expires_in:undefined)}:null;
   if(session)sessionStorage.setItem(sessionKey,JSON.stringify(session));else sessionStorage.removeItem(sessionKey);
  }
  async function authenticate(email,password,signup){
@@ -35,17 +36,34 @@ const statableAccount=(()=>{
   }
   return user();
  }
+ async function sendRecovery(email){
+  const redirect=encodeURIComponent(location.origin+'/#connect');
+  await request('/auth/v1/recover?redirect_to='+redirect,'POST',{email});
+ }
+ async function resetPassword(recoveryToken,password){
+  const account=await request('/auth/v1/user','GET',undefined,recoveryToken);
+  if(!account?.id)throw Error('This password reset link is unavailable.');
+  await request('/auth/v1/user','PUT',{password},recoveryToken);
+  try{await request('/auth/v1/logout','POST',undefined,recoveryToken)}catch{}finally{keep(null)}
+ }
  function user(){return session?.user||null}
  async function restore(){
   try{
    const stored=JSON.parse(sessionStorage.getItem(sessionKey));
    if(!stored?.access_token)return;
-   const verified=await request('/auth/v1/user','GET',undefined,stored.access_token);
-   keep({...stored,user:verified});
+   keep(stored);
+   const verified=await request('/auth/v1/user','GET',undefined,await token());
+   keep({...session,user:verified});
   }catch{keep(null)}
  }
- function token(){
-  if(!user())throw Error('Sign in to your Statable account first.');
+ async function token(){
+  if(!session?.access_token)throw Error('Sign in to your Statable account first.');
+  if(Number(session.expires_at)*1000<=Date.now()+30000&&session.refresh_token){
+   if(!refreshInFlight)refreshInFlight=request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token})
+    .then(keep).catch(()=>{keep(null);throw Error('Your account session expired. Sign in again.')})
+    .finally(()=>{refreshInFlight=null});
+   await refreshInFlight;
+  }
   return session.access_token;
  }
  async function signOut(){
@@ -53,11 +71,20 @@ const statableAccount=(()=>{
   finally{keep(null)}
  }
  async function save(address,workspace){
-  await request('/rest/v1/statable_account_wallets?on_conflict=user_id,address','POST',{address,workspace},token(),'resolution=merge-duplicates,missing=default,return=minimal');
+  await request('/rest/v1/statable_account_wallets?on_conflict=user_id,address','POST',{address,workspace},await token(),'resolution=merge-duplicates,missing=default,return=minimal');
  }
  async function load(address){
-  const rows=await request('/rest/v1/statable_account_wallets?'+new URLSearchParams({address:'eq.'+address,select:'workspace',limit:'1'}),'GET',undefined,token());
+  const rows=await request('/rest/v1/statable_account_wallets?'+new URLSearchParams({address:'eq.'+address,select:'workspace',limit:'1'}),'GET',undefined,await token());
   return rows[0]?.workspace??null;
  }
- return {authenticate,restore,user,signOut,save,load};
+ async function publish(statement){
+  const response=await fetch('/api/reviewer-links',{
+   method:'POST',headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json'},
+   body:JSON.stringify(statement),signal:AbortSignal.timeout(55000)
+  });
+  const data=await response.json();
+  if(!response.ok)throw Error(data.error||'Unable to publish the statement.');
+  return data;
+ }
+ return {authenticate,restore,user,signOut,save,load,publish,sendRecovery,resetPassword};
 })();

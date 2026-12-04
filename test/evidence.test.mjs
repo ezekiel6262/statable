@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Readable} from 'node:stream';
+import {mkdtemp} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {historicalPrice} from '../market-data.mjs';
+import {verifyStatement} from '../statement-evidence.mjs';
+import {createReviewerHandler} from '../reviewer-links.mjs';
+
+const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+const time=Date.parse('2026-12-04T12:00:00Z');
+const signature='2'.repeat(88);
+function base58(bytes){
+  let number=0n,result='';
+  for(const byte of bytes)number=number*256n+BigInt(byte);
+  while(number){result=alphabet[Number(number%58n)]+result;number/=58n}
+  for(const byte of bytes){if(byte)break;result='1'+result}
+  return result;
+}
+async function input(){
+  const keys=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
+  const address=base58(new Uint8Array(await crypto.subtle.exportKey('raw',keys.publicKey)));
+  const proof={address,origin:'https://statable-proof.vercel.app',issued:new Date(time).toISOString(),nonce:crypto.randomUUID(),accountId:'account-id'};
+  const message='Statable wallet control\nOrigin: '+proof.origin+'\nWallet: '+address+'\nStatable account: '+proof.accountId+'\nIssued: '+proof.issued+'\nNonce: '+proof.nonce+'\nThis signature does not authorize a transaction.';
+  proof.signature=Buffer.from(await crypto.subtle.sign('Ed25519',keys.privateKey,new TextEncoder().encode(message))).toString('base64');
+  const tx={blockTime:time/1000,meta:{err:null},transaction:{message:{instructions:[{
+    program:'system',parsed:{type:'transfer',info:{source:'3'.repeat(44),destination:address,lamports:1500000000}}
+  }]}}};
+  return {
+    snapshot:{template:'sof',from:'2026-12-01',to:'2026-12-04',proof,showAddresses:false,
+      receipts:[{signature,name:'Alice',purpose:'client',count:true,amount:99999}]},
+    deps:{now:()=>time,accountId:'account-id',transaction:async()=>tx,price:async()=>({data:{price:100,priceAt:'2026-12-04T00:00:00Z'}})}
+  };
+}
+
+test('verified statement calculates totals from provider evidence and honors address disclosure',async()=>{
+  const {snapshot,deps}=await input();
+  const verified=await verifyStatement(snapshot,deps);
+  assert.equal(verified.rows[0].amount,'1.5');
+  assert.equal(verified.earningsCents,15000);
+  assert.equal(verified.externalCents,15000);
+  assert.equal(verified.rows[0].signature,undefined);
+  assert.equal(verified.wallet,undefined);
+  const disclosed=await verifyStatement({...snapshot,showAddresses:true},deps);
+  assert.equal(disclosed.rows[0].signature,signature);
+  assert.equal(disclosed.wallet,snapshot.proof.address);
+  await assert.rejects(()=>verifyStatement({...snapshot,receipts:[...snapshot.receipts,...snapshot.receipts]},deps),/duplicate/);
+  await assert.rejects(()=>verifyStatement({...snapshot,proof:{...snapshot.proof,nonce:crypto.randomUUID()}},deps),/Reconnect/);
+  await assert.rejects(()=>verifyStatement(snapshot,{...deps,accountId:'different-account'}),/Reconnect/);
+});
+
+test('missing CoinGecko quote remains explicitly unpriced',async()=>{
+  const {snapshot,deps}=await input();
+  const verified=await verifyStatement(snapshot,{...deps,price:async()=>({status:502})});
+  assert.equal(verified.rows[0].cents,null);
+  assert.equal(verified.unpriced,1);
+  assert.equal(verified.earningsCents,0);
+});
+
+test('Analyst configuration uses the Pro host and makes provider errors explicit',async()=>{
+  const prior=process.env.STATABLE_COINGECKO_PRO_KEY;
+  process.env.STATABLE_COINGECKO_PRO_KEY='test-pro-key';
+  try{
+    const result=await historicalPrice({date:'2023-12-04',coin:'solana'},async(url,options)=>{
+      assert.match(url,/^https:\/\/pro-api\.coingecko\.com\/api\/v3\/coins\/solana\/history/);
+      assert.equal(options.headers['x-cg-pro-api-key'],'test-pro-key');
+      return Response.json({market_data:{current_price:{usd:60}}});
+    });
+    assert.equal(result.data.price,60);
+    assert.equal(result.data.priceAt,'2023-12-04T00:00:00Z');
+  }finally{
+    if(prior===undefined)delete process.env.STATABLE_COINGECKO_PRO_KEY;
+    else process.env.STATABLE_COINGECKO_PRO_KEY=prior;
+  }
+});
+
+test('publication requires an account and an opaque link can be revoked',async()=>{
+  const directory=await mkdtemp(join(tmpdir(),'statable-test-'));
+  const {snapshot,deps}=await input();
+  const handler=createReviewerHandler(directory,()=>time,{
+    authenticate:async req=>req.headers.authorization==='Bearer valid-account'?'account-id':null,
+    verify:(statement,options)=>verifyStatement(statement,{...deps,...options})
+  });
+  const call=(method,{id='',bearer='',body}={})=>{
+    const req=Readable.from(body?[Buffer.from(JSON.stringify(body))]:[]);
+    req.method=method;
+    req.headers={'content-type':'application/json',authorization:'Bearer '+bearer};
+    return handler(req,null,new URL('http://localhost/?id='+id),(status,data)=>({status,data}));
+  };
+  const body={days:7,snapshot};
+  assert.equal((await call('POST',{body})).status,401);
+  assert.equal((await call('POST',{body:{days:7,snapshot:{template:'sof',markup:'<p>Unverified</p>'}},bearer:'valid-account'})).status,422);
+  const created=await call('POST',{body,bearer:'valid-account'});
+  assert.equal(created.status,201);
+  const {id,revocationKey}=created.data;
+  const publicResult=await call('GET',{id});
+  assert.equal(publicResult.data.snapshot.version,2);
+  assert.equal(publicResult.data.revocationKey,undefined);
+  assert.equal((await call('DELETE',{id,bearer:'x'.repeat(32)})).status,404);
+  assert.equal((await call('DELETE',{id,bearer:revocationKey})).status,200);
+  assert.equal((await call('GET',{id})).status,404);
+});

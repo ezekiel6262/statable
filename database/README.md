@@ -1,8 +1,8 @@
 # Statable reviewer storage
 
-Apply `reviewer-links.sql` to the Statable Supabase project before enabling reviewer links. The table enables Row Level Security and grants access only to the server's service role.
+Apply `reviewer-links.sql`, `account-wallets.sql`, and `reviewer-publication-limits.sql` to the Statable Supabase project before enabling accounts and reviewer links. Reviewer snapshots and the publication limiter are service-role only. Wallet-account backups use owner-scoped Row Level Security.
 
-Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the Vercel project's server environment. A legacy `SUPABASE_SERVICE_ROLE_KEY` also works. Keep these credentials out of browser code and Git. Redeploy after changing environment variables.
+Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` in Vercel. A legacy `SUPABASE_SERVICE_ROLE_KEY` can replace the secret key. Only the project URL and publishable key are intentionally exposed to browsers. Configure the deployed origin as the Supabase Auth Site URL or an allowed redirect, then verify confirmation and recovery emails. Redeploy after changing environment variables.
 
 For local testing without Supabase, set `STATABLE_LOCAL_REVIEW_DIR` to a dedicated directory outside the tracked source and run `node server.mjs`. The local file adapter is disabled on Vercel.
 

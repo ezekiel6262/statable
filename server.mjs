@@ -2,6 +2,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {createReviewerHandler} from './reviewer-links.mjs';
+import {historicalPrice} from './market-data.mjs';
 const reviewerLinks=createReviewerHandler(process.env.VERCEL?undefined:process.env.STATABLE_LOCAL_REVIEW_DIR);
 
 const assets = new Map([
@@ -59,24 +60,8 @@ export async function handleRequest(req, res) {
         upstream=process.env.STATABLE_SOLANA_RPC||'https://api.mainnet-beta.solana.com';
         options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getTokenAccountsByOwner',params:[address,{programId:program},{encoding:'base64',dataSlice:{offset:0,length:0},commitment:'finalized'}]})};
       } else if (url.pathname === '/api/price') {
-        const date = url.searchParams.get('date') || '';
-        let coin = url.searchParams.get('coin');
-        const mint=url.searchParams.get('mint');
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || (mint?!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint):!['solana', 'usd-coin'].includes(coin))) return send(400, {error: 'Unsupported asset or date.'});
-        if (process.env.STATABLE_COINGECKO_KEY) options.headers = {'x-cg-demo-api-key': process.env.STATABLE_COINGECKO_KEY};
-        let symbol;
-        if(mint){
-          const lookup=await fetch('https://api.coingecko.com/api/v3/coins/solana/contract/'+mint,{...options,signal:AbortSignal.timeout(8000)});
-          if(lookup.status===404)return send(200,{price:null,symbol:null});
-          if(!lookup.ok)return send(502,{error:'Token price data unavailable.'});
-          const asset=await lookup.json();
-          if(!/^[a-z0-9][a-z0-9-]*$/.test(asset.id||''))return send(200,{price:null,symbol:null});
-          coin=asset.id;symbol=typeof asset.symbol==='string'?asset.symbol.slice(0,20).toUpperCase():null;
-        }
-        upstream = 'https://api.coingecko.com/api/v3/coins/' + coin + '/history?date=' + date.split('-').reverse().join('-');
-        const quote=await fetch(upstream,{...options,signal:AbortSignal.timeout(8000)});
-        if(!quote.ok)return send(quote.status===404?200:502,quote.status===404?{price:null,symbol}:{error:'Historical price unavailable.'});
-        return send(200,{price:(await quote.json()).market_data?.current_price?.usd??null,symbol});
+        const result=await historicalPrice(Object.fromEntries(url.searchParams));
+        return send(result.status,result.data);
       } else return send(404, {error: 'Page not found'});
       const response = await fetch(upstream, {...options, signal: AbortSignal.timeout(12000)});
       if (!response.ok) return send(502, {error: 'Provider returned HTTP ' + response.status});

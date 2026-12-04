@@ -1,0 +1,48 @@
+# Statable
+
+Statable turns reviewed Solana receipts into a Freelance Proof or Full Source-of-Funds statement for an application reviewer. The evidence records what happened onchain, the applicant's explanation, and the USD valuation or price gap.
+
+[Production](https://statable-proof.vercel.app/) · [Sample reviewer view](https://statable-proof.vercel.app/#reviewer)
+
+## Judge walkthrough
+
+1. Open the sample reviewer view. Compare both statements and inspect the pooled payout and own-wallet transfer. Sample names, payments, valuations, and signatures are fictional.
+2. Open Wallets and use Phantom for the live flow. Sign a message and select a date range. Scan for an existing finalized direct SOL, SPL, or Token-2022 receipt. No transfer is required.
+3. Review the source, purpose, and price. In Statements, preview the disclosure and check the dates and scan coverage before exporting the PDF.
+4. Sign in with a confirmed Statable account to publish a reviewer link. Open it in another browser, inspect the evidence, then revoke the link and reload the reviewer page.
+
+## Run locally
+
+Use Node.js 22 or later. No package installation is required.
+
+```sh
+node build.mjs
+node --test
+node server.mjs
+```
+
+Open [localhost:3000](http://localhost:3000). For live accounts and reviewer sharing, copy `.env.example` to an ignored `.env.local`, configure the values, and start with `node --env-file=.env.local server.mjs`. Apply the SQL files in `database/` to a dedicated Supabase project and allow the intended app URL in Supabase Auth redirects. For deployment, use the repository root in Vercel with the tracked `vercel.json`.
+
+## How CoinGecko API is used
+
+CoinGecko resolves SPL mints on Solana to asset IDs and supplies historical daily USD prices. Statable multiplies the original token amount by the daily quote, reports the quote date separately from the transaction timestamp, and excludes unpriced rows from fiat totals. The Analyst key uses `STATABLE_COINGECKO_PRO_KEY` and the Pro endpoint. A Demo key is optional for basic development. Keep either key server-side.
+
+## How Solana is used
+
+A Phantom Ed25519 message proves control of a wallet at signing time. Statable scans finalized activity on the wallet and discovered token accounts, checks direct transfers, and preserves the mint, amount, timestamp, and direct sender. The earlier funding lookup shows bounded same-asset observations. Applicant labels and purposes are declarations.
+
+## Build-window scope
+
+Statable had an earlier reference app and a supplied frontend design. The December build adds the live Solana receipt pipeline, historical mint pricing, multi-year review, bounded upstream inspection, Supabase account backups, and expiring reviewer publication. The December commits and contemporaneous project history support the distinction between the reference and this entry.
+
+## Design reference
+
+These handoff screenshots show the sample layout before the latest live-account and reviewer updates.
+
+![Desktop receipt review](statable-handoff/screenshots/desktop/receipts.png)
+![Mobile statement builder](statable-handoff/screenshots/mobile/statements.png)
+![Desktop reviewer view](statable-handoff/screenshots/desktop/reviewer.png)
+
+## Current coverage
+
+Live import covers eligible direct transfers. Networks with incomplete RPC history, closed token accounts, swaps, and multi-transfer transactions can leave gaps. Reports are USD-only. Public links recheck the submitted direct receipts and their price evidence and currently accept up to 20 rows. Upstream leads stay in the local preview and PDF. Document uploads, multi-wallet reconciliation, and automated historical backfill are pending. Verify confirmation and recovery email delivery with your Supabase Auth configuration before release.

@@ -19,17 +19,18 @@ function decode58(value){
  return Uint8Array.from(bytes);
 }
 function challenge(p){
- return 'Statable wallet control\nOrigin: '+p.origin+'\nWallet: '+p.address+'\nIssued: '+p.issued+'\nNonce: '+p.nonce+'\nThis signature does not authorize a transaction.';
+ return 'Statable wallet control\nOrigin: '+p.origin+'\nWallet: '+p.address+(p.accountId?'\nStatable account: '+p.accountId:'')+'\nIssued: '+p.issued+'\nNonce: '+p.nonce+'\nThis signature does not authorize a transaction.';
 }
 async function verifyProof(p){
  const key=await crypto.subtle.importKey('raw',decode58(p.address),{name:'Ed25519'},false,['verify']);
  return crypto.subtle.verify('Ed25519',key,decode64(p.signature),new TextEncoder().encode(challenge(p)));
 }
-async function linkWallet(){
+async function linkWallet(accountId){
  const wallet=window.phantom?.solana;
  if(!wallet?.isPhantom)throw Error('Install or enable Phantom on this browser to sign a wallet-control message.');
  const connected=await wallet.connect();
  const p={address:connected.publicKey.toString(),origin:location.origin,issued:new Date().toISOString(),nonce:crypto.randomUUID()};
+ if(accountId)p.accountId=accountId;
  const result=await wallet.signMessage(new TextEncoder().encode(challenge(p)),'utf8');
  p.signature=encode64(result.signature);
  if(!await verifyProof(p))throw Error('The wallet signature could not be verified.');
@@ -99,6 +100,7 @@ async function inspectUpstream(receipt,signature,request=api){
  }
  return {observed,checked,unavailable,scanned:entries.length,checkedAt:new Date().toISOString()};
 }
+if(typeof module!=='undefined'&&module.exports)module.exports={parseAnyReceipt,verifyProof,signaturePattern,addressPattern};
 async function importReceipt(signature){
  if(!proof)throw Error('Sign a wallet-control message first.');
  if(!signaturePattern.test(signature))throw Error('Enter a valid transaction signature.');
