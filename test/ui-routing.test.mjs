@@ -19,6 +19,14 @@ test('live and demo routes serve separate fixture sets',async t=>{
   assert.doesNotMatch(live,/<h3>What an explorer shows<\/h3>/);
   assert.doesNotMatch(live,/Sample data from the demo workspace\. Select any receipt/);
   assert.match(live,/Select a receipt to inspect its source and supporting evidence/);
+  assert.match(live,/Last 3 years/);
+  assert.match(live,/Scan selected dates/);
+  assert.match(live,/Prepare freelance income/);
+  const receipts=live.slice(live.indexOf('function receipts(){'),live.indexOf("$$('#rFilter button').forEach"));
+  assert.doesNotMatch(receipts,/Freelance earnings|Counts toward earnings/);
+  const dateFunction=live.slice(live.indexOf('function trailingReceiptDates('),live.indexOf('let receiptRange='));
+  const dates=new Function(dateFunction+'return trailingReceiptDates(3,new Date("2026-05-31T12:00:00Z"));')();
+  assert.deepEqual(dates,{from:'2026-02-28',to:'2026-05-31'});
   assert.match(live,/SOL balance/);
   assert.match(live,/Link wallet &amp; save to account/);
   assert.match(demo,/data-statable-mode="demo"/);

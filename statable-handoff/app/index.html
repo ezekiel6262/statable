@@ -513,10 +513,18 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 .tcard{overflow:hidden}
 .totbar{display:flex;flex-wrap:wrap;gap:10px 28px;padding:16px 20px;border-top:1px solid var(--line);background:#fafbfc;font-size:14.5px}
 .totbar b{font-weight:600}
+#receiptDates{margin-bottom:12px}
+#receiptDates label{display:grid;gap:4px;font-size:12px;color:var(--ink3)}
+#receiptDates input,#receiptDates select,#eNote{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:8px;background:#fff;padding:7px 9px;max-width:100%}
+#eNote{width:100%;resize:vertical}
 @media(max-width:700px){.tbl{font-size:14.5px}.tbl thead{display:none}.tbl tbody{display:block}.tbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"w v" "p o" "d e" "b b";padding:14px 16px;border-bottom:1px solid var(--line);gap:4px 12px;align-items:start}.tbl tr:last-child{border-bottom:0}.tbl td{border:0;padding:0;display:block}.tbl td.hm{display:block}.c-w{grid-area:w}.c-v{grid-area:v;font-weight:600}.c-p{grid-area:p;font-size:13.5px;color:var(--ink2)}.c-o{grid-area:o;font-size:13px;color:var(--ink3)}.c-d{grid-area:d;font-size:13px;color:var(--ink3)}.c-e{grid-area:e;justify-self:end}.c-b{grid-area:b;margin-top:8px}.c-b .btn{width:100%}.who span{display:none}.totbar{display:grid;gap:4px}}
 </style>
       <div class="ph"><div><p class="faint small">Step 3 and 4 of 5</p><h1>Review receipts</h1></div><span class="sp"></span><a class="btn pri sm" href="#statements">Continue to statement</a></div>
-      <div class="tools"><div class="seg" id="rFilter"><button data-f="all" class="on">All</button><button data-f="open">Needs review</button><button data-f="count">Counts toward earnings</button><button data-f="ex">Excluded</button></div><input type="text" id="rSearch" placeholder="Search payer, asset or purpose" aria-label="Search receipts"></div>
+      <form class="card wallet-toolbar" id="receiptDates" hidden>
+        <div><label>Period <select id="receiptPreset"><option value="3">Last 3 months</option><option value="12" selected>Last 12 months</option><option value="36">Last 3 years</option><option value="custom">Custom dates</option></select></label><label>From <input id="receiptFrom" type="date" required></label><label>To <input id="receiptTo" type="date" required></label></div>
+        <div><button class="btn sm" type="submit">Apply dates</button><button class="btn pri sm" type="button" id="receiptScan">Scan selected dates</button></div>
+      </form>
+      <div class="tools"><div class="seg" id="rFilter"><button data-f="all" class="on">All</button><button data-f="open">Needs review</button><button data-f="reviewed">Reviewed</button><button data-f="unpriced">Unpriced</button></div><input type="text" id="rSearch" placeholder="Search payer, address, asset or purpose" aria-label="Search receipts"></div>
       <div class="card tcard"><table class="tbl"><thead><tr><th>Date</th><th>Sender</th><th>Purpose</th><th class="hm">Evidence</th><th class="r">Original</th><th class="r">Value</th></tr></thead><tbody id="rBody"></tbody></table><div class="totbar" id="rTot"></div></div>
       <!-- BEGIN DEMO HTML -->
       <p class="sample" style="margin-top:10px">Sample data from the demo workspace. Select any receipt to inspect its source.</p>
@@ -579,6 +587,11 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 @media(max-width:560px){.paper .tt{grid-template-columns:1fr 1fr}.paper .tt div:first-child{grid-column:1/-1}.paper{font-size:12.5px;padding:18px}.paper h2{font-size:19px}.pt th:nth-child(3),.pt td:nth-child(3),.pt th:nth-child(4),.pt td:nth-child(4){display:none}.paperwrap{padding:10px;margin:0 -6px}.paper .ph2 svg{width:32px;height:32px}}
 </style>
       <div class="ph"><div><p class="faint small">Step 5 of 5</p><h1>Generate a statement</h1></div></div>
+      <section class="card wallet-panel" id="statementWorkbench" hidden style="margin-bottom:16px">
+        <h3>Prepare freelance income</h3>
+        <p class="muted">Review payment purpose and payer identity before including a receipt. A name you enter is an applicant declaration. The Solana sender address is preserved separately.</p>
+        <div id="statementReviewRows"></div>
+      </section>
       <div class="sb">
         <div class="card panel">
           <h3>Template</h3>
@@ -1389,13 +1402,13 @@ function runImport(){
   tick();
 }
 const livePrices=new Map();
-async function addLiveReceipt(sig,providedTransaction){
+async function addLiveReceipt(sig,providedTransaction,range={from:$('#dFrom').value,to:$('#dTo').value}){
   if(R.some(r=>r.sig===sig))return false;
   const tx=providedTransaction??await api('transaction',{signature:sig});
   let facts;
   try{facts=parseAnyReceipt(tx,liveProof.address)}catch{return false}
   const date=facts.at.slice(0,10);
-  if(date<$('#dFrom').value||date>$('#dTo').value)return false;
+  if(date<range.from||date>range.to)return false;
   const priceKey=(facts.mint||'SOL')+':'+date;
   if(!livePrices.has(priceKey)){
     const quote=await api('price',{...(facts.mint?{mint:facts.mint}:{coin:'solana'}),date}).catch(()=>null);
@@ -1445,14 +1458,15 @@ function renderScannedActivity(){
     list.append(item);
   }
 }
-function liveImport(){
+function liveImport(range={from:$('#dFrom').value,to:$('#dTo').value}){
   $('#impGo').style.display='none';
   $('#impBar').style.width='0%';
-  $('#impLog').innerHTML='<p>Scan finalized activity for incoming SOL, SPL, and Token-2022 transfers. Review the purpose of each receipt before counting it as earnings.</p><button class="btn pri" id="scanHistory">Scan wallet history</button><p id="scanStatus" role="status"></p><form id="mainnetImport"><label class="f">Or enter a transaction signature<input name="signature" required autocomplete="off"></label><button class="btn">Import receipt</button><p id="liveImportStatus" role="status"></p></form>';
+  $('#impLog').innerHTML='<p>Scan finalized incoming transfers from '+esc(range.from)+' through '+esc(range.to)+'.</p><button class="btn pri" id="scanHistory">Scan wallet history</button><p id="scanStatus" role="status"></p><form id="mainnetImport"><label class="f">Or enter a transaction signature<input name="signature" required autocomplete="off"></label><button class="btn">Import receipt</button><p id="liveImportStatus" role="status"></p></form>';
   $('#impLog').insertAdjacentHTML('afterend','<section id="scannedSection"><h3>Scanned transactions</h3><p class="tiny faint">This includes activity that cannot be classified as a supported incoming receipt.</p><ul id="scannedActivity"></ul></section>');
   const prior=$$('#scannedSection');if(prior.length>1)prior.at(-1).remove();
   const scan=$('#scanHistory'),status=$('#scanStatus'),manual=$('#mainnetImport button');
-  const dates=period();
+  const dates=range.from+' to '+range.to;
+  $('#impGo').onclick=()=>{receiptRange={...range}};
   if(historyPeriod!==dates){
     historyPeriod=dates;historySources=[];scannedActivity.clear();accountDiscoveryWarning='';
     restoreScanCheckpoint();
@@ -1473,18 +1487,19 @@ function liveImport(){
         const addresses=new Set([liveProof.address,...results.flatMap(x=>x.status==='fulfilled'?x.value:[])]);
         historySources=[...addresses].map(address=>({address,before:'',done:false}));
       }
+      for(let batch=0;batch<4&&!errors;batch++){
       const source=historySources.find(s=>!s.done);
-      if(!source){finished=true;status.textContent='Reached the end of this scan.'+accountDiscoveryWarning;return}
+      if(!source)break;
       const page=await api('history',{address:source.address,...(source.before?{before:source.before}:{})});
       let reachedPeriod=false;
       for(const entry of page){
         const day=entry.blockTime?new Date(entry.blockTime*1000).toISOString().slice(0,10):null;
-        if(day&&day<$('#dFrom').value){reachedPeriod=true;break}
-        if(day&&day>$('#dTo').value){skipped++;continue}
+        if(day&&day<range.from){reachedPeriod=true;break}
+        if(day&&day>range.to){skipped++;continue}
         let label='Not classified as an incoming receipt';
         if(entry.err){label='Failed onchain';skipped++}
         else try{
-          if(await addLiveReceipt(entry.signature)){imported++;label='Incoming receipt imported'}
+          if(await addLiveReceipt(entry.signature,undefined,range)){imported++;label='Incoming receipt imported'}
           else{skipped++;if(R.some(r=>r.sig===entry.signature))label='Incoming receipt already imported'}
         }catch{errors++;label='Lookup failed; retry this batch'}
         scannedActivity.set(entry.signature,{...entry,label});
@@ -1496,6 +1511,7 @@ function liveImport(){
         historySources.splice(historySources.indexOf(source),1);
         historySources.push(source);
         saveScanCheckpoint();
+      }
       }
       finished=historySources.every(s=>s.done);
       if(finished&&!accountDiscoveryWarning)completedScanPeriod=dates;
@@ -1511,7 +1527,7 @@ function liveImport(){
     const wasDisabled=scan.disabled;
     button.disabled=true;scan.disabled=true;status.textContent='Checking Solana mainnet…';
     try{
-      if(!await addLiveReceipt(sig))throw Error('No new eligible transfer was found in this period.');
+      if(!await addLiveReceipt(sig,undefined,range))throw Error('No new eligible transfer was found in this period.');
       status.textContent='Receipt imported. Review its purpose and valuation.';reveal();
     }catch(error){status.textContent=error.message}
     finally{button.disabled=false;scan.disabled=wasDisabled}
@@ -1529,23 +1545,50 @@ function liveImport(){
 
 /* ---------- receipts ---------- */
 let rf='all';
+function trailingReceiptDates(months,now=new Date()){
+  const start=new Date(now);
+  const day=start.getUTCDate();start.setUTCDate(1);start.setUTCMonth(start.getUTCMonth()-months);
+  const endOfMonth=new Date(start);endOfMonth.setUTCMonth(endOfMonth.getUTCMonth()+1,0);
+  start.setUTCDate(Math.min(day,endOfMonth.getUTCDate()));
+  return {from:start.toISOString().slice(0,10),to:now.toISOString().slice(0,10)};
+}
+let receiptRange=trailingReceiptDates(12);
+function receiptsInRange(rows,range){
+  return rows.filter(row=>row.date>=range.from&&row.date<=range.to).sort((a,b)=>b.date.localeCompare(a.date)||b.time.localeCompare(a.time));
+}
+function readReceiptRange(){
+  const from=$('#receiptFrom').value,to=$('#receiptTo').value;
+  if(!from||!to||from>to){toast('Choose a valid receipt date range.');return false}
+  receiptRange={from,to};return true;
+}
 function receipts(){
-  const q=$('#rSearch').value.toLowerCase();
-  const list=periodRows().filter(r=>rf==='all'||(rf==='open'&&r.open)||(rf==='count'&&r.count)||(rf==='ex'&&!r.count)).filter(r=>!q||(r.sender+r.asset+PUR[r.purpose]).toLowerCase().includes(q));
-  $('#rBody').innerHTML=list.map(r=>`<tr class="rw" data-id="${r.id}" tabindex="0"><td class="num c-d" style="white-space:nowrap">${fdate(r.date)}</td><td class="c-w"><span class="who">${esc(r.sender)}<span class="mono">${esc(r.from)}</span></span></td><td class="c-p">${esc(PUR[r.purpose])}${r.override?' <span class="chip tiny">override</span>':''}<br><span class="tiny ${r.count?'':'faint'}" style="color:${r.count?'var(--ok)':''}">${r.count?'Counts toward earnings':r.open?'Needs review':'Excluded'}</span></td><td class="hm c-e">${r.stop?chip('warn'):r.usd==null&&r.purpose!=='swap'?chip('warn','Unpriced'):chip(r.sev)}</td><td class="r num c-o">${orig(r)}</td><td class="r num c-v">${usd(r.usd)}</td></tr>`).join('')||`<tr><td colspan="6" class="muted" style="padding:28px;text-align:center">No receipts match.</td></tr>`;
-  $('#rTot').innerHTML=`<span>Freelance earnings <b class="num">${usd(sum(earn()))}</b></span><span>External receipts <b class="num">${usd(sum(ext()))}</b></span><span class="faint">${R.filter(r=>r.usd==null&&r.purpose!=='swap').length} unpriced · ${openN()} need review</span>`;
+  $('#receiptDates').hidden=!liveProof;
+  $('#receiptFrom').value=receiptRange.from;$('#receiptTo').value=receiptRange.to;
+  const q=$('#rSearch').value.trim().toLowerCase();
+  const scoped=liveProof?receiptsInRange(R,receiptRange):R;
+  const list=scoped.filter(r=>rf==='all'||(rf==='open'&&r.open)||(rf==='reviewed'&&!r.open)||(rf==='unpriced'&&r.usd===null)).filter(r=>!q||[r.sender,r.from,r.sig,r.asset,PUR[r.purpose]].some(value=>String(value).toLowerCase().includes(q)));
+  $('#rBody').innerHTML=list.map(r=>`<tr class="rw" data-id="${r.id}" tabindex="0"><td class="num c-d" style="white-space:nowrap">${fdate(r.date)}</td><td class="c-w"><span class="who">${esc(r.sender===r.from?'Unidentified sender':r.sender)}<span class="mono">${esc(r.from)}</span></span></td><td class="c-p">${esc(PUR[r.purpose])}<br><span class="tiny faint">${r.open?'Needs review':'Reviewed'}</span></td><td class="hm c-e">${r.stop?chip('warn'):r.usd==null&&r.purpose!=='swap'?chip('warn','Unpriced'):chip(r.sev)}</td><td class="r num c-o">${orig(r)}</td><td class="r num c-v">${usd(r.usd)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted" style="padding:28px;text-align:center">No loaded receipts match. '+(liveProof?'Scan the selected dates to look for more activity.':DEMO?'':'Connect a wallet to see live receipts.')+'</td></tr>';
+  $('#rTot').textContent=`${list.length} of ${scoped.length} receipts · ${scoped.filter(r=>r.open).length} need review · ${scoped.filter(r=>r.usd===null&&r.purpose!=='swap').length} unpriced`;
+  if(liveProof)$('#rTot').textContent+=completedScanPeriod===receiptRange.from+' to '+receiptRange.to?' · Scan finished for discovered accounts':' · Scan coverage may be incomplete';
   $$('#rBody tr[data-id]').forEach(t=>{t.onclick=()=>openDrawer(t.dataset.id);t.onkeydown=k=>{if(k.key==='Enter')openDrawer(t.dataset.id)}});
 }
 $$('#rFilter button').forEach(b=>b.onclick=()=>{rf=b.dataset.f;$$('#rFilter button').forEach(x=>x.classList.toggle('on',x===b));receipts()});
 $('#rSearch').oninput=receipts;
+$('#receiptPreset').onchange=e=>{if(e.target.value!=='custom'){receiptRange=trailingReceiptDates(Number(e.target.value));receipts()}};
+for(const id of ['receiptFrom','receiptTo'])$('#'+id).onchange=()=>{$('#receiptPreset').value='custom'};
+$('#receiptDates').onsubmit=e=>{e.preventDefault();if(readReceiptRange())receipts()};
+$('#receiptScan').onclick=()=>{
+  if(!liveProof||!readReceiptRange())return;
+  S.wstep=3;location.hash='connect';liveImport({...receiptRange});
+};
 
 /* ---------- drawer ---------- */
 let cur=null;
 function openDrawer(id,mode){
-  const r=R.find(x=>x.id===id);cur=r;const ro=mode==='ro';
+  const r=R.find(x=>x.id===id);if(!r)return;cur=r;const ro=mode==='ro',statementMode=mode==='statement'||ro||DEMO;
   $('#dSub').textContent=`${fdate(r.date)}${liveProof?'':' 2026'} · ${PUR[r.purpose]}`;
   $('#dTitle').innerHTML=`${orig(r)} <span class="faint" style="font-weight:500">· ${usd(r.usd)}</span>`;
-  $('#dChips').innerHTML=chip('chain','Transaction verified')+(r.stop?chip('warn'):'')+(r.usd==null&&r.purpose!=='swap'?chip('warn','Unpriced'):'')+(r.count?chip('ok','Counts toward earnings'):'');
+  $('#dChips').innerHTML=chip('chain','Transaction verified')+(r.stop?chip('warn'):'')+(r.usd==null&&r.purpose!=='swap'?chip('warn','Unpriced'):'')+(statementMode&&r.count?chip('ok','Counts toward earnings'):'');
   const p=r.payer&&P[r.payer];
   const trail=r.trail.map((t,i)=>`${i?`<span class="tl ${r.trail[i-1][1]==='warn'?'dash':''}"></span>`:''}<span class="tn ${t[1]==='warn'?'stop':''}">${esc(t[0])}</span>`).join('');
   $('#dBody').innerHTML=`
@@ -1555,7 +1598,7 @@ function openDrawer(id,mode){
     ${p&&p.shared?`<div class="note" style="margin-top:10px">Shared payout address. This label stays specific to this receipt unless evidence supports a broader attribution.</div>`:''}</div>
   <div class="qs"><h4><span class="q">3</span>Where did the funds come from?</h4><div class="trail">${trail}</div>${r.stop?`<div class="note" style="margin-top:12px;background:var(--warn-s);color:#8a2c0e">${esc(r.stop)}</div>`:`<p class="small muted" style="margin-top:12px">Trail shown as far as the available evidence goes.</p>`}</div>
   <div class="qs"><h4><span class="q">4</span>What was it for?</h4>
-    ${ro?`<p><b>${esc(PUR[r.purpose])}</b> · ${r.count?'counts toward earnings':'excluded from earnings'}</p>`:`<label class="f">Purpose<select id="ePur">${Object.entries(PUR).map(([k,v])=>`<option value="${k}" ${k===r.purpose?'selected':''}>${v}</option>`).join('')}</select></label><p class="tiny" id="salWarn" style="color:var(--warn);margin-top:6px;display:none">Documented salary needs a payslip or payroll record.</p><label class="tg" style="margin-top:10px"><input type="checkbox" id="eCount" ${r.count?'checked':''}>Counts toward earnings</label>`}
+    ${ro?`<p><b>${esc(PUR[r.purpose])}</b> · ${r.count?'counts toward earnings':'excluded from earnings'}</p>`:`<label class="f">Purpose<select id="ePur">${Object.entries(PUR).map(([k,v])=>`<option value="${k}" ${k===r.purpose?'selected':''}>${v}</option>`).join('')}</select></label><p class="tiny" id="salWarn" style="color:var(--warn);margin-top:6px;display:none">Documented salary needs a payslip or payroll record.</p>${statementMode?`<label class="tg" style="margin-top:10px"><input type="checkbox" id="eCount" ${r.count?'checked':''}>Include in Freelance Proof</label>`:''}${liveProof?`<label class="f">Applicant note<textarea id="eNote" maxlength="500" rows="3" placeholder="For example, invoice reference or payment context">${esc(r.note||'')}</textarea></label>`:''}`}
     <p class="small" style="font-weight:500;margin:14px 0 8px">Supporting records</p><div class="recs">${r.recs.length?r.recs.map(x=>`<div>${chip(x[0],x[0]==='doc'?'Record':x[0]==='chain'?'Onchain':'Declared')}<span>${esc(x[1])}</span></div>`).join(''):'<p class="small faint">No records attached.</p>'}</div>
     ${ro?'':`<div class="acts"><button class="btn sm" id="eAttach">Attach record</button></div>`}</div>
   <div class="qs"><h4><span class="q">$</span>Valuation</h4>${r.usd==null?`<p class="small muted">${r.purpose==='swap'?'Asset conversion. Shown in the full statement, not counted as new funds.':'No suitable CoinGecko price for ORBT at this time. The receipt stays visible as unpriced and is left out of fiat totals.'}</p>`:`<dl class="dl"><dt>Source</dt><dd>CoinGecko, daily</dd><dt>Price</dt><dd class="num">${usd(r.price)} per ${esc(r.asset)}</dd><dt>Price time</dt><dd class="mono">${r.date} 00:00 UTC</dd><dt>Tx time</dt><dd class="mono">${r.date} ${r.time} UTC</dd><dt>Value</dt><dd class="num"><b>${usd(r.usd)}</b></dd></dl>`}</div>
@@ -1597,8 +1640,19 @@ function openDrawer(id,mode){
   }
   if(!ro){
     const sal=()=>{$('#salWarn').style.display=$('#ePur').value==='salary'&&!r.recs.some(x=>/payslip|payroll/i.test(x[1]))?'block':'none'};
-    $('#ePur').onchange=()=>{const v=$('#ePur').value;$('#eCount').checked=EARN.has(v);$('#eCount').disabled=!EARN.has(v);sal()};$('#eCount').disabled=!EARN.has(r.purpose);sal();
-    $('#eSave').onclick=()=>{const name=$('#eSender').value.trim()||r.sender;if(liveProof&&['salary','own','swap'].includes($('#ePur').value)){toast('This classification requires additional evidence or different transaction mechanics.');return}if(liveProof&&name!==r.sender)r.sev='decl';r.sender=name;r.purpose=$('#ePur').value;r.count=$('#eCount').checked&&EARN.has(r.purpose);r.open=false;r.override=true;saveWalletReview();closeAll();toast('Receipt-level correction saved');render(location.hash.slice(1))};
+    const count=$('#eCount');
+    $('#ePur').onchange=()=>{const v=$('#ePur').value;if(count){if(!EARN.has(v)||!DEMO)count.checked=false;else count.checked=true;count.disabled=!EARN.has(v)}sal()};
+    if(count)count.disabled=!EARN.has(r.purpose);
+    sal();
+    $('#eSave').onclick=()=>{
+      const name=$('#eSender').value.trim().slice(0,100)||r.sender;
+      const purpose=$('#ePur').value;
+      if(liveProof&&['salary','own','swap'].includes(purpose)){toast('This classification requires additional evidence or different transaction mechanics.');return}
+      if(liveProof&&name!==r.sender)r.sev='decl';
+      r.sender=name;r.count=EARN.has(purpose)&&(count?count.checked:r.count&&r.purpose===purpose);r.purpose=purpose;
+      if(liveProof)r.note=$('#eNote').value.trim();
+      r.open=false;r.override=true;saveWalletReview();closeAll();toast('Receipt-level correction saved');render(location.hash.slice(1));
+    };
     if($('#ePayer'))$('#ePayer').onclick=()=>{const n=$('#eSender').value.trim();if(n){p.name=n;R.filter(x=>x.payer===r.payer&&!x.override).forEach(x=>x.sender=n)}saveWalletReview();closeAll();toast('Saved payer updated. Individual overrides kept.');render(location.hash.slice(1))};
     $('#eAttach').onclick=()=>{r.recs.push(['doc','Uploaded record (demo).pdf']);openDrawer(r.id);toast('Record attached')};
     if(liveProof){
@@ -1645,6 +1699,13 @@ function builder(){
       (completedScanPeriod===period()?'Scan finished for the wallet and token accounts found. Closed accounts may be missing.':'History may be partial. Return to Wallets to scan more activity.'):
     DEMO?'Fictional sample receipts.':'Connect your Phantom wallet and import activity to generate a statement.';
   $('#pdfBtn').disabled=$('#linkBtn').disabled=!DEMO&&(!liveProof||!periodRows().length);
+  const workbench=$('#statementWorkbench');
+  workbench.hidden=!liveProof||S.tpl!=='freelance';
+  if(!workbench.hidden){
+    const list=receiptsInRange(R,{from:$('#dFrom').value,to:$('#dTo').value});
+    $('#statementReviewRows').innerHTML=list.length?`<div class="wallet-table-wrap"><table class="wallet-table"><thead><tr><th>Date</th><th>Sender</th><th>Purpose</th><th>Statement decision</th><th class="r">Original</th><th></th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(fdate(r.date))}</td><td>${esc(r.sender===r.from?'Unidentified sender':r.sender)}<br><small title="${esc(r.from)}">${esc(r.from.slice(0,8)+'…'+r.from.slice(-4))}</small></td><td>${esc(PUR[r.purpose])}</td><td>${r.count?'Included':r.open?'Review needed':'Not included'}</td><td class="r">${orig(r)}</td><td><button class="btn sm" data-statement-receipt="${esc(r.id)}">Review evidence</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">No receipts loaded for this statement period. Scan the dates in Wallets or Receipts.</p>';
+    $$('[data-statement-receipt]').forEach(button=>button.onclick=()=>openDrawer(button.dataset.statementReceipt,'statement'));
+  }
   $('#tpls').innerHTML=TPL.map(t=>`<button class="tpl ${S.tpl===t[0]?'on':''}" data-t="${t[0]}" ${t[3]?'':'disabled'}><span class="rd"></span><span><b>${t[1]}</b><small>${t[2]}</small></span>${t[3]?'':'<span class="chip">Soon</span>'}</button>`).join('');
   $$('.tpl').forEach(b=>b.onclick=()=>{S.tpl=b.dataset.t;const pp=$('#paper');pp.classList.add('flip');setTimeout(()=>{builder();pp.classList.remove('flip')},RM?0:220)});
   $('#paper').innerHTML=paperHTML(S.tpl);
@@ -1680,7 +1741,7 @@ function paperHTML(t){
     const trail=$('#dTrail').checked&&r.upstream
       ? '<p>Earlier same-asset inflows observed. Exact funding origin unresolved.</p>'+r.upstream.observed.map(item=>`<p>${esc(item.amount)} ${esc(r.asset)} · ${esc(item.at)}${$('#dAddr').checked?' · '+esc(item.address)+' · '+esc(item.signature):''}</p>`).join('')
       : $('#dTrail').checked&&r.stop?`<p>${esc(r.stop)}</p>`:'';
-    const records=$('#dRec').checked?r.recs.map(record=>`<p>Supporting record: ${esc(record[1])}</p>`).join(''):'';
+    const records=$('#dRec').checked?r.recs.map(record=>`<p>Supporting record: ${esc(record[1])}</p>`).join('')+(r.note?`<p>Applicant note: ${esc(r.note)}</p>`:''):'';
     const mint=r.facts?.mint?`<p>Solana mint ${esc(r.facts.mint)}</p>`:'';
     const value=r.price==null?'Price unavailable':`${usd(r.price)} per token · ${r.date} 00:00 UTC · CoinGecko`;
     return `<details><summary>${esc(r.date)} · ${esc(statementSender(r))} · ${orig(r)}</summary><p>${esc(r.mech)} · ${esc(r.time)} UTC</p>${addresses}${mint}${trail}${records}<p>${value}</p></details>`;
@@ -1735,7 +1796,7 @@ $('#linkBtn').onclick=()=>{
   const template=S.tpl;
   const receipts=periodRows().filter(r=>template==='sof'||r.count&&EARN.has(r.purpose));
   if(liveProof&&(!receipts.length||receipts.length>20)){toast('Choose a period with 1–20 qualifying receipts to publish a verified link.');return}
-  modal('<h3>Create reviewer link</h3><p class="muted small">Anyone with the link can see the disclosed statement until it expires or you revoke it. Statable rechecks the wallet and receipts and recalculates historical prices. This version shares direct receipt evidence. Upstream leads and supporting record references stay in the local preview and PDF.</p><label class="f">Expires after<select id="lExp"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></label><div class="wnav"><button class="btn" data-x>Cancel</button><button class="btn blue" id="lMake">Create link</button></div><p id="linkStatus" role="status"></p>');
+  modal('<h3>Create reviewer link</h3><p class="muted small">Anyone with the link can see the disclosed statement until it expires or you revoke it. Statable rechecks wallet control, transactions and prices. Applicant notes are included only when supporting records are enabled. Upstream leads stay in the local preview and PDF.</p><label class="f">Expires after<select id="lExp"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></label><div class="wnav"><button class="btn" data-x>Cancel</button><button class="btn blue" id="lMake">Create link</button></div><p id="linkStatus" role="status"></p>');
   $('#lMake').onclick=async e=>{
     const button=e.currentTarget,days=Number($('#lExp').value),status=$('#linkStatus');
     const tpl=TPL.find(t=>t[0]===template)[1];
@@ -1751,7 +1812,7 @@ $('#linkBtn').onclick=()=>{
           liveProof=signed;
         }
         const snapshot={template,from:$('#dFrom').value,to:$('#dTo').value,proof:liveProof,showAddresses:$('#dAddr').checked,
-          receipts:receipts.map(r=>({signature:r.sig,name:r.sender.slice(0,100),purpose:r.purpose,count:r.count}))};
+          receipts:receipts.map(r=>({signature:r.sig,name:r.sender.slice(0,100),purpose:r.purpose,count:r.count,...($('#dRec').checked&&r.note?{note:r.note}:{} )}))};
         const result=await statableAccount.publish({days,snapshot});
         const url=new URL('/',location.origin);url.hash='share='+result.id;
         S.links.unshift({id:result.id,key:result.revocationKey,url:url.href,exp:days,expiresAt:result.expiresAt,tpl});
@@ -1788,7 +1849,7 @@ function buildVerifiedReview(snapshot){
     const link=typeof row.signature==='string'&&signaturePattern.test(row.signature)?
       '<a target="_blank" rel="noopener noreferrer" href="https://explorer.solana.com/tx/'+row.signature+'">Check Solana transaction</a>':'';
     const sender=row.name?esc(row.name)+' · Identified by applicant':row.sender?esc(row.sender):'Sender address withheld';
-    return `<tr><td>${esc(row.at.slice(0,10))}</td><td>${sender}<br>${purpose(row)} · Applicant declaration</td><td>${esc(row.amount)} ${esc(row.asset)}</td><td>${row.cents===null?'Unpriced':usd(row.cents/100)}</td></tr><tr><td colspan="4"><details><summary>Inspect source</summary><p>Finalized Solana receipt · ${esc(row.at)}</p>${row.sender?'<p>Direct sender '+esc(row.sender)+'</p>':''}${row.mint?'<p>Solana mint '+esc(row.mint)+'</p>':''}<p>${price}</p>${link}<p>Exact upstream funding origin unresolved.</p></details></td></tr>`;
+    return `<tr><td>${esc(row.at.slice(0,10))}</td><td>${sender}<br>${purpose(row)} · Applicant declaration</td><td>${esc(row.amount)} ${esc(row.asset)}</td><td>${row.cents===null?'Unpriced':usd(row.cents/100)}</td></tr><tr><td colspan="4"><details><summary>Inspect source</summary><p>Finalized Solana receipt · ${esc(row.at)}</p>${row.sender?'<p>Direct sender '+esc(row.sender)+'</p>':''}${row.mint?'<p>Solana mint '+esc(row.mint)+'</p>':''}<p>${price}</p>${row.note?'<p>Applicant note: '+esc(row.note)+'</p>':''}${link}<p>Exact upstream funding origin unresolved.</p></details></td></tr>`;
   }).join('');
   return `<h2>${esc(snapshot.title)}</h2><p>${esc(snapshot.from)} to ${esc(snapshot.to)} · USD</p><p>${note}</p><p>Wallet control checked · ${esc(snapshot.walletProofAt)}<br>Solana transactions and prices checked · ${esc(snapshot.verifiedAt)}</p><p><strong>Priced earnings ${usd(snapshot.earningsCents/100)}</strong>${snapshot.externalCents===null?'':' · Priced external receipts '+usd(snapshot.externalCents/100)} · ${esc(snapshot.unpriced)} unpriced</p><table class="pt"><thead><tr><th>Date</th><th>Sender and purpose</th><th>Original amount</th><th>USD</th></tr></thead><tbody>${table}</tbody></table><p>Valuations by CoinGecko. This statement covers the receipts submitted for verification. The recipient decides whether the evidence meets their requirements.</p>`;
 }

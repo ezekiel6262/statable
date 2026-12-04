@@ -37,7 +37,8 @@ export async function verifyStatement(input,{now=Date.now,transaction=fetchFinal
   const signatures=new Set();
   for(const row of receipts){
     if(!row||typeof row.signature!=='string'||!signaturePattern.test(row.signature)||signatures.has(row.signature)||
-      typeof row.name!=='string'||row.name.length>100||!purposes.has(row.purpose)||typeof row.count!=='boolean'){
+      typeof row.name!=='string'||row.name.length>100||!purposes.has(row.purpose)||typeof row.count!=='boolean'||
+      (row.note!==undefined&&(typeof row.note!=='string'||row.note.length>500))){
       throw Error('Statement contains an invalid or duplicate receipt.');
     }
     signatures.add(row.signature);
@@ -60,6 +61,7 @@ export async function verifyStatement(input,{now=Date.now,transaction=fetchFinal
       const name=!row.name.trim()||addressPattern.test(row.name)?null:row.name.trim();
       return {at:facts.at,amount,asset:facts.mint?(quote?.symbol||'SPL token'):'SOL',mint:facts.mint??null,
         name,purpose:row.purpose,count,cents:priced?cents:null,price:priced?quote.price:null,priceAt:priced?quote.priceAt:null,
+        ...(row.note?.trim()?{note:row.note.trim()}:{}),
         ...(disclose?{sender:facts.source,signature:row.signature}:{})};
     }));
     results.push(...batch);

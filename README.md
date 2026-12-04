@@ -8,7 +8,7 @@ Statable turns reviewed Solana receipts into a Freelance Proof or Full Source-of
 
 1. Open the separate demo workspace. Compare both statements and inspect the pooled payout and own-wallet transfer. Sample names, payments, valuations, and signatures are fictional. The live workspace starts empty.
 2. Open Wallets and use Phantom for the live flow. Sign a message and select a date range. Scan for an existing finalized direct SOL, SPL, or Token-2022 receipt. No transfer is required.
-3. Review the source, purpose, and price. In Statements, preview the disclosure and check the dates and scan coverage before exporting the PDF.
+3. In Receipts, browse a preset or custom date range and scan that range if more history is needed. In Statements, use Prepare freelance income to confirm the payer, explain the purpose, and explicitly include eligible payments. Preview the disclosure and check scan coverage before exporting the PDF.
 4. Sign in with a confirmed Statable account to publish a reviewer link. Open it in another browser, inspect the evidence, then revoke the link and reload the reviewer page.
 
 ## Run locally

@@ -58,6 +58,16 @@ test('missing CoinGecko quote remains explicitly unpriced',async()=>{
   assert.equal(verified.earningsCents,0);
 });
 
+test('verified snapshots preserve applicant notes as text without using them to calculate value',async()=>{
+  const {snapshot,deps}=await input();
+  snapshot.receipts[0].note='  Invoice 004 · design work  ';
+  const verified=await verifyStatement(snapshot,deps);
+  assert.equal(verified.rows[0].note,'Invoice 004 · design work');
+  assert.equal(verified.earningsCents,15000);
+  snapshot.receipts[0].note='no'.repeat(251);
+  await assert.rejects(()=>verifyStatement(snapshot,deps),/invalid or duplicate/);
+});
+
 test('Analyst configuration uses the Pro host and makes provider errors explicit',async()=>{
   const prior=process.env.STATABLE_COINGECKO_PRO_KEY;
   process.env.STATABLE_COINGECKO_PRO_KEY='test-pro-key';
