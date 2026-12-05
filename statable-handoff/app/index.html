@@ -1118,7 +1118,7 @@ function renderOnboarding(){
       const status=$('#onbAccountStatus'),button=event.submitter;
       button.disabled=true;status.textContent=signingIn?'Signing in…':'Creating your account…';
       try{
-        const signedIn=await statableAccount.authenticate(form.elements.email.value,form.elements.password.value,!signingIn,'onboarding');
+        const signedIn=await statableAccount.authenticate(form.elements.email.value,form.elements.password.value,!signingIn);
         if(signedIn)accountPanel();
         else{form.elements.password.value='';status.textContent='Check your email to confirm your account, then return here and choose Sign in.'}
       }catch(error){status.textContent=error.message}
