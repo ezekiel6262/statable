@@ -73,7 +73,7 @@ body.inapp .top,body.bare .top{display:none}
       <a href="#docs" data-r="docs">Docs</a>
     </nav>
     <div class="sp"></div>
-    <a class="btn pri sm" href="#connect">Launch app</a>
+    <a class="btn pri sm" href="#connect" data-live-onboarding>Launch app</a>
   </div>
   <div class="mnav" id="mnav"><a href="#home" data-r="home">Product</a><a href="#docs" data-r="docs">Docs</a></div>
 </header>
@@ -110,7 +110,7 @@ body.inapp .top,body.bare .top{display:none}
     <div class="hb">
       <p class="lede">Statable turns a Solana wallet history into a source-of-funds statement a visa officer, landlord or grant committee can actually review: every receipt, the evidence behind it, and the questions still open.</p>
       <div class="cta">
-        <a class="btn blue" href="#connect">Build my statement</a>
+        <a class="btn blue" href="#connect" data-live-onboarding>Get started</a>
         <a class="btn" href="/demo">Try the demo</a>
       </div>
       <div class="meta">
@@ -293,7 +293,7 @@ body.inapp .top,body.bare .top{display:none}
     </div>
     <div class="final">
       <div><h2>Your next application deserves better than screenshots of an explorer.</h2><p>Connect a wallet, review a quarter of receipts, and share a statement in one sitting.</p></div>
-      <a class="btn" href="#connect">Start with Phantom</a>
+      <a class="btn" href="#connect" data-live-onboarding>Start with Phantom</a>
     </div>
   </div>
 </section>
@@ -332,6 +332,40 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 .tabbar a.mid svg{width:42px;height:42px;padding:10px;margin-top:-16px;border-radius:14px;background:var(--ink);color:#fff!important;box-shadow:0 6px 16px rgba(13,16,23,.25)}
 .sv{display:none}.sv.on{display:block;animation:vin .4s cubic-bezier(.2,.7,.2,1)}
 </style>
+<!-- BEGIN LIVE HTML -->
+<section class="view" data-view="onboarding" id="v-onboarding">
+<style>
+.onb{max-width:1120px;margin:auto;padding:clamp(26px,5vw,66px) 20px 70px}
+.onb-head{max-width:690px;margin-bottom:26px}
+.onb-head h1{font-size:clamp(30px,5vw,49px);line-height:1.05;letter-spacing:-.045em;margin:6px 0 12px}
+.onb-head p{max-width:560px;color:var(--ink2)}
+.onb-grid{display:grid;grid-template-columns:minmax(225px,.65fr) minmax(0,1.35fr);gap:18px;align-items:start}
+.onb-rail,.onb-content{padding:clamp(17px,3vw,30px)}
+.onb-rail ol{display:grid;gap:12px;list-style:none;margin:0;padding:0}
+.onb-rail li{display:grid;grid-template-columns:32px 1fr;gap:10px;padding:10px;border-radius:11px;color:var(--ink3)}
+.onb-rail li[aria-current="step"]{background:var(--blue-s);color:var(--ink)}
+.onb-rail li.done{color:var(--ok)}
+.onb-rail li small{display:block;color:var(--ink3);font-size:12px;margin-top:3px}
+.onb-number{background:var(--paper2);border-radius:50%;height:28px;display:grid;place-items:center;font-size:13px;font-weight:650}
+.onb-content h2{letter-spacing:-.025em;margin:0 0 7px}.onb-content p{margin:0 0 14px}
+.onb-fields{display:grid;gap:14px;max-width:510px;margin-top:17px}
+.onb-fields input,.onb-fields select{width:100%;font:inherit;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:white;color:var(--ink)}
+.onb-fields label{display:grid;gap:5px}
+.onb-actions{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:17px}
+.onb-notice{font-size:13px;color:var(--ink3);margin-top:14px;line-height:1.5}
+.onb-wallet{overflow-wrap:anywhere;background:var(--paper);padding:10px 12px;border-radius:8px}
+@media(max-width:760px){.onb-grid{grid-template-columns:1fr}.onb-rail ol{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.onb-rail li{grid-template-columns:1fr;gap:5px;padding:6px}.onb-rail li small{display:none}.onb-number{width:28px}}
+</style>
+  <div class="onb">
+    <div class="onb-head"><span class="eyebrow">Live workspace · Solana mainnet</span><h1>Set up your Statable workspace</h1><p>Create a profile, verify the wallet you want to review, and choose a period for your receipts.</p></div>
+    <div class="onb-grid">
+      <aside class="card onb-rail" aria-label="Onboarding progress"><ol id="onboardingSteps"></ol></aside>
+      <div class="card onb-content" id="onboardingContent" aria-live="polite"></div>
+    </div>
+    <p class="onb-notice">Want to see how it works first? <a href="/demo/">Explore the demo without a wallet</a>.</p>
+  </div>
+</section>
+<!-- END LIVE HTML -->
 <section class="app" id="app">
   <aside class="side" id="side">
     <a class="logo applogo" href="#workspace" aria-label="Statable workspace"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><svg height="20" viewBox="0 -32.5 161.9 33.5" aria-hidden="true"><path transform="scale(0.042)" d="M287 12Q165 12 105.0 -39.0Q45 -90 39 -168L170 -174Q177 -132 203.5 -109.0Q230 -86 288 -86Q333 -86 356.5 -100.5Q380 -115 380 -146Q380 -164 371.5 -176.0Q363 -188 338.5 -197.0Q314 -206 267 -215Q186 -229 140.0 -249.5Q94 -270 75.5 -301.0Q57 -332 57 -378Q57 -452 114.5 -499.0Q172 -546 283 -546Q360 -546 409.5 -521.5Q459 -497 484.5 -456.5Q510 -416 514 -366L384 -360Q382 -398 358.0 -423.0Q334 -448 281 -448Q236 -448 212.5 -430.0Q189 -412 189 -382Q189 -350 211.5 -334.5Q234 -319 294 -309Q376 -297 424.0 -276.0Q472 -255 492.5 -223.5Q513 -192 513 -148Q513 -71 451.5 -29.5Q390 12 287 12ZM802.0 0Q722.0 0 684.5 -36.5Q647.0 -73 647.0 -153V-435H563.0V-534H647.0V-659H775.0V-534H916.0V-435H775.0V-165Q775.0 -127 791.5 -113.0Q808.0 -99 841.0 -99H916.0V0ZM1135.0 12Q1051.0 12 1000.0 -26.0Q949.0 -64 949.0 -134Q949.0 -203 992.0 -242.0Q1035.0 -281 1123.0 -298L1300.0 -333Q1300.0 -447 1197.0 -447Q1151.0 -447 1124.0 -425.5Q1097.0 -404 1088.0 -364L958.0 -370Q974.0 -454 1036.0 -500.0Q1098.0 -546 1197.0 -546Q1311.0 -546 1369.5 -488.5Q1428.0 -431 1428.0 -324V-130Q1428.0 -109 1435.5 -101.0Q1443.0 -93 1458.0 -93H1475.0V0Q1458.0 4 1428.0 4Q1385.0 4 1355.0 -14.0Q1325.0 -32 1317.0 -81V-82Q1297.0 -40 1248.5 -14.0Q1200.0 12 1135.0 12ZM1161.0 -81Q1225.0 -81 1262.5 -118.0Q1300.0 -155 1300.0 -216V-246L1162.0 -218Q1119.0 -209 1100.5 -191.5Q1082.0 -174 1082.0 -146Q1082.0 -81 1161.0 -81ZM1739.0 0Q1659.0 0 1621.5 -36.5Q1584.0 -73 1584.0 -153V-435H1500.0V-534H1584.0V-659H1712.0V-534H1853.0V-435H1712.0V-165Q1712.0 -127 1728.5 -113.0Q1745.0 -99 1778.0 -99H1853.0V0ZM2072.0 12Q1988.0 12 1937.0 -26.0Q1886.0 -64 1886.0 -134Q1886.0 -203 1929.0 -242.0Q1972.0 -281 2060.0 -298L2237.0 -333Q2237.0 -447 2134.0 -447Q2088.0 -447 2061.0 -425.5Q2034.0 -404 2025.0 -364L1895.0 -370Q1911.0 -454 1973.0 -500.0Q2035.0 -546 2134.0 -546Q2248.0 -546 2306.5 -488.5Q2365.0 -431 2365.0 -324V-130Q2365.0 -109 2372.5 -101.0Q2380.0 -93 2395.0 -93H2412.0V0Q2395.0 4 2365.0 4Q2322.0 4 2292.0 -14.0Q2262.0 -32 2254.0 -81V-82Q2234.0 -40 2185.5 -14.0Q2137.0 12 2072.0 12ZM2098.0 -81Q2162.0 -81 2199.5 -118.0Q2237.0 -155 2237.0 -216V-246L2099.0 -218Q2056.0 -209 2037.5 -191.5Q2019.0 -174 2019.0 -146Q2019.0 -81 2098.0 -81ZM2749.0 12Q2693.0 12 2651.0 -12.0Q2609.0 -36 2587.0 -79L2584.0 0H2462.0V-710H2590.0V-458Q2611.0 -494 2652.5 -520.0Q2694.0 -546 2749.0 -546Q2818.0 -546 2868.5 -511.5Q2919.0 -477 2946.5 -414.5Q2974.0 -352 2974.0 -267Q2974.0 -182 2946.5 -119.5Q2919.0 -57 2868.5 -22.5Q2818.0 12 2749.0 12ZM2720.0 -92Q2775.0 -92 2808.0 -138.5Q2841.0 -185 2841.0 -267Q2841.0 -350 2808.5 -396.0Q2776.0 -442 2721.0 -442Q2659.0 -442 2624.5 -396.0Q2590.0 -350 2590.0 -267Q2590.0 -185 2624.5 -138.5Q2659.0 -92 2720.0 -92ZM3176.0 0Q3117.0 0 3082.5 -30.0Q3048.0 -60 3048.0 -126V-710H3176.0V-139Q3176.0 -99 3216.0 -99H3255.0V0ZM3541.0 12Q3461.0 12 3402.0 -22.5Q3343.0 -57 3311.0 -120.0Q3279.0 -183 3279.0 -267Q3279.0 -351 3311.0 -414.0Q3343.0 -477 3401.5 -511.5Q3460.0 -546 3538.0 -546Q3614.0 -546 3671.0 -512.0Q3728.0 -478 3759.5 -414.0Q3791.0 -350 3791.0 -260V-231H3412.0Q3415.0 -161 3450.0 -125.5Q3485.0 -90 3542.0 -90Q3629.0 -90 3653.0 -164L3784.0 -156Q3762.0 -78 3697.5 -33.0Q3633.0 12 3541.0 12ZM3412.0 -317H3659.0Q3654.0 -382 3621.5 -413.5Q3589.0 -445 3538.0 -445Q3486.0 -445 3453.0 -412.0Q3420.0 -379 3412.0 -317Z" fill="currentColor"/></svg></a>
@@ -993,7 +1027,8 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 
 /* ---------- router ---------- */
 const APP=['workspace','connect','receipts','payers','statements'];
-const ROUTES=['home','docs','reviewer',...APP];
+const ROUTES=['home','docs','reviewer',...(!DEMO?['onboarding']:[]),...APP];
+let onboardingMode='signup',accountReady=false;
 function show(name){
   if(!ROUTES.includes(name))name='home';
   if(!DEMO&&!liveProof&&name==='reviewer')name='statements';
@@ -1026,6 +1061,7 @@ addEventListener('scroll',()=>$('#top').classList.toggle('sc',scrollY>8),{passiv
 function render(n){
   rail();sideWal();$('#ctOpen').textContent=openN();$('#tbOpen').textContent=openN();$('#tbOpen').style.display=openN()?'':'none';
   if(n==='home')homeStmts();
+  if(n==='onboarding')renderOnboarding();
   if(n==='workspace')workspace();
   if(n==='connect')wiz();
   if(n==='receipts')receipts();
@@ -1041,6 +1077,80 @@ function accountPanel(){
   $('#accountSave').hidden=$('#accountLoad').hidden=!(user&&liveProof);
   $('#accountStatus').textContent=user?'Signed in as '+user.email+(liveProof?' · Verified wallet '+liveProof.address:' · Connect and verify a wallet to restore its workspace.'):'Create a live account to keep a backup of receipt reviews and Saved Payers.';
   if(user)void refreshProfileSources();
+  if($('#v-onboarding')?.classList.contains('on'))renderOnboarding();
+}
+function onboardingStep(ready,user,proof,owner){
+  if(!ready)return 0;
+  if(!user)return 1;
+  return proof&&owner===user.id?3:2;
+}
+function openFromOnboarding(route){
+  history.replaceState(null,'','/#'+route);
+  show(route);
+}
+function renderOnboarding(){
+  if(DEMO)return;
+  const user=statableAccount.user();
+  const step=onboardingStep(accountReady,user,liveProof,walletWorkspaceOwner);
+  const content=$('#onboardingContent');
+  $('#onboardingSteps').innerHTML=[['Account','Save reviews and named sources'],['Wallet','Prove control with Phantom'],['Get started','Pick the receipt period']].map(([title,caption],index)=>{
+    const number=index+1;
+    return `<li ${number===step?'aria-current="step"':''} class="${step>number?'done':''}"><span class="onb-number" aria-hidden="true">${step>number?'✓':number}</span><div><strong>${title}</strong><small>${caption}</small></div></li>`;
+  }).join('');
+  if(step===0){content.innerHTML='<h2>Checking your account</h2><p class="muted">Looking for an existing Statable session…</p>';return}
+  if(step===1){
+    const signingIn=onboardingMode==='signin';
+    content.innerHTML=`<h2>${signingIn?'Sign in to Statable':'Create your account'}</h2><p class="muted">Your receipt reviews, Saved Payers, and reviewer links can follow you across devices.</p><div class="seg" aria-label="Account action"><button type="button" id="onbSignup" class="${signingIn?'':'on'}">Create account</button><button type="button" id="onbSignin" class="${signingIn?'on':''}">Sign in</button></div><form id="onboardingAccount"><div class="onb-fields"><label>Email<input type="email" name="email" autocomplete="email" required></label><label>Password<input type="password" name="password" autocomplete="${signingIn?'current-password':'new-password'}" minlength="8" required></label></div><div class="onb-actions"><button class="btn pri" type="submit">${signingIn?'Sign in':'Create account'}</button>${signingIn?'<button class="btn sm" type="button" id="onbForgot">Forgot password</button>':''}</div><p id="onbAccountStatus" class="onb-notice" role="status"></p></form><a class="small" href="/#connect">Continue as a guest</a><p class="onb-notice">Guest reviews stay in this browser until you link them to an account.</p>`;
+    const form=$('#onboardingAccount');
+    for(const [id,mode] of [['#onbSignup','signup'],['#onbSignin','signin']])$(id).onclick=()=>{
+      const email=form.elements.email.value;onboardingMode=mode;renderOnboarding();$('#onboardingAccount').elements.email.value=email;
+    };
+    if(signingIn)$('#onbForgot').onclick=async event=>{
+      const button=event.currentTarget,status=$('#onbAccountStatus');
+      if(!form.elements.email.reportValidity())return;
+      button.disabled=true;
+      try{await statableAccount.sendRecovery(form.elements.email.value);status.textContent='If that email has an account, we’ll send a password reset link.'}
+      catch(error){status.textContent=error.message}
+      finally{button.disabled=false}
+    };
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const status=$('#onbAccountStatus'),button=event.submitter;
+      button.disabled=true;status.textContent=signingIn?'Signing in…':'Creating your account…';
+      try{
+        const signedIn=await statableAccount.authenticate(form.elements.email.value,form.elements.password.value,!signingIn,'onboarding');
+        if(signedIn)accountPanel();
+        else{form.elements.password.value='';status.textContent='Check your email to confirm your account, then return here and choose Sign in.'}
+      }catch(error){status.textContent=error.message}
+      finally{button.disabled=false}
+    };
+    return;
+  }
+  if(step===2){
+    content.innerHTML=`<h2>Verify your Solana wallet</h2><p class="muted">Signed in as <strong>${esc(user.email)}</strong>.</p><p class="muted">Approve a message in Phantom so Statable can check that you control the address. The message does not move funds or grant spending permission.</p><div class="onb-actions"><button class="btn pri" id="onbPhantom">Verify with Phantom</button><button class="btn sm" id="onbSwitchAccount">Use a different account</button></div><p class="onb-notice" id="onbWalletStatus" role="status"></p>`;
+    $('#onbPhantom').onclick=async event=>{
+      const button=event.currentTarget,status=$('#onbWalletStatus');
+      button.disabled=true;status.textContent='Approve the wallet-control message in Phantom.';
+      try{
+        const proof=await linkWallet(user.id);
+        if(statableAccount.user()?.id!==user.id)throw Error('Sign in again before verifying this wallet.');
+        activateLiveWallet(proof,user.id);
+      }catch(error){status.textContent=error.message;button.disabled=false}
+    };
+    $('#onbSwitchAccount').onclick=async()=>{
+      try{await statableAccount.signOut()}catch{}
+      onboardingMode='signin';accountPanel();
+    };
+    return;
+  }
+  content.innerHTML=`<h2>Your wallet is verified</h2><p class="onb-wallet mono small">${esc(liveProof.address)}</p><p class="muted">Choose which receipts to review first. You can change the dates later, and Overview will still show current wallet balances.</p><div class="onb-fields"><label>First receipt period<select id="onbPeriod"><option value="3">Last 3 months</option><option value="12" selected>Last 12 months</option><option value="36">Last 3 years</option></select></label></div><div class="onb-actions"><button class="btn pri" id="onbOverview">Open wallet overview</button><button class="btn" id="onbStartScan">Scan receipts now</button></div><p class="onb-notice">Statable imports available onchain activity. You’ll review who paid and why before any payment counts as freelance income.</p>`;
+  const setPeriod=()=>{
+    receiptRange=trailingReceiptDates(Number($('#onbPeriod').value));
+    $('#dFrom').value=receiptRange.from;$('#dTo').value=receiptRange.to;
+    saveWalletReview();
+  };
+  $('#onbOverview').onclick=()=>{setPeriod();openFromOnboarding('workspace')};
+  $('#onbStartScan').onclick=()=>{setPeriod();S.wstep=3;openFromOnboarding('connect');liveImport({...receiptRange})};
 }
 function syncMatches(context){
   return context===walletSync&&liveProof?.address===context.address&&walletWorkspaceOwner===context.owner&&statableAccount.user()?.id===context.owner;
@@ -1425,6 +1535,24 @@ function signFlow(name,addr,cb){
   modal(`<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><span style="width:40px;height:40px;border-radius:12px;background:#ab9ff2;display:grid;place-items:center;color:#fff;font-weight:700">${esc(name[0])}</span><div><b>${esc(name)}</b><p class="tiny faint">Signature request from statable.app</p></div></div><div class="sigbox">Statable wallet control proof<br>Wallet: ${esc(addr)}<br>Nonce: ${nonce}<br>Issued at: ${t}</div><p class="tiny faint" style="margin:12px 0 18px">Demo: this signature is simulated. The live workspace uses Phantom's signMessage.</p><div class="wnav" style="margin:0"><button class="btn" data-x>Cancel</button><button class="btn blue" id="doSign">Sign message</button></div>`);
   $('#doSign').onclick=()=>{$('#doSign').textContent='Verifying…';setTimeout(()=>{closeAll();cb(t.slice(11,16)+' UTC');},700)};
 }
+function activateLiveWallet(proof,owner){
+  liveProof=proof;ME=proof.address;walletWorkspaceOwner=owner??null;
+  R.splice(0);Object.keys(P).forEach(key=>delete P[key]);S.links=[];
+  S.wallets=[{n:'Phantom',a:ME,t:proof.issued}];S.signed=true;S.imported=false;S.wstep=1;
+  const now=new Date().toISOString().slice(0,10);
+  $('#dFrom').value=now.slice(0,4)+'-01-01';$('#dTo').value=now;
+  S.imported=restoreWalletReview();
+  $('#addWal').hidden=true;
+  $('#walletSignOut').hidden=false;
+  for(const button of $$('#perSeg button')){
+    button.hidden=['q3','h2'].includes(button.dataset.p);
+    button.classList.toggle('on',button.dataset.p===(S.imported?'c':'ytd'));
+  }
+  const banner=$('#v-reviewer .rban');
+  if(banner){banner.children[0].textContent='Live statement preview';banner.children[1].textContent='Wallet '+ME;banner.children[2].textContent='This session only';}
+  accountPanel();
+  if(walletWorkspaceOwner)void startWalletSync();
+}
 $$('.walbtn').forEach(b=>b.onclick=()=>{
   const demo=()=>signFlow(b.dataset.wal,'9WzDXwBb…AWWM',t=>{S.wallets=[{n:b.dataset.wal,a:ME,t}];S.signed=true;S.wstep=1;toast('Demo wallet linked');render('connect')});
   if(DEMO){demo();return}
@@ -1434,26 +1562,9 @@ $$('.walbtn').forEach(b=>b.onclick=()=>{
   $('#livePhantom').onclick=async e=>{
     const button=e.currentTarget,status=$('#connectStatus');button.disabled=true;
     try{
-      liveProof=await linkWallet(statableAccount.user()?.id);ME=liveProof.address;
-      walletWorkspaceOwner=statableAccount.user()?.id??null;
-      R.splice(0);Object.keys(P).forEach(key=>delete P[key]);S.links=[];
-      S.wallets=[{n:'Phantom',a:ME,t:liveProof.issued}];S.signed=true;S.imported=false;S.wstep=1;
-      const now=new Date().toISOString().slice(0,10);
-      $('#dFrom').value=now.slice(0,4)+'-01-01';$('#dTo').value=now;
-      S.imported=restoreWalletReview();
-      $('#addWal').hidden=true;
-      $('#walletSignOut').hidden=false;
-      for(const button of $$('#perSeg button')){
-        button.hidden=['q3','h2'].includes(button.dataset.p);
-        button.classList.toggle('on',button.dataset.p===(S.imported?'c':'ytd'));
-      }
-      const banner=$('#v-reviewer .rban');
-      if(banner){banner.children[0].textContent='Live statement preview';banner.children[1].textContent='Wallet '+ME;banner.children[2].textContent='This session only';}
-      for(const selector of ['#v-workspace .sample','#v-receipts .sample','#v-payers .sample']){
-        const note=$(selector);if(note)note.textContent='Live Solana workspace';
-      }
-      closeAll();accountPanel();location.hash='workspace';toast('Live wallet control verified');
-      if(walletWorkspaceOwner)void startWalletSync();
+      const owner=statableAccount.user()?.id;
+      activateLiveWallet(await linkWallet(owner),owner);
+      closeAll();location.hash='workspace';toast('Live wallet control verified');
     }catch(error){status.textContent=error.message;button.disabled=false}
   };
 });
@@ -2171,6 +2282,10 @@ if(DEMO){
   document.body.append(banner);
 }else{
   $('#how').hidden=true;
+  for(const link of $$('[data-live-onboarding]')){
+    link.href='/onboarding/';
+    link.onclick=event=>{if(liveProof){event.preventDefault();openFromOnboarding('workspace')}};
+  }
   for(const link of $$('a[href="#reviewer"]'))if(!link.closest('#side'))link.href='/demo/#reviewer';
   for(const selector of ['#v-receipts .sample','#v-payers .sample']){
     const note=$(selector);if(note)note.textContent='Only data from your connected wallet appears here.';
@@ -2185,11 +2300,15 @@ if(location.hash.startsWith('#share=')){
 else {
   const callback=new URLSearchParams(location.hash.slice(1));
   const recovery=callback.get('type')==='recovery'?callback.get('access_token'):null;
-  if(callback.has('access_token'))history.replaceState(null,'',location.pathname+'#connect');
-  show(location.hash.slice(1)||(DEMO?'workspace':'home'));
+  if(callback.has('access_token')){
+    onboardingMode='signin';
+    history.replaceState(null,'',location.pathname+(recovery?'#connect':'#onboarding'));
+  }
+  const setup=!DEMO&&/^\/onboarding(?:\/|$)/.test(location.pathname);
+  show(location.hash.slice(1)||(DEMO?'workspace':setup?'onboarding':'home'));
   if(!DEMO&&typeof statableAccount!=='undefined'){
-    if(recovery)openPasswordReset(recovery);
-    else statableAccount.restore().then(accountPanel);
+    if(recovery){accountReady=true;openPasswordReset(recovery)}
+    else statableAccount.restore().then(()=>{accountReady=true;accountPanel()});
   }
 }
 }

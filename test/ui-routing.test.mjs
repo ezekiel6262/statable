@@ -8,7 +8,7 @@ test('live and demo routes serve separate fixture sets',async t=>{
   t.after(()=>server.close());
   await once(server,'listening');
   const origin='http://127.0.0.1:'+server.address().port;
-  const [live,demo]=await Promise.all(['/','/demo'].map(async path=>{
+  const [live,demo,onboarding]=await Promise.all(['/','/demo','/onboarding'].map(async path=>{
     const response=await fetch(origin+path);
     assert.equal(response.status,200);
     return response.text();
@@ -36,12 +36,24 @@ test('live and demo routes serve separate fixture sets',async t=>{
   assert.equal(progress([],{running:true}).label,'Scan in progress');
   assert.match(live,/SOL balance/);
   assert.match(live,/Link wallet &amp; save to account/);
+  assert.match(onboarding,/Set up your Statable workspace/);
+  assert.match(onboarding,/id="onbStartScan"/);
+  assert.match(onboarding,/id="onbOverview"/);
+  assert.doesNotMatch(onboarding,/id:'r1',date:/);
+  assert.doesNotMatch(demo,/id="v-onboarding"/);
   assert.match(demo,/data-statable-mode="demo"/);
   assert.match(demo,/id:'r1',date:/);
   assert.match(demo,/<h3>What an explorer shows<\/h3>/);
   assert.match(demo,/Sample data from the demo workspace\. Select any receipt/);
   assert.doesNotMatch(demo,/Select a receipt to inspect its source and supporting evidence/);
-  for(const page of [live,demo]){
+  const source=live.slice(live.indexOf('function onboardingStep('),live.indexOf('function openFromOnboarding('));
+  const step=new Function(source+'return onboardingStep')();
+  assert.equal(step(false,null,null,null),0);
+  assert.equal(step(true,null,null,null),1);
+  assert.equal(step(true,{id:'a'},null,null),2);
+  assert.equal(step(true,{id:'a'},{address:'wallet'},'b'),2);
+  assert.equal(step(true,{id:'a'},{address:'wallet'},'a'),3);
+  for(const page of [live,demo,onboarding]){
     for(const script of page.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(script[1]);
   }
 });

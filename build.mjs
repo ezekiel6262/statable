@@ -4,8 +4,11 @@ import {renderUi} from './render-ui.mjs';
 const output = new URL('./dist/', import.meta.url);
 await mkdir(output, {recursive: true});
 await mkdir(new URL('demo/',output),{recursive:true});
+await mkdir(new URL('onboarding/',output),{recursive:true});
+const liveUi=await renderUi(false);
 await Promise.all([
-  writeFile(new URL('index.html',output),await renderUi(false)),
+  writeFile(new URL('index.html',output),liveUi),
+  writeFile(new URL('onboarding/index.html',output),liveUi),
   writeFile(new URL('demo/index.html',output),await renderUi(true)),
 ]);
 for (const [source, filename] of [

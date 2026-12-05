@@ -26,8 +26,8 @@ const statableAccount=(()=>{
   session=value?.access_token?{...value,expires_at:value.expires_at??(value.expires_in?Math.floor(Date.now()/1000)+value.expires_in:undefined)}:null;
   if(session)sessionStorage.setItem(sessionKey,JSON.stringify(session));else sessionStorage.removeItem(sessionKey);
  }
- async function authenticate(email,password,signup){
-  const redirect=encodeURIComponent(location.origin+'/#connect');
+ async function authenticate(email,password,signup,returnTo='connect'){
+  const redirect=encodeURIComponent(location.origin+'/#'+(returnTo==='onboarding'?'onboarding':'connect'));
   const response=await request(signup?'/auth/v1/signup?redirect_to='+redirect:'/auth/v1/token?grant_type=password','POST',{email,password});
   if(response.access_token){
    keep(response);
