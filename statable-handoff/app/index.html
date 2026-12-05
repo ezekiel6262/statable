@@ -315,17 +315,9 @@ body.inapp .top,body.bare .top{display:none}
 .ph{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;margin-bottom:22px}
 .ph h1{font-size:clamp(28px,3vw,36px)}
 .ph .sp{flex:1}
-.rail{display:flex;gap:6px;margin-bottom:24px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.rail a{flex:1 0 150px;display:grid;gap:6px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);text-decoration:none;font-size:13.5px;color:var(--ink2);position:relative;overflow:hidden}
-.rail a b{font-weight:600;color:var(--ink);font-size:14px}
-.rail a .pb{height:3px;border-radius:3px;background:var(--paper2);overflow:hidden}.rail a .pb i{display:block;height:100%;background:var(--blue);transition:width .6s}
-.rail a.on{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-s)}
-.rail a.done b::after{content:" ✓";color:var(--ok)}
 @media(max-width:900px){.app{grid-template-columns:1fr;min-height:100vh}.side{display:none}.main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
-.rail{gap:4px;margin-bottom:6px;overflow:visible}.rail a{flex:1 1 0;padding:0;border:0;background:none;box-shadow:none!important}.rail a>span:first-child,.rail a b{display:none}.rail a .pb{height:4px}.rail a.on .pb{background:#d9ddff}
-#railM{display:flex!important}.rail a .pb{background:#dfe2e8}.ph{margin-bottom:16px;gap:10px}.ph>div:first-child{flex-basis:100%}.ph h1{font-size:26px}.ph .sp{display:none}.ph .btn{flex:1}
+.ph{margin-bottom:16px;gap:10px}.ph>div:first-child{flex-basis:100%}.ph h1{font-size:26px}.ph .sp{display:none}.ph .btn{flex:1}
 body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-area-inset-bottom))}}
-#railM{display:none;justify-content:space-between;font-size:13px;color:var(--ink2);margin-bottom:14px}#railM b{color:var(--ink);font-weight:600}
 .tabbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;grid-template-columns:repeat(5,1fr);background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 .tabbar a{display:grid;justify-items:center;gap:3px;padding:6px 0;min-height:52px;text-decoration:none;font-size:11.5px;color:var(--ink3);position:relative;border-radius:12px}
 .tabbar a.on{color:var(--ink)}.tabbar a.on svg{color:var(--blue)}.tabbar a .bd{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:var(--warn);color:#fff;font-size:10.5px;display:grid;place-items:center;padding:0 4px}
@@ -369,7 +361,6 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 <section class="app" id="app">
   <aside class="side" id="side">
     <a class="logo applogo" href="#workspace" aria-label="Statable workspace"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><svg height="20" viewBox="0 -32.5 161.9 33.5" aria-hidden="true"><path transform="scale(0.042)" d="M287 12Q165 12 105.0 -39.0Q45 -90 39 -168L170 -174Q177 -132 203.5 -109.0Q230 -86 288 -86Q333 -86 356.5 -100.5Q380 -115 380 -146Q380 -164 371.5 -176.0Q363 -188 338.5 -197.0Q314 -206 267 -215Q186 -229 140.0 -249.5Q94 -270 75.5 -301.0Q57 -332 57 -378Q57 -452 114.5 -499.0Q172 -546 283 -546Q360 -546 409.5 -521.5Q459 -497 484.5 -456.5Q510 -416 514 -366L384 -360Q382 -398 358.0 -423.0Q334 -448 281 -448Q236 -448 212.5 -430.0Q189 -412 189 -382Q189 -350 211.5 -334.5Q234 -319 294 -309Q376 -297 424.0 -276.0Q472 -255 492.5 -223.5Q513 -192 513 -148Q513 -71 451.5 -29.5Q390 12 287 12ZM802.0 0Q722.0 0 684.5 -36.5Q647.0 -73 647.0 -153V-435H563.0V-534H647.0V-659H775.0V-534H916.0V-435H775.0V-165Q775.0 -127 791.5 -113.0Q808.0 -99 841.0 -99H916.0V0ZM1135.0 12Q1051.0 12 1000.0 -26.0Q949.0 -64 949.0 -134Q949.0 -203 992.0 -242.0Q1035.0 -281 1123.0 -298L1300.0 -333Q1300.0 -447 1197.0 -447Q1151.0 -447 1124.0 -425.5Q1097.0 -404 1088.0 -364L958.0 -370Q974.0 -454 1036.0 -500.0Q1098.0 -546 1197.0 -546Q1311.0 -546 1369.5 -488.5Q1428.0 -431 1428.0 -324V-130Q1428.0 -109 1435.5 -101.0Q1443.0 -93 1458.0 -93H1475.0V0Q1458.0 4 1428.0 4Q1385.0 4 1355.0 -14.0Q1325.0 -32 1317.0 -81V-82Q1297.0 -40 1248.5 -14.0Q1200.0 12 1135.0 12ZM1161.0 -81Q1225.0 -81 1262.5 -118.0Q1300.0 -155 1300.0 -216V-246L1162.0 -218Q1119.0 -209 1100.5 -191.5Q1082.0 -174 1082.0 -146Q1082.0 -81 1161.0 -81ZM1739.0 0Q1659.0 0 1621.5 -36.5Q1584.0 -73 1584.0 -153V-435H1500.0V-534H1584.0V-659H1712.0V-534H1853.0V-435H1712.0V-165Q1712.0 -127 1728.5 -113.0Q1745.0 -99 1778.0 -99H1853.0V0ZM2072.0 12Q1988.0 12 1937.0 -26.0Q1886.0 -64 1886.0 -134Q1886.0 -203 1929.0 -242.0Q1972.0 -281 2060.0 -298L2237.0 -333Q2237.0 -447 2134.0 -447Q2088.0 -447 2061.0 -425.5Q2034.0 -404 2025.0 -364L1895.0 -370Q1911.0 -454 1973.0 -500.0Q2035.0 -546 2134.0 -546Q2248.0 -546 2306.5 -488.5Q2365.0 -431 2365.0 -324V-130Q2365.0 -109 2372.5 -101.0Q2380.0 -93 2395.0 -93H2412.0V0Q2395.0 4 2365.0 4Q2322.0 4 2292.0 -14.0Q2262.0 -32 2254.0 -81V-82Q2234.0 -40 2185.5 -14.0Q2137.0 12 2072.0 12ZM2098.0 -81Q2162.0 -81 2199.5 -118.0Q2237.0 -155 2237.0 -216V-246L2099.0 -218Q2056.0 -209 2037.5 -191.5Q2019.0 -174 2019.0 -146Q2019.0 -81 2098.0 -81ZM2749.0 12Q2693.0 12 2651.0 -12.0Q2609.0 -36 2587.0 -79L2584.0 0H2462.0V-710H2590.0V-458Q2611.0 -494 2652.5 -520.0Q2694.0 -546 2749.0 -546Q2818.0 -546 2868.5 -511.5Q2919.0 -477 2946.5 -414.5Q2974.0 -352 2974.0 -267Q2974.0 -182 2946.5 -119.5Q2919.0 -57 2868.5 -22.5Q2818.0 12 2749.0 12ZM2720.0 -92Q2775.0 -92 2808.0 -138.5Q2841.0 -185 2841.0 -267Q2841.0 -350 2808.5 -396.0Q2776.0 -442 2721.0 -442Q2659.0 -442 2624.5 -396.0Q2590.0 -350 2590.0 -267Q2590.0 -185 2624.5 -138.5Q2659.0 -92 2720.0 -92ZM3176.0 0Q3117.0 0 3082.5 -30.0Q3048.0 -60 3048.0 -126V-710H3176.0V-139Q3176.0 -99 3216.0 -99H3255.0V0ZM3541.0 12Q3461.0 12 3402.0 -22.5Q3343.0 -57 3311.0 -120.0Q3279.0 -183 3279.0 -267Q3279.0 -351 3311.0 -414.0Q3343.0 -477 3401.5 -511.5Q3460.0 -546 3538.0 -546Q3614.0 -546 3671.0 -512.0Q3728.0 -478 3759.5 -414.0Q3791.0 -350 3791.0 -260V-231H3412.0Q3415.0 -161 3450.0 -125.5Q3485.0 -90 3542.0 -90Q3629.0 -90 3653.0 -164L3784.0 -156Q3762.0 -78 3697.5 -33.0Q3633.0 12 3541.0 12ZM3412.0 -317H3659.0Q3654.0 -382 3621.5 -413.5Q3589.0 -445 3538.0 -445Q3486.0 -445 3453.0 -412.0Q3420.0 -379 3412.0 -317Z" fill="currentColor"/></svg></a>
-    <div class="grp">Applicant workspace</div>
     <a href="#workspace" data-r="workspace"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Overview</a>
     <a href="#connect" data-r="connect"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 10h18"/></svg>Wallets</a>
     <a href="#receipts" data-r="receipts"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Receipts<span class="ct" id="ctOpen">0</span></a>
@@ -380,7 +371,6 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
     <div class="wal" id="sideWal"></div>
   </aside>
   <div class="main">
-    <nav class="rail" id="rail" aria-label="Applicant progress"></nav><div id="railM"></div>
 
     <!-- WORKSPACE -->
     <section class="sv" data-view="workspace">
@@ -554,7 +544,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 #eNote{width:100%;resize:vertical}
 @media(max-width:700px){.tbl{font-size:14.5px}.tbl thead{display:none}.tbl tbody{display:block}.tbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"w v" "p o" "d e" "b b";padding:14px 16px;border-bottom:1px solid var(--line);gap:4px 12px;align-items:start}.tbl tr:last-child{border-bottom:0}.tbl td{border:0;padding:0;display:block}.tbl td.hm{display:block}.c-w{grid-area:w}.c-v{grid-area:v;font-weight:600}.c-p{grid-area:p;font-size:13.5px;color:var(--ink2)}.c-o{grid-area:o;font-size:13px;color:var(--ink3)}.c-d{grid-area:d;font-size:13px;color:var(--ink3)}.c-e{grid-area:e;justify-self:end}.c-b{grid-area:b;margin-top:8px}.c-b .btn{width:100%}.who span{display:none}.totbar{display:grid;gap:4px}}
 </style>
-      <div class="ph"><div><p class="faint small">Step 3 and 4 of 5</p><h1>Review receipts</h1></div><span class="sp"></span><a class="btn pri sm" href="#statements">Continue to statement</a></div>
+      <div class="ph"><div><h1>Review receipts</h1></div><span class="sp"></span><a class="btn pri sm" href="#statements">Continue to statement</a></div>
       <form class="card wallet-toolbar" id="receiptDates" hidden>
         <div><label>Period <select id="receiptPreset"><option value="3">Last 3 months</option><option value="12" selected>Last 12 months</option><option value="36">Last 3 years</option><option value="custom">Custom dates</option></select></label><label>From <input id="receiptFrom" type="date" required></label><label>To <input id="receiptTo" type="date" required></label></div>
         <div><button class="btn sm" type="submit">Apply dates</button><button class="btn pri sm" type="button" id="receiptScan">Scan selected dates</button></div>
@@ -629,7 +619,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 @media(max-width:1000px){.sb{grid-template-columns:1fr}}
 @media(max-width:560px){.paper .tt{grid-template-columns:1fr 1fr}.paper .tt div:first-child{grid-column:1/-1}.paper{font-size:12.5px;padding:18px}.paper h2{font-size:19px}.pt th:nth-child(3),.pt td:nth-child(3),.pt th:nth-child(4),.pt td:nth-child(4){display:none}.paperwrap{padding:10px;margin:0 -6px}.paper .ph2 svg{width:32px;height:32px}}
 </style>
-      <div class="ph"><div><p class="faint small">Step 5 of 5</p><h1>Generate a statement</h1></div></div>
+      <div class="ph"><div><h1>Generate a statement</h1></div></div>
       <section class="card wallet-panel" id="statementWorkbench" hidden style="margin-bottom:16px">
         <h3>Prepare freelance income</h3>
         <p class="muted">Review payment purpose and payer identity before including a receipt. A name you enter is an applicant declaration. The Solana sender address is preserved separately.</p>
@@ -1059,7 +1049,7 @@ addEventListener('hashchange',()=>{
 addEventListener('scroll',()=>$('#top').classList.toggle('sc',scrollY>8),{passive:true});
 
 function render(n){
-  rail();sideWal();$('#ctOpen').textContent=openN();$('#tbOpen').textContent=openN();$('#tbOpen').style.display=openN()?'':'none';
+  sideWal();$('#ctOpen').textContent=openN();$('#tbOpen').textContent=openN();$('#tbOpen').style.display=openN()?'':'none';
   if(n==='home')homeStmts();
   if(n==='onboarding')renderOnboarding();
   if(n==='workspace')workspace();
@@ -1285,19 +1275,6 @@ $('#walletSignOut').onclick=async()=>{
   location.reload();
 };
 
-/* ---------- progression rail ---------- */
-function rail(){
-  const reviewed=R.filter(r=>!r.open).length;
-  const st=[
-    ['connect','Prove control',S.signed?100:0,S.signed],
-    ['connect','Period',S.imported?100:S.signed?50:0,S.imported],
-    ['receipts','Review receipts',Math.round(reviewed/R.length*100),openN()===0],
-    ['receipts','Inspect sources',Math.round(reviewed/R.length*100),openN()===0],
-    ['statements','Generate',S.links.length?100:0,S.links.length>0]];
-  const cur=location.hash.slice(1);
-  const ai={connect:S.signed?1:0,receipts:2,statements:4,workspace:-1,payers:-1}[cur];const k=ai>=0?ai:Math.max(0,st.findIndex(x=>!x[3]));$('#railM').innerHTML=`<span>Step ${k+1} of 5 · <b>${st[k][1]}</b></span><span>${st.filter(x=>x[3]).length}/5 done</span>`;
-  $('#rail').innerHTML=st.map((s,i)=>`<a href="#${s[0]}" class="${s[3]?'done':''} ${cur===s[0]&&(i!==1||cur!=='connect')&&(i!==3)?'on':''}"><span>Step ${i+1}</span><b>${s[1]}</b><span class="pb"><i style="width:${s[2]}%"></i></span></a>`).join('');
-}
 function sideWal(){
   $('#sideWal').innerHTML=S.signed?`<b>${S.wallets.length} wallet${S.wallets.length>1?'s':''} proven</b><p class="mono faint" style="margin-top:4px">${S.wallets.map(w=>esc(w.a)).join('<br>')}</p>`:`<b>No wallet proven</b><p class="faint" style="margin:4px 0 8px">Demo data is shown until you sign.</p><a class="btn sm blue" href="#connect" style="color:#fff;background:var(--blue);min-height:36px">Connect</a>`;
   if(!DEMO&&!liveProof)$('#sideWal').innerHTML='<b>No wallet connected</b><p class="faint">Connect Phantom to view live balances.</p><a class="btn sm blue" href="#connect">Connect wallet</a>';
@@ -1588,7 +1565,7 @@ function runImport(){
   if(!DEMO){toast('Connect your wallet before importing.');return}
   const lines=['Fetching signatures for 9WzD…AWWM','Fetching signatures for 8gRt…L3dg','Parsing 10 finalized receipts','Matching 4 receipts to Saved Payer "Acme Studio"','Pricing via CoinGecko daily snapshots','1 receipt unpriced (ORBT): kept visible, left out of fiat totals','Tracing upstream sources: 1 stops at a pooled payout wallet','Done'];
   let i=0;$('#impLog').innerHTML='';$('#impGo').style.display='none';
-  const tick=()=>{$('#impBar').style.width=((i+1)/lines.length*100)+'%';$('#impLog').insertAdjacentHTML('beforeend',`<span>${i===lines.length-1?'✓':'›'} ${esc(lines[i])}</span>`);i++;if(i<lines.length)setTimeout(tick,RM?0:380);else{S.imported=true;$('#impGo').style.display='';rail()}};
+  const tick=()=>{$('#impBar').style.width=((i+1)/lines.length*100)+'%';$('#impLog').insertAdjacentHTML('beforeend',`<span>${i===lines.length-1?'✓':'›'} ${esc(lines[i])}</span>`);i++;if(i<lines.length)setTimeout(tick,RM?0:380);else{S.imported=true;$('#impGo').style.display=''}};
   tick();
 }
 const livePrices=new Map();
@@ -1679,7 +1656,7 @@ function liveImport(range={from:$('#dFrom').value,to:$('#dTo').value}){
   renderScannedActivity();
   const reveal=()=>{
     S.imported=R.length>0;$('#impBar').style.width='100%';
-    $('#impGo').textContent='Review receipts';$('#impGo').style.display=R.length?'':'none';rail();
+    $('#impGo').textContent='Review receipts';$('#impGo').style.display=R.length?'':'none';
   };
   let finished=false;
   scan.onclick=async()=>{
@@ -2109,7 +2086,7 @@ $('#linkBtn').onclick=()=>{
       }else{
         S.links.unshift({url:location.origin+'/demo/#reviewer',exp:days,tpl:'Demo · '+tpl});
       }
-      closeAll();builder();rail();toast(liveProof?'Reviewer link created. Copy it from the statement builder.':'Sample reviewer view added.');
+      closeAll();builder();toast(liveProof?'Reviewer link created. Copy it from the statement builder.':'Sample reviewer view added.');
     }catch(error){status.textContent=error.message;button.disabled=false}
   };
 };
