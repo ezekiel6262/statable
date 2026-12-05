@@ -21,6 +21,9 @@ test('live and demo routes serve separate fixture sets',async t=>{
   assert.match(live,/Select a receipt to inspect its source and supporting evidence/);
   assert.match(live,/Last 3 years/);
   assert.match(live,/Scan selected dates/);
+  assert.match(live,/<details class="scan-signature"><summary>Import a transaction by signature<\/summary>/);
+  assert.match(live,/<tbody id="scannedActivity">/);
+  assert.match(live,/const width=interrupted\?Math.min\(99,percent\):percent/);
   assert.match(live,/Prepare freelance income/);
   const receipts=live.slice(live.indexOf('function receipts(){'),live.indexOf("$$('#rFilter button').forEach"));
   assert.doesNotMatch(receipts,/Freelance earnings|Counts toward earnings/);
