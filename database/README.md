@@ -1,6 +1,6 @@
 # Statable reviewer storage
 
-Apply `reviewer-links.sql`, `account-wallets.sql`, and `reviewer-publication-limits.sql` to the Statable Supabase project before enabling accounts and reviewer links. Reviewer snapshots and the publication limiter are service-role only. Wallet-account backups use owner-scoped Row Level Security.
+Apply `reviewer-links.sql`, `account-wallets.sql`, `reviewer-publication-limits.sql`, and `saved-sources.sql` in that order before enabling the full app. Reviewer snapshots and the publication limiter are service-role only. Wallet-account backups and saved sources use owner-scoped Row Level Security. The account wallet table uses a revision check to prevent stale device writes from overwriting a newer backup.
 
 Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` in Vercel. A legacy `SUPABASE_SERVICE_ROLE_KEY` can replace the secret key. Only the project URL and publishable key are intentionally exposed to browsers. Configure the deployed origin as the Supabase Auth Site URL or an allowed redirect, then verify confirmation and recovery emails. Redeploy after changing environment variables.
 

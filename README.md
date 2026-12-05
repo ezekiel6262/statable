@@ -31,6 +31,8 @@ CoinGecko resolves SPL mints on Solana to asset IDs and supplies historical dail
 
 A Phantom Ed25519 message proves control of a wallet at signing time. Statable scans finalized activity on the wallet and discovered token accounts, checks direct transfers, and preserves the mint, amount, timestamp, and direct sender. The earlier funding lookup shows bounded same-asset observations. Applicant labels and purposes are declarations.
 
+Signed-in users can create wallet- or mint-based rules on Saved Payers. An exact wallet match suggests the saved payer name. A mint match identifies the saved asset only. Categories such as salary, staking rewards and airdrops are applicant-defined and never automatically counted as income. A verified wallet connected while signed in automatically restores account reviews and saves changes. Use Link wallet & save to account to explicitly move a guest workspace into a signed-in account.
+
 ## Build-window scope
 
 Statable had an earlier reference app and a supplied frontend design. The December build adds the live Solana receipt pipeline, historical mint pricing, multi-year review, bounded upstream inspection, Supabase account backups, and expiring reviewer publication. The December commits and contemporaneous project history support the distinction between the reference and this entry.

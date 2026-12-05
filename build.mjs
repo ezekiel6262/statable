@@ -11,6 +11,7 @@ await Promise.all([
 for (const [source, filename] of [
   ['wallet.js', 'wallet.js'],
   ['account.js', 'account.js'],
+  ['source-rules.js', 'source-rules.js'],
 ]) {
   await copyFile(new URL(source, import.meta.url), new URL(filename, output));
 }

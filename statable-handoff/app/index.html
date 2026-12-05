@@ -487,6 +487,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
             <button class="btn sm" id="accountLoad" hidden>Restore from account</button>
           </div>
           <p class="tiny muted" id="accountStatus" role="status"></p>
+          <p class="tiny muted" id="walletSyncStatus" role="status"></p>
         </div>
         <div class="card explain">
           <h3>What a signature proves</h3>
@@ -552,6 +553,14 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 </style>
       <div class="ph"><div><p class="faint small">Reusable sender identities</p><h1>Saved Payers</h1></div></div>
       <div class="pgrid" id="pGrid"></div>
+      <section class="card wallet-panel" id="profileSources" hidden>
+        <h3>Saved sources</h3>
+        <p class="muted">Name a sender wallet or token mint once. Matches help review future payments. They do not prove identity or payment purpose.</p>
+        <p id="profileSourceStatus" class="small muted" role="status"></p>
+        <a class="btn sm" id="profileSourceSignIn" href="#connect" hidden>Sign in or create account</a>
+        <button class="btn pri sm" id="profileSourceAdd" hidden>Add saved source</button>
+        <div class="pgrid" id="profileSourceList" style="margin-top:14px"></div>
+      </section>
       <!-- BEGIN DEMO HTML -->
       <p class="sample" style="margin-top:10px">Sample data from the demo workspace.</p>
       <!-- END DEMO HTML -->
@@ -901,6 +910,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="/wallet.js"></script>
 <script src="/account.js"></script>
+<script src="/source-rules.js"></script>
 <script>
 {
 const DEMO=document.documentElement.dataset.statableMode==='demo'||location.pathname.startsWith('/demo');
@@ -915,14 +925,17 @@ const EARN=new Set(['client','recurring','salary']);
 const EVL={chain:'Verified onchain',doc:'Document supported',decl:'Identified by applicant',warn:'Origin unresolved'};
 let ME=DEMO?'9WzD…AWWM':'';
 let liveProof=null;
-const walletStorageKey=()=> 'statable:review:v1:'+liveProof.address;
+let walletWorkspaceOwner=null;
+let walletSync=null;
+const walletStorageKey=()=> 'statable:review:v1:'+liveProof.address+(walletWorkspaceOwner?':account:'+walletWorkspaceOwner:'');
 function walletWorkspace(){
   return {receipts:R,payers:P,links:S.links,from:$('#dFrom').value,to:$('#dTo').value};
 }
-function saveWalletReview(){
+function saveWalletReview(sync=true){
   if(!liveProof)return;
   try{localStorage.setItem(walletStorageKey(),JSON.stringify(walletWorkspace()))}
   catch{toast('Browser storage is unavailable. Changes are available in this session.')}
+  if(sync)scheduleWalletSync();
 }
 function restoreWalletReview(){
   try{
@@ -933,7 +946,8 @@ function restoreWalletReview(){
 function applyWalletWorkspace(saved){
     if(!saved||!Array.isArray(saved.receipts)||!saved.payers)return false;
     R.splice(0);Object.keys(P).forEach(key=>delete P[key]);
-    R.push(...saved.receipts.filter(r=>/^live-\d+$/.test(r.id)&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&/^\d{2}:\d{2}:\d{2}$/.test(r.time)&&signaturePattern.test(r.sig)));
+    R.push(...saved.receipts.filter(r=>/^live-\d+$/.test(r.id)&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&/^\d{2}:\d{2}:\d{2}$/.test(r.time)&&signaturePattern.test(r.sig))
+      .map((r,index)=>({...r,id:'live-'+index})));
     for(const [key,payer] of Object.entries(saved.payers)){
       if(addressPattern.test(key)&&payer.addr===key&&typeof payer.name==='string')P[key]={...payer,ev:'decl',evt:'Identified by applicant',col:'#2742ff'};
     }
@@ -964,6 +978,7 @@ const P={
 };
 /* END DEMO FIXTURES */
 const S={tpl:'freelance',wallets:[],signed:false,links:[],imported:false,wstep:0};
+let profileSourceRows=[],profileSourceOwner=null,profileSourcePending=null;
 R.forEach(r=>r.usd=r.price==null?null:+(r.amt*r.price).toFixed(2));
 
 const periodRows=()=>liveProof?R.filter(r=>r.date>=$('#dFrom').value&&r.date<=$('#dTo').value):R;
@@ -1025,6 +1040,65 @@ function accountPanel(){
   $('#accountOpen').textContent=user?'Sign out of account':'Create account / Sign in';
   $('#accountSave').hidden=$('#accountLoad').hidden=!(user&&liveProof);
   $('#accountStatus').textContent=user?'Signed in as '+user.email+(liveProof?' · Verified wallet '+liveProof.address:' · Connect and verify a wallet to restore its workspace.'):'Create a live account to keep a backup of receipt reviews and Saved Payers.';
+  if(user)void refreshProfileSources();
+}
+function syncMatches(context){
+  return context===walletSync&&liveProof?.address===context.address&&walletWorkspaceOwner===context.owner&&statableAccount.user()?.id===context.owner;
+}
+function scheduleWalletSync(){
+  const context=walletSync;
+  if(!context||!syncMatches(context))return;
+  context.dirty=true;clearTimeout(context.timer);
+  if(context.ready)context.timer=setTimeout(()=>void flushWalletSync(context),1000);
+}
+function showWalletSync(message){$('#walletSyncStatus').textContent=message}
+function mergeCloudWallet(remote){
+  if(!remote)return;
+  applyWalletWorkspace(mergeWalletWorkspaces(walletWorkspace(),remote));
+  saveWalletReview(false);
+  S.imported=R.length>0;
+  const route=location.hash.slice(1);
+  if(['receipts','statements','payers'].includes(route))render(route);
+}
+async function startWalletSync(){
+  const owner=statableAccount.user()?.id,address=liveProof?.address;
+  if(!owner||!address||walletWorkspaceOwner!==owner)return;
+  const context={owner,address,ready:false,revision:null,busy:false,dirty:false,timer:null};
+  if(walletSync?.owner===owner&&walletSync.address===address&&walletSync.ready){scheduleWalletSync();return}
+  walletSync=context;
+  showWalletSync('Checking account backup…');
+  try{
+    const record=await statableAccount.loadRecord(address);
+    if(!syncMatches(context))return;
+    mergeCloudWallet(record?.workspace);context.revision=record?.revision??null;context.ready=true;
+    if(context.dirty||R.length||S.links.length||Object.keys(P).length)scheduleWalletSync();
+    else showWalletSync('Wallet ready. Receipt changes will be saved to your account.');
+  }catch(error){if(syncMatches(context))showWalletSync('Account backup unavailable. Changes are kept on this browser. Use Link wallet & save to account to retry.')}
+}
+async function flushWalletSync(context){
+  if(!syncMatches(context)||!context.ready||context.busy||!context.dirty)return;
+  context.busy=true;context.dirty=false;
+  showWalletSync('Saving wallet workspace…');
+  let failed=false;
+  try{
+    let next=await statableAccount.saveVersion(context.address,walletWorkspace(),context.revision);
+    if(!syncMatches(context))return;
+    if(next===null){
+      const newer=await statableAccount.loadRecord(context.address);
+      if(!syncMatches(context))return;
+      mergeCloudWallet(newer?.workspace);
+      next=await statableAccount.saveVersion(context.address,walletWorkspace(),newer?.revision??null);
+    }
+    if(!syncMatches(context))return;
+    if(next===null)throw Error('Account changed in another session.');
+    context.revision=next;showWalletSync('Saved to your Statable account.');
+  }catch(error){
+    failed=true;
+    if(syncMatches(context)){context.dirty=true;showWalletSync('Account sync paused. Your changes remain on this browser. Use Link wallet & save to account to retry.')}
+  }finally{
+    context.busy=false;
+    if(!failed&&context.dirty&&syncMatches(context))scheduleWalletSync();
+  }
 }
 $('#accountOpen').onclick=async()=>{
   if(statableAccount.user()){
@@ -1071,8 +1145,11 @@ $('#accountSave').onclick=async e=>{
   if(!liveProof)return;
   const button=e.currentTarget;button.disabled=true;
   try{
-    await statableAccount.save(liveProof.address,walletWorkspace());
-    toast('Receipts, Saved Payers, and reviewer-link controls backed up.');
+    const owner=statableAccount.user()?.id;
+    if(!owner)throw Error('Sign in to link this wallet.');
+    if(walletWorkspaceOwner!==owner&&!confirm('Link this verified wallet and add its current receipt reviews to your signed-in account?'))return;
+    walletWorkspaceOwner=owner;saveWalletReview(false);
+    await startWalletSync();
   }catch(error){toast(error.message)}
   finally{button.disabled=false}
 };
@@ -1358,6 +1435,7 @@ $$('.walbtn').forEach(b=>b.onclick=()=>{
     const button=e.currentTarget,status=$('#connectStatus');button.disabled=true;
     try{
       liveProof=await linkWallet(statableAccount.user()?.id);ME=liveProof.address;
+      walletWorkspaceOwner=statableAccount.user()?.id??null;
       R.splice(0);Object.keys(P).forEach(key=>delete P[key]);S.links=[];
       S.wallets=[{n:'Phantom',a:ME,t:liveProof.issued}];S.signed=true;S.imported=false;S.wstep=1;
       const now=new Date().toISOString().slice(0,10);
@@ -1375,6 +1453,7 @@ $$('.walbtn').forEach(b=>b.onclick=()=>{
         const note=$(selector);if(note)note.textContent='Live Solana workspace';
       }
       closeAll();accountPanel();location.hash='workspace';toast('Live wallet control verified');
+      if(walletWorkspaceOwner)void startWalletSync();
     }catch(error){status.textContent=error.message;button.disabled=false}
   };
 });
@@ -1586,8 +1665,12 @@ function receipts(){
   $('#receiptFrom').value=receiptRange.from;$('#receiptTo').value=receiptRange.to;
   const q=$('#rSearch').value.trim().toLowerCase();
   const scoped=liveProof?receiptsInRange(R,receiptRange):R;
-  const list=scoped.filter(r=>rf==='all'||(rf==='open'&&r.open)||(rf==='reviewed'&&!r.open)||(rf==='unpriced'&&r.usd===null)).filter(r=>!q||[r.sender,r.from,r.sig,r.asset,PUR[r.purpose]].some(value=>String(value).toLowerCase().includes(q)));
-  $('#rBody').innerHTML=list.map(r=>`<tr class="rw" data-id="${r.id}" tabindex="0"><td class="num c-d" style="white-space:nowrap">${fdate(r.date)}</td><td class="c-w"><span class="who">${esc(r.sender===r.from?'Unidentified sender':r.sender)}<span class="mono">${esc(r.from)}</span></span></td><td class="c-p">${esc(PUR[r.purpose])}<br><span class="tiny faint">${r.open?'Needs review':'Reviewed'}</span></td><td class="hm c-e">${r.stop?chip('warn'):r.usd==null&&r.purpose!=='swap'?chip('warn','Unpriced'):chip(r.sev)}</td><td class="r num c-o">${orig(r)}</td><td class="r num c-v">${usd(r.usd)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted" style="padding:28px;text-align:center">No loaded receipts match. '+(liveProof?'Scan the selected dates to look for more activity.':DEMO?'':'Connect a wallet to see live receipts.')+'</td></tr>';
+  const list=scoped.filter(r=>rf==='all'||(rf==='open'&&r.open)||(rf==='reviewed'&&!r.open)||(rf==='unpriced'&&r.usd===null)).filter(r=>!q||
+    [r.sender,r.from,r.sig,r.asset,PUR[r.purpose],...(liveProof?savedSourceMatches(profileSourceRows,r).map(rule=>rule.name):[])].some(value=>String(value).toLowerCase().includes(q)));
+  $('#rBody').innerHTML=list.map(r=>{
+    const match=liveProof?savedSourceMatches(profileSourceRows,r)[0]:null;
+    return `<tr class="rw" data-id="${r.id}" tabindex="0"><td class="num c-d" style="white-space:nowrap">${fdate(r.date)}</td><td class="c-w"><span class="who">${esc(r.sender===r.from?'Unidentified sender':r.sender)}<span class="mono">${esc(r.from)}</span></span>${match?`<small class="tiny">${match.match_kind==='wallet'?'Saved sender':'Saved token'} · ${esc(match.name)}</small>`:''}</td><td class="c-p">${esc(PUR[r.purpose])}<br><span class="tiny faint">${r.open?'Needs review':'Reviewed'}</span></td><td class="hm c-e">${r.stop?chip('warn'):r.usd==null&&r.purpose!=='swap'?chip('warn','Unpriced'):chip(r.sev)}</td><td class="r num c-o">${orig(r)}</td><td class="r num c-v">${usd(r.usd)}</td></tr>`;
+  }).join('')||'<tr><td colspan="6" class="muted" style="padding:28px;text-align:center">No loaded receipts match. '+(liveProof?'Scan the selected dates to look for more activity.':DEMO?'':'Connect a wallet to see live receipts.')+'</td></tr>';
   const stats=`Showing ${list.length} of ${scoped.length} loaded receipts · ${scoped.filter(r=>r.open).length} need review · ${scoped.filter(r=>r.usd===null&&r.purpose!=='swap').length} unpriced`;
   $('#rTot').textContent=stats;
   if(liveProof){
@@ -1677,24 +1760,38 @@ function openDrawer(id,mode){
       if(liveProof&&['salary','own','swap'].includes(purpose)){toast('This classification requires additional evidence or different transaction mechanics.');return}
       if(liveProof&&name!==r.sender)r.sev='decl';
       r.sender=name;r.count=EARN.has(purpose)&&(count?count.checked:r.count&&r.purpose===purpose);r.purpose=purpose;
-      if(liveProof)r.note=$('#eNote').value.trim();
+      if(liveProof){r.note=$('#eNote').value.trim();r.editedAt=new Date().toISOString()}
       r.open=false;r.override=true;saveWalletReview();closeAll();toast('Receipt-level correction saved');render(location.hash.slice(1));
     };
     if($('#ePayer'))$('#ePayer').onclick=()=>{const n=$('#eSender').value.trim();if(n){p.name=n;R.filter(x=>x.payer===r.payer&&!x.override).forEach(x=>x.sender=n)}saveWalletReview();closeAll();toast('Saved payer updated. Individual overrides kept.');render(location.hash.slice(1))};
     $('#eAttach').onclick=()=>{r.recs.push(['doc','Uploaded record (demo).pdf']);openDrawer(r.id);toast('Record attached')};
     if(liveProof){
       $('#eAttach').disabled=true;
-      if(!p){
+      for(const rule of savedSourceMatches(profileSourceRows,r)){
+        const suggestion=document.createElement('div');
+        suggestion.className='note';
+        suggestion.textContent=(rule.match_kind==='wallet'?'Saved sender match: ':'Saved mint match: ')+rule.name+' · '+sourceCategories[rule.category].label+' · Applicant-defined';
+        if(rule.match_kind==='wallet'){
+          const useName=document.createElement('button');
+          useName.className='btn sm';useName.textContent='Use payer name';
+          useName.onclick=()=>{$('#eSender').value=rule.name};suggestion.append(' ',useName);
+        }
+        const purpose=sourceCategories[rule.category].purpose;
+        if(purpose){
+          const usePurpose=document.createElement('button');
+          usePurpose.className='btn sm';usePurpose.textContent='Use suggested purpose';
+          usePurpose.onclick=()=>{$('#ePur').value=purpose;$('#ePur').onchange()};suggestion.append(' ',usePurpose);
+        }
+        $('#eSender').closest('label').after(suggestion);
+      }
+      if(!p&&statableAccount.user()){
         const button=document.createElement('button');
-        button.className='btn';button.textContent='Save payer for future matches';
+        button.className='btn';button.textContent='Save sender to profile';
         $('#eSave').after(button);
         button.onclick=()=>{
           const name=$('#eSender').value.trim();
-          if(!name||name===r.from){toast('Enter a payer name first');return}
-          if(!addressPattern.test(r.from)||P[r.from]){toast('Use the existing Saved Payer or correct this receipt.');return}
-          P[r.from]={name,addr:r.from,ev:'decl',evt:'Identified by applicant',past:false,future:true,col:'#2742ff'};
-          Object.assign(r,{payer:r.from,sender:name,sev:'decl'});
-          saveWalletReview();closeAll();render(location.hash.slice(1));toast('Saved payer for future exact-address matches');
+          const existing=profileSourceRows.find(rule=>rule.match_kind==='wallet'&&rule.address===r.from);
+          closeAll();sourceEditor(existing||null,{address:r.from,name:name===r.from?'':name});
         };
       }
     }
@@ -1707,6 +1804,7 @@ $('#dClose').onclick=closeAll;$('#scrim').onclick=closeAll;addEventListener('key
 
 /* ---------- payers ---------- */
 function payers(){
+  if(!DEMO){$('#pGrid').hidden=true;renderProfileSources();void refreshProfileSources();return}
   $('#pGrid').innerHTML=Object.entries(P).map(([k,p])=>{const m=R.filter(r=>r.payer===k),ov=m.filter(r=>r.override).length;return `<div class="card payer"><div class="hd"><span class="av" style="background:${p.col}18;color:${p.col}">${esc(p.name[0])}</span><div><h3>${esc(p.name)}</h3><span class="mono tiny faint">${esc(p.addr)}</span></div><span style="margin-left:auto">${chip(p.ev,p.evt)}</span></div><dl class="kv"><dt>Matches</dt><dd>${m.length} receipt${m.length===1?'':'s'} · ${usd(sum(m.filter(r=>r.usd!=null)))}</dd><dt>Overrides</dt><dd>${ov?`${ov} receipt-level correction${ov>1?'s':''} kept`:'None'}</dd></dl>${p.shared?`<div class="note">This is a shared payout address. The label stays on one receipt until evidence supports a broader attribution.</div>`:`<label class="tg"><input type="checkbox" data-k="${k}" data-o="past" ${p.past?'checked':''}>Apply to past exact-address matches</label><label class="tg"><input type="checkbox" data-k="${k}" data-o="future" ${p.future?'checked':''}>Apply to future matches</label>`}</div>`}).join('');
   $$('#pGrid input').forEach(i=>i.onchange=()=>{const p=P[i.dataset.k];p[i.dataset.o]=i.checked;
     if(liveProof&&i.dataset.o==='past'&&i.checked)for(const r of R){
@@ -1714,6 +1812,59 @@ function payers(){
     }
     saveWalletReview();toast(`${p.name}: ${i.dataset.o} matches ${i.checked?'on':'off'}`)});
 }
+function renderProfileSources(message=''){
+  const owner=statableAccount.user()?.id;
+  $('#profileSources').hidden=DEMO;
+  $('#profileSourceAdd').hidden=!owner;
+  $('#profileSourceSignIn').hidden=!!owner;
+  $('#profileSourceStatus').textContent=message||(owner?'Saved to your Statable account.':'Sign in before adding a saved wallet or mint.');
+  $('#profileSourceList').innerHTML=owner?profileSourceRows.map((rule,index)=>`<div class="card payer"><div class="hd"><div><h3>${esc(rule.name)}</h3><small>${rule.match_kind==='wallet'?'Sender wallet':'Token mint'} · ${esc(sourceCategories[rule.category].label)}</small></div></div><p class="mono tiny" style="overflow-wrap:anywhere">${esc(rule.address)}</p>${rule.details?`<p class="small muted">${esc(rule.details)}</p>`:''}<div class="wnav"><button class="btn sm" data-edit-source="${index}">Edit</button><button class="btn sm" data-toggle-source="${index}">${rule.enabled?'Pause matching':'Resume matching'}</button></div></div>`).join(''):'';
+  $$('[data-edit-source]').forEach(button=>button.onclick=()=>sourceEditor(profileSourceRows[Number(button.dataset.editSource)]));
+  $$('[data-toggle-source]').forEach(button=>button.onclick=async()=>{
+    const rule=profileSourceRows[Number(button.dataset.toggleSource)];
+    button.disabled=true;
+    try{await statableAccount.saveSource({...rule,enabled:!rule.enabled});await refreshProfileSources(true)}
+    catch(error){renderProfileSources(error.message)}
+  });
+}
+async function refreshProfileSources(force=false){
+  if(DEMO)return;
+  const owner=statableAccount.user()?.id;
+  if(!owner){profileSourceRows=[];profileSourceOwner=null;return}
+  if(profileSourceOwner===owner&&!force)return;
+  if(profileSourcePending&&!force)return profileSourcePending;
+  profileSourcePending=(async()=>{
+    try{
+      const rows=await statableAccount.savedSources();
+      if(statableAccount.user()?.id!==owner)return;
+      profileSourceRows=rows.filter(rule=>Object.hasOwn(sourceCategories,rule.category));
+      profileSourceOwner=owner;
+      if(location.hash==='#payers')renderProfileSources();
+      if(location.hash==='#receipts')receipts();
+    }catch(error){if(location.hash==='#payers')renderProfileSources(error.message)}
+    finally{profileSourcePending=null}
+  })();
+  return profileSourcePending;
+}
+function sourceEditor(rule,prefill={}){
+  if(DEMO||!statableAccount.user()){toast('Sign in to save a source to your profile.');return}
+  modal(`<h3>${rule?'Edit saved source':'Add saved source'}</h3><form id="profileSourceForm"><label class="f">Match by<select name="kind" ${rule?'disabled':''}><option value="wallet">Sender wallet address</option><option value="mint" ${rule?.match_kind==='mint'?'selected':''}>Token mint address</option></select></label><label class="f">Solana address<input name="address" required maxlength="44" value="${esc(rule?.address||prefill.address||'')}" ${rule?'readonly':''}></label><label class="f">Display name<input name="name" required maxlength="100" value="${esc(rule?.name||prefill.name||'')}"></label><label class="f">Category<select name="category">${Object.entries(sourceCategories).map(([key,value])=>`<option value="${key}" ${(rule?.category||'other')===key?'selected':''}>${value.label}</option>`).join('')}</select></label><label class="f">Notes<input name="details" maxlength="500" value="${esc(rule?.details||'')}"></label><p class="tiny muted">A mint match identifies an asset, even when someone else sends it. Salary and staking labels do not establish the payment purpose.</p><div class="wnav"><button class="btn" type="button" data-x>Cancel</button><button class="btn pri">Save to profile</button></div><p id="profileSourceMessage" role="status"></p></form>`);
+  $('#profileSourceForm').onsubmit=async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button:not([type])'),status=$('#profileSourceMessage');
+    const address=form.elements.address.value.trim(),name=form.elements.name.value.trim(),kind=rule?.match_kind||form.elements.kind.value;
+    try{decode58(address)}catch{status.textContent='Enter a valid Solana address.';return}
+    if(!name){status.textContent='Enter a display name.';return}
+    if(!rule&&profileSourceRows.some(source=>source.address===address&&source.match_kind===kind)){status.textContent='A rule already exists for this address. Edit it on Saved Payers.';return}
+    button.disabled=true;
+    try{
+      await statableAccount.saveSource({match_kind:kind,address,name,category:form.elements.category.value,details:form.elements.details.value.trim(),enabled:rule?.enabled??true});
+      await refreshProfileSources(true);closeAll();toast('Saved to your Statable profile.');
+    }catch(error){status.textContent=error.message}
+    finally{button.disabled=false}
+  };
+}
+$('#profileSourceAdd').onclick=()=>sourceEditor(null);
 
 /* ---------- statements ---------- */
 const TPL=[['freelance','Freelance Proof','What did this applicant earn from freelance work in the period?',1],['sof','Full Source-of-Funds','What came in, where it came from, and how it was treated.',1],['nomad','Nomad Proof','Recurring or documented income for residency. Expansion.',0],['gift','Gift Statement','Gifts received, who gave them, and what supports it. Expansion.',0]];

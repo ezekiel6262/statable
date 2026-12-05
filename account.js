@@ -70,12 +70,28 @@ const statableAccount=(()=>{
   try{if(session)await request('/auth/v1/logout','POST',undefined,session.access_token)}
   finally{keep(null)}
  }
- async function save(address,workspace){
-  await request('/rest/v1/statable_account_wallets?on_conflict=user_id,address','POST',{address,workspace},await token(),'resolution=merge-duplicates,missing=default,return=minimal');
+ async function loadRecord(address){
+  const rows=await request('/rest/v1/statable_account_wallets?'+new URLSearchParams({address:'eq.'+address,select:'workspace,revision',limit:'1'}),'GET',undefined,await token());
+  return rows[0]??null;
  }
  async function load(address){
-  const rows=await request('/rest/v1/statable_account_wallets?'+new URLSearchParams({address:'eq.'+address,select:'workspace',limit:'1'}),'GET',undefined,await token());
-  return rows[0]?.workspace??null;
+  return (await loadRecord(address))?.workspace??null;
+ }
+ async function saveVersion(address,workspace,revision){
+  const bearer=await token();
+  if(revision===null){
+   const rows=await request('/rest/v1/statable_account_wallets?on_conflict=user_id,address&select=revision','POST',{address,workspace},bearer,'resolution=ignore-duplicates,missing=default,return=representation');
+   return rows[0]?.revision??null;
+  }
+  const query=new URLSearchParams({address:'eq.'+address,revision:'eq.'+revision,select:'revision'});
+  const rows=await request('/rest/v1/statable_account_wallets?'+query,'PATCH',{workspace,revision:revision+1},bearer,'return=representation');
+  return rows[0]?.revision??null;
+ }
+ async function savedSources(){
+  return request('/rest/v1/statable_saved_sources?select=match_kind,address,name,category,details,enabled&order=name.asc','GET',undefined,await token());
+ }
+ async function saveSource(source){
+  await request('/rest/v1/statable_saved_sources?on_conflict=user_id,match_kind,address','POST',source,await token(),'resolution=merge-duplicates,missing=default,return=minimal');
  }
  async function publish(statement){
   const response=await fetch('/api/reviewer-links',{
@@ -86,5 +102,5 @@ const statableAccount=(()=>{
   if(!response.ok)throw Error(data.error||'Unable to publish the statement.');
   return data;
  }
- return {authenticate,restore,user,signOut,save,load,publish,sendRecovery,resetPassword};
+ return {authenticate,restore,user,signOut,saveVersion,loadRecord,load,publish,sendRecovery,resetPassword,savedSources,saveSource};
 })();
