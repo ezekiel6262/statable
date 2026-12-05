@@ -46,6 +46,13 @@ test('live and demo routes serve separate fixture sets',async t=>{
   assert.doesNotMatch(demo,/id="v-onboarding"/);
   assert.match(demo,/data-statable-mode="demo"/);
   assert.match(demo,/id:'r1',date:/);
+  assert.match(demo,/Fictional signed gift declaration/);
+  assert.doesNotMatch(live,/Fictional signed gift declaration/);
+  const templatesResponse=await fetch(origin+'/statement-templates.js');
+  assert.equal(templatesResponse.status,200);
+  const templateSource=await templatesResponse.text();
+  assert.match(templateSource,/Nomad Proof/);
+  assert.match(templateSource,/Gift Statement/);
   assert.match(demo,/<h3>What an explorer shows<\/h3>/);
   assert.match(demo,/Sample data from the demo workspace\. Select any receipt/);
   assert.doesNotMatch(demo,/Select a receipt to inspect its source and supporting evidence/);

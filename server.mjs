@@ -11,6 +11,7 @@ const assets = new Map([
   ['/wallet.js', ['wallet.js', 'text/javascript; charset=utf-8']],
   ['/account.js', ['account.js', 'text/javascript; charset=utf-8']],
   ['/source-rules.js', ['source-rules.js', 'text/javascript; charset=utf-8']],
+  ['/statement-templates.js', ['statement-templates.js', 'text/javascript; charset=utf-8']],
 ]);
 
 export function start(port = 3000) {

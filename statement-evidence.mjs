@@ -1,9 +1,10 @@
 import wallet from './wallet.js';
 import {historicalPrice} from './market-data.mjs';
+import templates from './statement-templates.js';
 
 const {verifyProof,parseAnyReceipt,signaturePattern,addressPattern}=wallet;
 const purposes=new Set(['client','recurring','grant','gift','reward','reimb','unknown']);
-const templateNames={freelance:'Freelance Proof',sof:'Full Source-of-Funds'};
+const {statementTemplates,matchesFocusedStatement}=templates;
 const day=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
 export const maxVerifiedReceipts=20;
 
@@ -20,7 +21,7 @@ export async function fetchFinalizedTransaction(signature,request=fetch){
 
 export async function verifyStatement(input,{now=Date.now,transaction=fetchFinalizedTransaction,price=historicalPrice,accountId}={}){
   const {template,from,to,proof,receipts,showAddresses}=input??{};
-  if(!Object.hasOwn(templateNames,template)||!day(from)||!day(to)||from>to||
+  if(!Object.hasOwn(statementTemplates,template)||!day(from)||!day(to)||from>to||
     !Array.isArray(receipts)||!receipts.length||receipts.length>maxVerifiedReceipts){
     throw Error('Select a valid reporting period with 1 to '+maxVerifiedReceipts+' receipts.');
   }
@@ -35,6 +36,7 @@ export async function verifyStatement(input,{now=Date.now,transaction=fetchFinal
     throw Error('Reconnect and sign a fresh wallet-control message to publish.');
   }
   const signatures=new Set();
+  const focused=Boolean(statementTemplates[template].total);
   for(const row of receipts){
     if(!row||typeof row.signature!=='string'||!signaturePattern.test(row.signature)||signatures.has(row.signature)||
       typeof row.name!=='string'||row.name.length>100||!purposes.has(row.purpose)||typeof row.count!=='boolean'||
@@ -42,6 +44,7 @@ export async function verifyStatement(input,{now=Date.now,transaction=fetchFinal
       throw Error('Statement contains an invalid or duplicate receipt.');
     }
     signatures.add(row.signature);
+    if(focused&&!matchesFocusedStatement(template,row))throw Error('A receipt purpose does not match this statement.');
   }
   const priceCache=new Map();
   const results=[];
@@ -71,8 +74,9 @@ export async function verifyStatement(input,{now=Date.now,transaction=fetchFinal
     if(!Number.isSafeInteger(cents))throw Error('The total exceeds supported reporting precision.');
     return cents;
   };
-  return {version:2,template,title:templateNames[template],from,to,verifiedAt:new Date(now()).toISOString(),walletProofAt:proof.issued,
+  return {version:2,template,title:statementTemplates[template].title,from,to,verifiedAt:new Date(now()).toISOString(),walletProofAt:proof.issued,
     ...(disclose?{wallet:proof.address}:{}),rows:template==='freelance'?results.filter(row=>row.count):results,
     earningsCents:add(results.filter(row=>row.count)),externalCents:template==='sof'?add(results):null,
-    unpriced:results.filter(row=>row.cents===null&&(template==='sof'||row.count)).length};
+    ...(focused?{statementCents:add(results)}:{}),
+    unpriced:results.filter(row=>row.cents===null&&(focused||template==='sof'||row.count)).length};
 }

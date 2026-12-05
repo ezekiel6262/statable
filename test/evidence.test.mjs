@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {historicalPrice,tokenMetadata} from '../market-data.mjs';
 import {verifyStatement} from '../statement-evidence.mjs';
 import {createReviewerHandler} from '../reviewer-links.mjs';
+import templates from '../statement-templates.js';
 
 const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const time=Date.parse('2026-12-04T12:00:00Z');
@@ -56,6 +57,25 @@ test('missing CoinGecko quote remains explicitly unpriced',async()=>{
   assert.equal(verified.rows[0].cents,null);
   assert.equal(verified.unpriced,1);
   assert.equal(verified.earningsCents,0);
+});
+
+test('gift and nomad statements verify their own receipts and keep unpriced months visible',async()=>{
+  const {snapshot,deps}=await input();
+  const [source]=snapshot.receipts;
+  const gift=await verifyStatement({...snapshot,template:'gift',receipts:[{
+    ...source,purpose:'gift',count:false,note:'Sibling · relocation gift'
+  }]},deps);
+  assert.equal(gift.statementCents,15000);
+  assert.equal(gift.earningsCents,0);
+  assert.equal(gift.rows[0].note,'Sibling · relocation gift');
+  const nomad=await verifyStatement({...snapshot,template:'nomad',receipts:[{
+    ...source,purpose:'recurring',count:false
+  }]},{...deps,price:async()=>({status:502})});
+  assert.equal(nomad.unpriced,1);
+  assert.deepEqual(templates.statementMonths(nomad.rows),[{month:'2026-12',cents:0,receipts:1,unpriced:1}]);
+  for(const template of ['gift','nomad']){
+    await assert.rejects(()=>verifyStatement({...snapshot,template},deps),/does not match/);
+  }
 });
 
 test('verified snapshots preserve applicant notes as text without using them to calculate value',async()=>{
