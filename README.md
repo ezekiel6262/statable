@@ -2,7 +2,7 @@
 
 Statable turns reviewed Solana receipts into Freelance Proof, Nomad Proof, Gift Statement, or Full Source-of-Funds for an application reviewer. The evidence records what happened onchain, the applicant's explanation, and the USD valuation or price gap.
 
-[Production](https://statable-proof.vercel.app/) · [Live onboarding](https://statable-proof.vercel.app/onboarding/) · [Demo workspace](https://statable-proof.vercel.app/demo/) · [Sample reviewer view](https://statable-proof.vercel.app/demo/#reviewer)
+[Production](https://statable-proof.vercel.app/) · [Live onboarding](https://statable-proof.vercel.app/onboarding/) · [Demo workspace](https://statable-proof.vercel.app/demo/) · [Sample reviewer view](https://statable-proof.vercel.app/demo/#reviewer) · [Demo video](https://statable-proof.vercel.app/demovideo)
 
 ## Judge walkthrough
 

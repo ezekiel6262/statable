@@ -12,6 +12,12 @@ const assets = new Map([
   ['/account.js', ['account.js', 'text/javascript; charset=utf-8']],
   ['/source-rules.js', ['source-rules.js', 'text/javascript; charset=utf-8']],
   ['/statement-templates.js', ['statement-templates.js', 'text/javascript; charset=utf-8']],
+  ['/demovideo', ['demovideo/index.html', 'text/html; charset=utf-8']],
+  ['/demovideo/', ['demovideo/index.html', 'text/html; charset=utf-8']],
+  ['/demovideo/index.html', ['demovideo/index.html', 'text/html; charset=utf-8']],
+  ['/demovideo/statable-demo.mp4', ['demovideo/statable-demo.mp4', 'video/mp4']],
+  ['/demovideo/captions.vtt', ['demovideo/captions.vtt', 'text/vtt; charset=utf-8']],
+  ['/demovideo/poster.jpg', ['demovideo/poster.jpg', 'image/jpeg']],
 ]);
 
 export function start(port = 3000) {

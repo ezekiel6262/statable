@@ -1,0 +1,91 @@
+WEBVTT
+
+00:00:00.250 --> 00:00:02.455
+A wallet shows that money moved.
+
+00:00:02.455 --> 00:00:12.743
+When a reviewer asks where it came from, the explorer leaves you to piece together who paid you, what the payment was for, and what it was worth.
+
+00:00:12.743 --> 00:00:15.682
+Statable turns that work into a source-of-funds statement.
+
+00:00:16.292 --> 00:00:24.709
+In the live product, create a Statable account and verify control of your Solana wallet with a Phantom message signature.
+
+00:00:24.709 --> 00:00:29.339
+Statable can then scan a selected period for finalized incoming transfers.
+
+00:00:29.339 --> 00:00:33.548
+Let's walk through the public demo, which uses fictional receipts.
+
+00:00:34.167 --> 00:00:40.948
+Open Receipts to see original token amounts, payment classifications, and available historical dollar values.
+
+00:00:40.948 --> 00:00:43.370
+CoinGecko supplies the historical prices.
+
+00:00:43.370 --> 00:00:50.151
+A receipt with no price stays visible and doesn't contribute to the dollar total.
+
+00:00:50.792 --> 00:00:54.372
+This payment came through a shared payout wallet.
+
+00:00:54.372 --> 00:00:59.295
+Statable shows the direct sender and how far the trail goes.
+
+00:00:59.295 --> 00:01:02.428
+Here, the exact upstream origin is unresolved.
+
+00:01:02.428 --> 00:01:07.352
+The payment purpose and applicant explanation sit alongside the observed evidence.
+
+00:01:07.958 --> 00:01:14.860
+If a recurring client sends a travel reimbursement, review that receipt and set its purpose to reimbursement.
+
+00:01:14.860 --> 00:01:22.574
+This correction applies to the individual receipt, while the saved sender identity can still be reused for future matches.
+
+00:01:23.208 --> 00:01:24.874
+Save the receipt-level correction.
+
+00:01:24.874 --> 00:01:29.453
+The reimbursement stays in the record and out of freelance earnings.
+
+00:01:29.453 --> 00:01:34.032
+This keeps the statement tied to the purpose of each payment.
+
+00:01:34.667 --> 00:01:38.849
+In Statements, choose a template and preview the disclosure.
+
+00:01:38.849 --> 00:01:41.638
+Freelance Proof focuses on eligible earnings.
+
+00:01:41.638 --> 00:01:50.003
+Full Source of Funds shows the wider receipt history, including own-wallet transfers, which are excluded from new funds.
+
+00:01:50.625 --> 00:01:58.617
+Nomad Proof groups reviewed recurring receipts by month, so a reviewer can see the payment pattern and spot valuation gaps.
+
+00:01:59.250 --> 00:02:05.639
+Gift Statement shows the gifts received, the declared donor, and any disclosed context.
+
+00:02:05.639 --> 00:02:09.570
+The applicant's explanation stays labeled as a declaration.
+
+00:02:10.208 --> 00:02:15.341
+Export a PDF, or create a reviewer link with an expiration date.
+
+00:02:15.341 --> 00:02:17.479
+A link can be revoked.
+
+00:02:17.479 --> 00:02:22.184
+In the public demo, this action opens the sample sharing flow.
+
+00:02:22.792 --> 00:02:29.469
+From the reviewer view, open Inspect Source to check the evidence behind an individual receipt.
+
+00:02:29.469 --> 00:02:32.585
+Statable makes the statement easier to review.
+
+00:02:32.585 --> 00:02:36.592
+The recipient decides whether the evidence meets their requirements.
