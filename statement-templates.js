@@ -13,11 +13,13 @@ function fillStatementCurrencies(select,currencies=statementCurrencies){
 }
 
 const statementTemplates={
+  income:{title:'Income Statement',description:'Reviewed incoming payments you confirmed as income.'},
   freelance:{title:'Freelance Proof',description:'Reviewed payments included in freelance earnings.'},
   sof:{title:'Full Source-of-Funds',description:'What came in, where it came from, and how it was treated.'},
   nomad:{title:'Nomad Proof',description:'Confirmed recurring payments by month for remote-work or residency applications.',total:'Priced recurring payments'},
   gift:{title:'Gift Statement',description:'Reviewed gifts, declared donors, and the evidence for each receipt.',total:'Priced gifts received'}
 };
+const isEarningsStatement=template=>template==='income'||template==='freelance';
 
 function matchesFocusedStatement(template,row){
   return template==='nomad'?row.purpose==='recurring':template==='gift'&&row.purpose==='gift';
@@ -76,4 +78,4 @@ function nomadConsistency(rows,from,to){
   };
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={statementCurrencies,statementTemplates,matchesFocusedStatement,statementMonths,nomadConsistency};
+if(typeof module!=='undefined'&&module.exports)module.exports={statementCurrencies,statementTemplates,isEarningsStatement,matchesFocusedStatement,statementMonths,nomadConsistency};

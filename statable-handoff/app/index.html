@@ -448,7 +448,13 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 @media(max-width:560px){.wallet-toolbar,.wallet-panel{padding:14px}.wallet-table th,.wallet-table td{padding:9px 5px}.wallet-amount{white-space:normal;overflow-wrap:anywhere}.wallet-table th{font-size:12px}}
 </style>
       <div class="ph"><div><p class="faint small" id="workspaceMode"></p><h1 id="workspaceTitle">Wallet overview</h1></div><span class="sp"></span><a class="btn sm" href="#connect">Profile &amp; wallets</a><a class="btn pri sm" href="#statements">Statements</a></div>
-      <section class="card panel" id="walletWelcome" hidden><h3>Connect a wallet to see balances and activity</h3><p class="muted">Verify your Solana wallet with Phantom. No transaction or transfer is required.</p><a class="btn pri" href="#connect">Connect wallet</a></section>
+      <section class="card panel" id="walletWelcome" hidden><h3>Connect your wallet to see your income</h3><p class="muted">Verify your Solana wallet with Phantom to load incoming payments for review.</p><a class="btn pri" href="#connect">Connect wallet</a></section>
+      <section class="card wallet-panel" id="incomeOverview" hidden style="margin-bottom:14px">
+        <h3>Income for the selected period</h3>
+        <p id="incomeCoverage" class="muted small" role="status"></p>
+        <div class="kpis" id="incomeTotals" style="margin-top:12px"></div>
+        <div class="wnav"><a class="btn pri" id="incomeStatementAction" href="#statements">Generate Income Statement</a><a class="btn" id="incomeReview" href="#receipts">Review receipts</a><a class="btn" id="incomeScan" href="#connect">Manage receipt scan</a></div>
+      </section>
       <section class="wallet-board" id="walletOverview" hidden>
         <div class="card wallet-toolbar"><div><strong>Activity period</strong><span class="wallet-window" id="portfolioWindow">Last 1 year</span></div><div class="wallet-actions"><a class="btn sm" id="overviewImport" href="#connect">Import receipts</a><button class="btn sm" id="overviewRefresh">Refresh wallet</button></div></div>
         <div id="portfolioStatus" class="wallet-status" role="status"></div>
@@ -1051,7 +1057,7 @@ const P={
  kestrel:{name:'Kestrel Agency',addr:'PoOLpy…v9Xe (shared payout)',ev:'decl',evt:'Identified by applicant',past:false,future:false,col:'#e5481b',shared:true}
 };
 /* END DEMO FIXTURES */
-const S={tpl:'freelance',wallets:[],signed:false,links:[],imported:false,wstep:0};
+const S={tpl:'income',wallets:[],signed:false,links:[],imported:false,wstep:0};
 let profileSourceRows=[],profileSourceOwner=null,profileSourcePending=null;
 R.forEach(r=>r.usd=r.price==null?null:+(r.amt*r.price).toFixed(2));
 
@@ -1136,6 +1142,33 @@ function pendingPreviewPeriod(){
   }catch{}
   return null;
 }
+async function enterIncomeWorkspace(land=true){
+  const user=statableAccount.user();
+  if(!user)return;
+  if(!liveProof){
+    try{
+      const saved=JSON.parse(sessionStorage.getItem('statable:income-wallet'));
+      if(saved?.accountId===user.id&&saved.origin===location.origin&&await verifyProof(saved)&&statableAccount.user()?.id===user.id){
+        activateLiveWallet(saved,user.id);
+      }
+    }catch{}
+  }
+  if(statableAccount.user()?.id===user.id){
+    if(land)openFromOnboarding('workspace');
+    else if(APP.includes(location.hash.slice(1)))render(location.hash.slice(1));
+  }
+}
+function startIncomeScan(){
+  const dates=pendingPreviewPeriod();
+  if(dates){
+    $('#dFrom').value=dates.from;$('#dTo').value=dates.to;
+    if(statementCurrencies.includes(dates.currency))reporting.value=scanReporting.value=dates.currency;
+    try{sessionStorage.removeItem('statable:preview-period')}catch{}
+  }
+  openFromOnboarding('workspace');
+  liveImport();
+  incomeOverview();
+}
 function renderOnboarding(){
   if(DEMO)return;
   const user=statableAccount.user();
@@ -1167,7 +1200,7 @@ function renderOnboarding(){
       button.disabled=true;status.textContent=signingIn?'Signing in…':'Creating your account…';
       try{
         const signedIn=await statableAccount.authenticate(form.elements.email.value,form.elements.password.value,!signingIn);
-        if(signedIn)accountPanel();
+        if(signedIn){accountPanel();await enterIncomeWorkspace()}
         else{form.elements.password.value='';status.textContent='Check your email to confirm your account, then return here and choose Sign in.'}
       }catch(error){status.textContent=error.message}
       finally{button.disabled=false}
@@ -1183,6 +1216,7 @@ function renderOnboarding(){
         const proof=await linkWallet(user.id);
         if(statableAccount.user()?.id!==user.id)throw Error('Sign in again before verifying this wallet.');
         activateLiveWallet(proof,user.id);
+        startIncomeScan();
       }catch(error){status.textContent=error.message;button.disabled=false}
     };
     $('#onbSwitchAccount').onclick=async()=>{
@@ -1218,7 +1252,7 @@ function mergeCloudWallet(remote){
   saveWalletReview(false);
   S.imported=R.length>0;
   const route=location.hash.slice(1);
-  if(['receipts','statements','payers'].includes(route))render(route);
+  if(['receipts','statements','payers','workspace'].includes(route))render(route);
 }
 async function startWalletSync(){
   const owner=statableAccount.user()?.id,address=liveProof?.address;
@@ -1282,7 +1316,7 @@ $('#accountOpen').onclick=async()=>{
     controls.forEach(button=>button.disabled=true);
     try{
       const user=await statableAccount.authenticate(data.get('email'),data.get('password'),submit?.value==='signup');
-      if(user){closeAll();accountPanel()}
+      if(user){closeAll();accountPanel();await enterIncomeWorkspace()}
       else{form.elements.password.value='';message.textContent='Check your email to confirm the account, then return here and sign in.'}
     }catch(error){message.textContent=error.message}
     finally{controls.forEach(button=>button.disabled=false)}
@@ -1330,6 +1364,7 @@ $('#accountLoad').onclick=async e=>{
   finally{button.disabled=false}
 };
 $('#walletSignOut').onclick=async()=>{
+  try{sessionStorage.removeItem('statable:income-wallet')}catch{}
   try{await window.phantom?.solana?.disconnect()}catch{}
   location.replace(location.pathname+'#connect');
   location.reload();
@@ -1374,10 +1409,30 @@ function howInit(){
 }
 
 /* ---------- workspace ---------- */
+function incomeOverview(){
+  if(DEMO||!liveProof)return;
+  const rows=periodRows();
+  const incoming=rows.filter(r=>!['own','swap'].includes(r.purpose));
+  const included=rows.filter(inEarnings);
+  const reviewedValue=items=>items.some(r=>r.usd!=null)?usd(sum(items)):'—';
+  const cover=coverageForDates(period());
+  $('#incomeCoverage').textContent=period()+' · USD · '+cover.label+'. '+cover.detail;
+  const metrics=[
+    ['Incoming receipts',reviewedValue(incoming),incoming.length+' external receipts · '+incoming.filter(r=>r.usd==null).length+' unpriced'],
+    ['Reviewed income',reviewedValue(included),included.length+' confirmed receipts · '+included.filter(r=>r.usd==null).length+' unpriced'],
+    ['Needs review',String(rows.filter(r=>r.open).length),'Review purpose and decide what counts'],
+  ];
+  $('#incomeTotals').innerHTML=metrics.map(([label,value,detail])=>`<div class="card kpi"><div class="l">${label}</div><div class="v num">${value}</div><div class="d">${detail}</div></div>`).join('');
+  $('#incomeStatementAction').onclick=()=>{S.tpl='income';if(location.hash==='#statements')builder()};
+  $('#incomeReview').onclick=()=>{receiptRange={from:$('#dFrom').value,to:$('#dTo').value}};
+  $('#incomeScan').onclick=()=>{S.wstep=3;liveImport()};
+}
 function workspace(){
   $('#demoWorkspace').hidden=!DEMO;
   $('#walletWelcome').hidden=DEMO||!!liveProof;
-  $('#workspaceTitle').textContent=DEMO?'Demo workspace':'Wallet overview';
+  $('#workspaceTitle').textContent=DEMO?'Demo workspace':'Income Overview';
+  $('#incomeOverview').hidden=DEMO||!liveProof;
+  incomeOverview();
   $('#workspaceMode').textContent=DEMO?'Fictional sample data · Q3 2026':'Solana mainnet';
   $('#walletOverview').hidden=!liveProof;
   if(liveProof&&!portfolioState)loadPortfolio(true);
@@ -1579,10 +1634,11 @@ function signFlow(name,addr,cb){
 }
 function activateLiveWallet(proof,owner){
   liveProof=proof;ME=proof.address;walletWorkspaceOwner=owner??null;
+  if(owner&&proof.accountId===owner)try{sessionStorage.setItem('statable:income-wallet',JSON.stringify(proof))}catch{}
   R.splice(0);Object.keys(P).forEach(key=>delete P[key]);S.links=[];
   S.wallets=[{n:'Phantom',a:ME,t:proof.issued}];S.signed=true;S.imported=false;S.wstep=1;
-  const now=new Date().toISOString().slice(0,10);
-  $('#dFrom').value=now.slice(0,4)+'-01-01';$('#dTo').value=now;
+  const recent=trailingReceiptDates(12);
+  $('#dFrom').value=recent.from;$('#dTo').value=recent.to;
   S.imported=restoreWalletReview();
   $('#addWal').hidden=true;
   $('#walletSignOut').hidden=false;
@@ -1606,7 +1662,7 @@ $$('.walbtn').forEach(b=>b.onclick=()=>{
     try{
       const owner=statableAccount.user()?.id;
       activateLiveWallet(await linkWallet(owner),owner);
-      closeAll();location.hash='workspace';toast('Live wallet control verified');
+      closeAll();startIncomeScan();toast('Live wallet control verified');
     }catch(error){status.textContent=error.message;button.disabled=false}
   };
 });
@@ -1800,6 +1856,7 @@ function liveImport(range={from:$('#dFrom').value,to:$('#dTo').value}){
     finally{
       scanRunning=false;scan.disabled=finished;manual.disabled=false;renderScannedActivity();reveal();
       if(location.hash==='#receipts')receipts();
+      if(location.hash==='#workspace')incomeOverview();
     }
   };
   $('#mainnetImport').onsubmit=async e=>{
@@ -1878,7 +1935,7 @@ $('#receiptScan').onclick=()=>{
 /* ---------- drawer ---------- */
 let cur=null;
 function openDrawer(id,mode){
-  const r=R.find(x=>x.id===id);if(!r)return;cur=r;const ro=mode==='ro',statementMode=(mode==='statement'&&S.tpl==='freelance')||(!isFocused(rvt)&&ro)||(DEMO&&mode!=='statement'&&!ro);
+  const r=R.find(x=>x.id===id);if(!r)return;cur=r;const ro=mode==='ro',statementMode=(mode==='statement'&&isEarningsStatement(S.tpl))||(!isFocused(rvt)&&ro)||(DEMO&&mode!=='statement'&&!ro);
   $('#dSub').textContent=`${fdate(r.date)}${liveProof?'':' 2026'} · ${PUR[r.purpose]}`;
   $('#dTitle').innerHTML=`${orig(r)} <span class="faint" style="font-weight:500">· ${usd(r.usd)}</span>`;
   $('#dChips').innerHTML=chip('chain','Transaction verified')+(r.stop?chip('warn'):'')+(r.usd==null&&r.purpose!=='swap'?chip('warn','Unpriced'):'')+(statementMode&&r.count?chip('ok','Counts toward earnings'):'');
@@ -1891,7 +1948,7 @@ function openDrawer(id,mode){
     ${p&&p.shared?`<div class="note" style="margin-top:10px">Shared payout address. This label stays specific to this receipt unless evidence supports a broader attribution.</div>`:''}</div>
   <div class="qs"><h4><span class="q">3</span>Where did the funds come from?</h4><div class="trail">${trail}</div>${r.stop?`<div class="note" style="margin-top:12px;background:var(--warn-s);color:#8a2c0e">${esc(r.stop)}</div>`:`<p class="small muted" style="margin-top:12px">Trail shown as far as the available evidence goes.</p>`}</div>
   <div class="qs"><h4><span class="q">4</span>What was it for?</h4>
-    ${ro?`<p><b>${esc(PUR[r.purpose])}</b>${isFocused(rvt)?'':' · '+(r.count?'counts toward earnings':'excluded from earnings')}</p>`:`<label class="f">Purpose<select id="ePur">${Object.entries(PUR).map(([k,v])=>`<option value="${k}" ${k===r.purpose?'selected':''}>${v}</option>`).join('')}</select></label><p class="tiny" id="salWarn" style="color:var(--warn);margin-top:6px;display:none">Documented salary needs a payslip or payroll record.</p>${statementMode?`<label class="tg" style="margin-top:10px"><input type="checkbox" id="eCount" ${r.count?'checked':''}>Include in Freelance Proof</label>`:''}${liveProof?`<label class="f">Applicant note<textarea id="eNote" maxlength="500" rows="3" placeholder="${S.tpl==='gift'&&mode==='statement'?'Donor relationship, reason for the gift, or declaration reference':'For example, invoice reference or payment context'}">${esc(r.note||'')}</textarea></label>`:''}`}
+    ${ro?`<p><b>${esc(PUR[r.purpose])}</b>${isFocused(rvt)?'':' · '+(r.count?'counts toward earnings':'excluded from earnings')}</p>`:`<label class="f">Purpose<select id="ePur">${Object.entries(PUR).map(([k,v])=>`<option value="${k}" ${k===r.purpose?'selected':''}>${v}</option>`).join('')}</select></label><p class="tiny" id="salWarn" style="color:var(--warn);margin-top:6px;display:none">Documented salary needs a payslip or payroll record.</p>${statementMode?`<label class="tg" style="margin-top:10px"><input type="checkbox" id="eCount" ${r.count?'checked':''}>Include as reviewed income</label>`:''}${liveProof?`<label class="f">Applicant note<textarea id="eNote" maxlength="500" rows="3" placeholder="${S.tpl==='gift'&&mode==='statement'?'Donor relationship, reason for the gift, or declaration reference':'For example, invoice reference or payment context'}">${esc(r.note||'')}</textarea></label>`:''}`}
     <p class="small" style="font-weight:500;margin:14px 0 8px">Supporting records</p><div class="recs">${r.recs.length?r.recs.map(x=>`<div>${chip(x[0],x[0]==='doc'?'Record':x[0]==='chain'?'Onchain':'Declared')}<span>${esc(x[1])}</span></div>`).join(''):'<p class="small faint">No records attached.</p>'}</div>
     ${ro?'':`<div class="acts"><button class="btn sm" id="eAttach">Attach record</button></div>`}</div>
   <div class="qs"><h4><span class="q">$</span>Valuation</h4>${r.usd==null?`<p class="small muted">${r.purpose==='swap'?'Asset conversion. Shown in the full statement, not counted as new funds.':'No suitable CoinGecko price for ORBT at this time. The receipt stays visible as unpriced and is left out of fiat totals.'}</p>`:`<dl class="dl"><dt>Source</dt><dd>CoinGecko, daily</dd><dt>Price</dt><dd class="num">${usd(r.price)} per ${esc(r.asset)}</dd><dt>Price time</dt><dd class="mono">${r.date} 00:00 UTC</dd><dt>Tx time</dt><dd class="mono">${r.date} ${r.time} UTC</dd><dt>Value</dt><dd class="num"><b>${usd(r.usd)}</b></dd></dl>`}</div>
@@ -2024,6 +2081,7 @@ async function refreshProfileSources(force=false){
       profileSourceOwner=owner;
       if(location.hash==='#payers')renderProfileSources();
       if(location.hash==='#receipts')receipts();
+      if(location.hash==='#workspace')incomeOverview();
     }catch(error){if(location.hash==='#payers')renderProfileSources(error.message)}
     finally{profileSourcePending=null}
   })();
@@ -2053,8 +2111,8 @@ $('#profileSourceAdd').onclick=()=>sourceEditor(null);
 const TPL=Object.entries(statementTemplates);
 const isFocused=t=>Boolean(statementTemplates[t]?.total);
 const focusedRows=t=>periodRows().filter(r=>!r.open&&matchesFocusedStatement(t,r));
-const inEarnings=r=>r.count&&EARN.has(r.purpose);
-const statementRows=t=>isFocused(t)?focusedRows(t):t==='freelance'?periodRows().filter(inEarnings):periodRows();
+const inEarnings=r=>!r.open&&r.count&&EARN.has(r.purpose);
+const statementRows=t=>isFocused(t)?focusedRows(t):t==='income'?periodRows().filter(inEarnings):t==='freelance'?earn():periodRows();
 const reporting=$('#reportCurrency');
 const scanReporting=$('#scanReportCurrency');
 const availableCurrencies=DEMO?['USD']:statementCurrencies;
@@ -2149,7 +2207,7 @@ function builder(){
   $('#pdfBtn').disabled=$('#linkBtn').disabled=loadingCurrency||(isFocused(S.tpl)?!focusedRows(S.tpl).length:!DEMO&&(!liveProof||!periodRows().length));
   const workbench=$('#statementWorkbench');
   workbench.hidden=(!liveProof&&!DEMO)||S.tpl==='sof';
-  $('#statementWorkbenchTitle').textContent=S.tpl==='freelance'?'Prepare freelance income':S.tpl==='nomad'?'Review recurring payments':'Review gifts and donor details';
+  $('#statementWorkbenchTitle').textContent=S.tpl==='income'?'Review income':S.tpl==='freelance'?'Prepare freelance income':S.tpl==='nomad'?'Review recurring payments':'Review gifts and donor details';
   if(!workbench.hidden){
     const list=periodRows();
     $('#statementReviewRows').innerHTML=list.length?`<div class="wallet-table-wrap"><table class="wallet-table"><thead><tr><th>Date</th><th>Sender</th><th>Purpose</th><th>Statement decision</th><th class="r">Original</th><th></th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(fdate(r.date))}</td><td>${esc(r.sender===r.from?'Unidentified sender':r.sender)}<br><small title="${esc(r.from)}">${esc(r.from.slice(0,8)+'…'+r.from.slice(-4))}</small></td><td>${esc(PUR[r.purpose])}</td><td>${r.open?'Review needed':(isFocused(S.tpl)?matchesFocusedStatement(S.tpl,r):r.count)?'Included':'Not included'}</td><td class="r">${orig(r)}</td><td><button class="btn sm" data-statement-receipt="${esc(r.id)}">Review evidence</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">No receipts loaded for this statement period. Scan the dates in Wallets or Receipts.</p>';
@@ -2220,13 +2278,14 @@ function statementSender(r){
 }
 function renderPaper(t){
   const currency=reporting.value,money=value=>formatStatementMoney(value,currency);
-  const fl=t==='freelance',rows=statementRows(t),earnings=periodRows().filter(inEarnings);
+  const fl=isEarningsStatement(t),rows=statementRows(t),earnings=t==='income'?rows:earn();
+  const income=t==='income';
   const e=reportTotal(earnings),x=reportTotal(periodRows().filter(r=>!['own','swap'].includes(r.purpose)));
-  const ex=fl?periodRows().filter(r=>!inEarnings(r)):[];
+  const ex=fl?periodRows().filter(r=>!earnings.includes(r)):[];
   const showA=$('#dAddr').checked,showT=$('#dTrail').checked;
   const why=r=>r.purpose==='own'?'Own-wallet transfer, both wallets proven':r.purpose==='swap'?'Asset conversion':reportedValue(r)==null?'Unpriced':r.purpose==='grant'?'Grant, not earnings':r.purpose==='reimb'?'Reimbursement':'Not marked as earnings';
-  return `<div class="ph2"><div><p class="faint tiny">Statable · ${fl?'Freelance Proof':'Full Source-of-Funds'}</p><h2>${fl?'Freelance earnings statement':'Source-of-funds statement'}</h2><p class="tiny muted" style="margin-top:6px">Ada Okafor · wallets ${ME}${S.wallets.length>1?', 8gRt…L3dg':''} · 1 Jul to 30 Sep 2026 · ${currency}</p></div><svg width="44" height="44" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="#2742ff" stroke-width="2"/><path d="M10.5 16.3l3.6 3.6 7.4-7.6" stroke="#2742ff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
-  <div class="tt"><div><span class="faint tiny">${fl?'Freelance earnings':'External receipts'}</span><b class="num">${money(fl?e:x)}</b></div><div><span class="faint tiny">${fl?'Receipts counted':'Of which earnings'}</span><b class="num">${fl?earnings.length:money(e)}</b></div><div><span class="faint tiny">Open questions</span><b class="num">${R.filter(r=>r.stop||(reportedValue(r)==null&&r.purpose!=='swap')).length}</b></div></div>
+  return `<div class="ph2"><div><p class="faint tiny">Statable · ${statementTemplates[t].title}</p><h2>${income?'Income Statement':fl?'Freelance earnings statement':'Source-of-funds statement'}</h2><p class="tiny muted" style="margin-top:6px">Ada Okafor · wallets ${ME}${S.wallets.length>1?', 8gRt…L3dg':''} · 1 Jul to 30 Sep 2026 · ${currency}</p></div><svg width="44" height="44" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="#2742ff" stroke-width="2"/><path d="M10.5 16.3l3.6 3.6 7.4-7.6" stroke="#2742ff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
+  <div class="tt"><div><span class="faint tiny">${income?'Reviewed income':fl?'Freelance earnings':'External receipts'}</span><b class="num">${money(fl?e:x)}</b></div><div><span class="faint tiny">${fl?'Receipts counted':'Of which earnings'}</span><b class="num">${fl?earnings.length:money(e)}</b></div><div><span class="faint tiny">Open questions</span><b class="num">${R.filter(r=>r.stop||(reportedValue(r)==null&&r.purpose!=='swap')).length}</b></div></div>
   <table class="pt"><thead><tr><th>Date</th><th>Sender and purpose</th><th>Evidence</th><th class="r">Original</th><th class="r">${currency}</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num">${fdate(r.date)}</td><td><b style="font-weight:500">${esc(r.sender)}</b><br><span class="faint">${esc(PUR[r.purpose])}${showA?` · <span class="mono">${esc(r.from)}</span>`:''}</span>${showT&&r.stop?`<br><span style="color:var(--warn)">Origin unresolved: pooled payout</span>`:''}</td><td>${r.stop?chip('warn','Open'):chip(r.sev,r.sev==='doc'?'Doc':r.sev==='chain'?'Onchain':'Declared')}</td><td class="r num">${orig(r)}</td><td class="r num">${reportedValue(r)==null?'<span class="faint">unpriced</span>':money(reportedValue(r))}${!fl&&(r.purpose==='own'||r.purpose==='swap')?'<br><span class="faint">not totaled</span>':''}</td></tr>`).join('')}</tbody></table>
   ${fl?`<h4>Excluded from this statement</h4><table><tbody>${ex.map(r=>`<tr><td>${esc(r.sender)}</td><td class="faint">${why(r)}</td><td class="r num">${reportedValue(r)==null?orig(r):money(reportedValue(r))}</td></tr>`).join('')}</tbody></table>`:`<h4>Reconciliation</h4><p class="muted">${money(x)} external receipts, of which ${money(e)} is classified as freelance earnings.</p>`}
   <div class="foot"><span>Prices: CoinGecko daily snapshots</span><span>Wallet signatures verified ${new Date().toLocaleDateString('en-GB')}</span><span>A signature proves control of an address, not legal identity.</span></div>`;
@@ -2272,7 +2331,7 @@ $('#linkBtn').onclick=()=>{
   if(liveProof&&!periodRows().length){toast('Import a receipt in the selected period first.');return}
   if(liveProof&&!statableAccount.user()){toast('Sign in from Wallets to publish a reviewer link.');return}
   const template=S.tpl,currency=reporting.value;
-  const receipts=isFocused(template)?focusedRows(template):periodRows().filter(r=>template==='sof'||r.count&&EARN.has(r.purpose));
+  const receipts=template==='freelance'?periodRows().filter(r=>r.count&&EARN.has(r.purpose)):statementRows(template);
   if(liveProof&&(!receipts.length||receipts.length>20)){toast('Choose a period with 1–20 qualifying receipts to publish a verified link.');return}
   modal('<h3>Create reviewer link</h3><p class="muted small">Anyone with the link can see the disclosed statement until it expires or you revoke it. Statable rechecks wallet control, transactions and prices. Applicant notes are included only when supporting records are enabled. Upstream leads stay in the local preview and PDF.</p><label class="f">Expires after<select id="lExp"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></label><div class="wnav"><button class="btn" data-x>Cancel</button><button class="btn blue" id="lMake">Create link</button></div><p id="linkStatus" role="status"></p>');
   $('#lMake').onclick=async e=>{
@@ -2522,7 +2581,10 @@ else {
   show(location.hash.slice(1)||(DEMO?'workspace':setup?'onboarding':preview?'quick-preview':'home'));
   if(!DEMO&&typeof statableAccount!=='undefined'){
     if(recovery){accountReady=true;openPasswordReset(recovery)}
-    else statableAccount.restore().then(()=>{accountReady=true;accountPanel()});
+    else statableAccount.restore().then(async()=>{
+      accountReady=true;accountPanel();
+      await enterIncomeWorkspace(!location.hash||['#onboarding','#workspace'].includes(location.hash));
+    });
   }
 }
 }

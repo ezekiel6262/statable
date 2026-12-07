@@ -61,6 +61,19 @@ test('missing CoinGecko quote remains explicitly unpriced',async()=>{
   assert.equal(verified.earningsCents,0);
 });
 
+test('income statements publish confirmed earnings and exclude other receipts',async()=>{
+  const {snapshot,deps}=await input();
+  const verified=await verifyStatement({...snapshot,template:'income',receipts:[
+    snapshot.receipts[0],
+    {...snapshot.receipts[0],signature:'4'.repeat(88),purpose:'gift',count:true},
+    {...snapshot.receipts[0],signature:'5'.repeat(88),count:false}
+  ]},deps);
+  assert.equal(verified.title,'Income Statement');
+  assert.equal(verified.earningsCents,15000);
+  assert.equal(verified.rows.length,1);
+  assert.equal(verified.rows[0].sender,undefined);
+});
+
 test('historical and verified prices use the requested statement currency',async()=>{
   const {snapshot,deps}=await input();
   const sample=await verifyStatement({...snapshot,currency:'EUR'},{
