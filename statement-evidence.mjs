@@ -47,6 +47,7 @@ export async function verifyStatement(input,{now=Date.now,transaction=fetchFinal
     if(focused&&!matchesFocusedStatement(template,row))throw Error('A receipt purpose does not match this statement.');
   }
   const priceCache=new Map();
+  const payerGroups=new Map();
   const results=[];
   const disclose=showAddresses===true;
   for(let offset=0;offset<receipts.length;offset+=4){
@@ -64,6 +65,7 @@ export async function verifyStatement(input,{now=Date.now,transaction=fetchFinal
       const name=!row.name.trim()||addressPattern.test(row.name)?null:row.name.trim();
       return {at:facts.at,amount,asset:facts.mint?(quote?.symbol||'SPL token'):'SOL',mint:facts.mint??null,
         name,purpose:row.purpose,count,cents:priced?cents:null,price:priced?quote.price:null,priceAt:priced?quote.priceAt:null,
+        ...(template==='nomad'?{source:facts.source}:{}),
         ...(row.note?.trim()?{note:row.note.trim()}:{}),
         ...(disclose?{sender:facts.source,signature:row.signature}:{})};
     }));
@@ -75,7 +77,11 @@ export async function verifyStatement(input,{now=Date.now,transaction=fetchFinal
     return cents;
   };
   return {version:2,template,title:statementTemplates[template].title,from,to,verifiedAt:new Date(now()).toISOString(),walletProofAt:proof.issued,
-    currency,...(disclose?{wallet:proof.address}:{}),rows:template==='freelance'?results.filter(row=>row.count):results,
+    currency,...(disclose?{wallet:proof.address}:{}),rows:template==='freelance'?results.filter(row=>row.count):results.map(({source,...row})=>{
+      if(template!=='nomad')return row;
+      if(!payerGroups.has(source))payerGroups.set(source,payerGroups.size+1);
+      return {...row,payerGroup:payerGroups.get(source)};
+    }),
     earningsCents:add(results.filter(row=>row.count)),externalCents:template==='sof'?add(results):null,
     ...(focused?{statementCents:add(results)}:{}),
     unpriced:results.filter(row=>row.cents===null&&(focused||template==='sof'||row.count)).length};

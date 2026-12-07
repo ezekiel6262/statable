@@ -90,10 +90,35 @@ test('gift and nomad statements verify their own receipts and keep unpriced mont
     ...source,purpose:'recurring',count:false
   }]},{...deps,price:async()=>({status:502})});
   assert.equal(nomad.unpriced,1);
+  assert.equal(nomad.rows[0].payerGroup,1);
+  assert.equal(nomad.rows[0].source,undefined);
+  assert.equal(nomad.rows[0].sender,undefined);
   assert.deepEqual(templates.statementMonths(nomad.rows),[{month:'2026-12',cents:0,receipts:1,unpriced:1}]);
   for(const template of ['gift','nomad']){
     await assert.rejects(()=>verifyStatement({...snapshot,template},deps),/does not match/);
   }
+});
+
+test('nomad consistency separates empty and unpriced months and groups repeat senders',()=>{
+  const rows=[
+    {at:'2026-01-02',cents:10000,payerGroup:1,name:'Studio'},
+    {at:'2026-01-15',cents:20000,payerGroup:1,name:'Studio'},
+    {at:'2026-02-01',cents:90000,payerGroup:1,name:'Studio'},
+    {at:'2026-02-02',cents:null,payerGroup:2,name:'Studio'},
+    {at:'2026-03-01',cents:null,payerGroup:1},
+    {at:'2026-06-01',cents:10000,payerGroup:2},
+    {at:'2026-08-01',cents:99999,payerGroup:2},
+  ];
+  const consistency=templates.nomadConsistency(rows,'2026-01-01','2026-07-31');
+  assert.equal(consistency.totalMonths,7);
+  assert.equal(consistency.activeMonths,4);
+  assert.equal(consistency.fullyPricedMonths,2);
+  assert.equal(consistency.averageCents,20000);
+  assert.equal(consistency.lowestCents,10000);
+  assert.deepEqual(consistency.payers,[{label:'Studio',months:3},{label:'Studio',months:2}]);
+  assert.deepEqual(consistency.months[3],{month:'2026-04',endMonth:'2026-05',receipts:0});
+  assert.equal(consistency.months[2].unpriced,1);
+  assert.equal(templates.nomadConsistency([], '2026-01-01','2026-01-31').averageCents,null);
 });
 
 test('verified snapshots preserve applicant notes as text without using them to calculate value',async()=>{

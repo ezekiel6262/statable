@@ -36,4 +36,44 @@ function statementMonths(rows){
   return [...months.values()].sort((a,b)=>a.month.localeCompare(b.month));
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={statementCurrencies,statementTemplates,matchesFocusedStatement,statementMonths};
+function nomadConsistency(rows,from,to){
+  const monthIndex=value=>{
+    const [year,month]=value.slice(0,7).split('-').map(Number);
+    return year*12+month-1;
+  };
+  const monthLabel=index=>String(Math.floor(index/12)).padStart(4,'0')+'-'+String(index%12+1).padStart(2,'0');
+  const first=monthIndex(from),last=monthIndex(to);
+  const covered=rows.filter(row=>monthIndex(row.at)>=first&&monthIndex(row.at)<=last);
+  const active=statementMonths(covered);
+  const fullyPriced=active.filter(month=>!month.unpriced);
+  const months=[];
+  let next=first;
+  const addGap=end=>{
+    if(end>=next)months.push({month:monthLabel(next),endMonth:monthLabel(end),receipts:0});
+  };
+  for(const month of active){
+    const index=monthIndex(month.month);
+    addGap(index-1);
+    months.push(month);
+    next=index+1;
+  }
+  addGap(last);
+  const payers=new Map();
+  for(const row of covered){
+    const key=row.payerGroup??row.sender;
+    if(!key)continue;
+    if(!payers.has(key))payers.set(key,{label:null,months:new Set()});
+    const payer=payers.get(key);
+    payer.label??=row.name||row.sender||null;
+    payer.months.add(row.at.slice(0,7));
+  }
+  return {
+    months,totalMonths:Number.isFinite(first+last)?Math.max(0,last-first+1):0,activeMonths:active.length,fullyPricedMonths:fullyPriced.length,
+    averageCents:fullyPriced.length?Math.round(fullyPriced.reduce((sum,month)=>sum+month.cents,0)/fullyPriced.length):null,
+    lowestCents:fullyPriced.length?Math.min(...fullyPriced.map(month=>month.cents)):null,
+    payers:[...payers.values()].map((payer,index)=>({label:payer.label||'Payer '+(index+1),months:payer.months.size}))
+      .sort((a,b)=>b.months-a.months),
+  };
+}
+
+if(typeof module!=='undefined'&&module.exports)module.exports={statementCurrencies,statementTemplates,matchesFocusedStatement,statementMonths,nomadConsistency};

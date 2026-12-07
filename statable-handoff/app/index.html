@@ -2107,10 +2107,23 @@ reporting.onchange=()=>{
   builder();
 };
 
-function monthlyStatement(rows,currency){
-  const months=statementMonths(rows);
-  if(!months.length)return '';
-  return `<h4>Recurring receipts by month</h4><p class="muted">Months shown have at least one included receipt. Totals use prices available for those receipts.</p><table class="pt"><thead><tr><th>Month</th><th>Receipts</th><th>Unpriced</th><th class="r">Priced ${currency}</th></tr></thead><tbody>${months.map(m=>`<tr><td>${esc(m.month)}</td><td>${m.receipts}</td><td>${m.unpriced}</td><td class="r">${m.unpriced===m.receipts?'—':formatStatementMoney(m.cents/100,currency)}</td></tr>`).join('')}</tbody></table>`;
+function monthlyStatement(rows,currency,from,to){
+  const stats=nomadConsistency(rows,from,to);
+  const money=cents=>cents==null?'—':formatStatementMoney(cents/100,currency);
+  const months=stats.months.map(m=>{
+    const label=m.endMonth&&m.endMonth!==m.month?m.month+' to '+m.endMonth:m.month;
+    const status=!m.receipts?'No reviewed receipts':m.unpriced===m.receipts?'All receipts unpriced':m.unpriced?'Some receipts unpriced':'Fully priced';
+    return `<tr><td>${esc(label)}</td><td>${m.receipts}</td><td>${status}</td><td class="r">${m.receipts>0&&m.unpriced<m.receipts?money(m.cents):'—'}</td></tr>`;
+  }).join('');
+  const payerRows=stats.payers.map(payer=>`<tr><td>${esc(payer.label)}</td><td class="r">${payer.months}</td></tr>`).join('');
+  return `<h4>Income consistency</h4>
+    <table class="pt"><thead><tr><th>Months with payments</th><th>Average month</th><th>Lowest month</th></tr></thead>
+    <tbody><tr><td>${stats.activeMonths} of ${stats.totalMonths}</td><td>${money(stats.averageCents)}</td><td>${money(stats.lowestCents)}</td></tr></tbody></table>
+    <p class="muted">Average and lowest use ${stats.fullyPricedMonths} fully priced payment ${stats.fullyPricedMonths===1?'month':'months'}. Months with no reviewed receipts or with missing prices are excluded from those two figures.</p>
+    <h4>Recurring receipts by month</h4>
+    <table class="pt"><thead><tr><th>Month (UTC)</th><th>Receipts</th><th>Coverage</th><th class="r">Priced ${currency}</th></tr></thead><tbody>${months}</tbody></table>
+    <h4>Payer consistency</h4><p class="muted">Payment months are grouped by direct sender wallet.</p>
+    ${payerRows?`<table class="pt"><thead><tr><th>Payer</th><th class="r">Months with payments</th></tr></thead><tbody>${payerRows}</tbody></table>`:'<p class="muted">Sender groups are unavailable for this statement.</p>'}`;
 }
 function focusedPaper(t){
   const template=statementTemplates[t],rows=focusedRows(t);
@@ -2119,7 +2132,9 @@ function focusedPaper(t){
   const total=priced.length?formatStatementMoney(reportTotal(priced),currency):'—';
   const wallet=liveProof?($('#dAddr').checked?'Wallet '+esc(ME):'Wallet address withheld'):'Fictional demo';
   const context=t==='gift'?'Donor names and gift purpose are applicant declarations. Use the receipt note to describe the relationship, reason for the gift, and any supporting record reference.':'Recurring payment purpose is declared by the applicant. The monthly breakdown covers the submitted receipts.';
-  return `<h2>${template.title}</h2><p>${esc(period())} · ${currency} · ${wallet}</p><p><b>${template.total}: ${total}</b> · ${rows.length} receipts · ${rows.length-priced.length} unpriced</p><p class="muted">${context}</p>${t==='nomad'?monthlyStatement(rows.map(r=>({at:r.date,cents:reportedValue(r)==null?null:Math.round(reportedValue(r)*100)})),currency):''}${rows.length?`<table class="pt"><thead><tr><th>Date</th><th>${t==='gift'?'Declared donor':'Declared payer'}</th><th class="r">Original</th><th class="r">${currency}</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fdate(r.date))}</td><td>${esc(statementSender(r))}</td><td class="r">${orig(r)}</td><td class="r">${formatStatementMoney(reportedValue(r),currency)}</td></tr>`).join('')}</tbody></table>`:'<p>Review a matching receipt in the selected period to generate this statement.</p>'}<p class="muted">The recipient decides whether the evidence meets their requirements.</p>`;
+  return `<h2>${template.title}</h2><p>${esc(period())} · ${currency} · ${wallet}</p><p><b>${template.total}: ${total}</b> · ${rows.length} receipts · ${rows.length-priced.length} unpriced</p><p class="muted">${context}</p>${t==='nomad'?monthlyStatement(rows.map(r=>({at:r.date,cents:reportedValue(r)==null?null:Math.round(reportedValue(r)*100),
+    payerGroup:r.from,name:r.sender!==r.from?r.sender:null,sender:$('#dAddr').checked?r.from:null})),currency,
+    liveProof?$('#dFrom').value:'2026-07-01',liveProof?$('#dTo').value:'2026-09-30'):''}${rows.length?`<table class="pt"><thead><tr><th>Date</th><th>${t==='gift'?'Declared donor':'Declared payer'}</th><th class="r">Original</th><th class="r">${currency}</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fdate(r.date))}</td><td>${esc(statementSender(r))}</td><td class="r">${orig(r)}</td><td class="r">${formatStatementMoney(reportedValue(r),currency)}</td></tr>`).join('')}</tbody></table>`:'<p>Review a matching receipt in the selected period to generate this statement.</p>'}<p class="muted">The recipient decides whether the evidence meets their requirements.</p>`;
 }
 function builder(){
   $('#sPer').options[0].textContent=period();
@@ -2321,7 +2336,7 @@ function buildVerifiedReview(snapshot){
     const sender=row.name?esc(row.name)+' · Identified by applicant':row.sender?esc(row.sender):'Sender address withheld';
     return `<tr><td>${esc(row.at.slice(0,10))}</td><td>${sender}<br>${purpose(row)} · Applicant declaration</td><td>${esc(row.amount)} ${esc(row.asset)}</td><td>${row.cents===null?'Unpriced':money(row.cents/100)}</td></tr><tr><td colspan="4"><details><summary>Inspect source</summary><p>Finalized Solana receipt · ${esc(row.at)}</p>${row.sender?'<p>Direct sender '+esc(row.sender)+'</p>':''}${row.mint?'<p>Solana mint '+esc(row.mint)+'</p>':''}<p>${price}</p>${row.note?'<p>Applicant note: '+esc(row.note)+'</p>':''}${link}<p>Exact upstream funding origin unresolved.</p></details></td></tr>`;
   }).join('');
-  return `<h2>${esc(snapshot.title)}</h2><p>${esc(snapshot.from)} to ${esc(snapshot.to)} · ${currency}</p><p>${note}</p><p>Wallet control checked · ${esc(snapshot.walletProofAt)}<br>Solana transactions checked and historical prices requested · ${esc(snapshot.verifiedAt)}</p><p>${totals} · ${esc(snapshot.unpriced)} unpriced</p>${snapshot.template==='nomad'?monthlyStatement(snapshot.rows,currency):''}<table class="pt"><thead><tr><th>Date</th><th>Sender and purpose</th><th>Original amount</th><th>${currency}</th></tr></thead><tbody>${table}</tbody></table><p>Valuations by CoinGecko. This statement covers the receipts submitted for verification. The recipient decides whether the evidence meets their requirements.</p>`;
+  return `<h2>${esc(snapshot.title)}</h2><p>${esc(snapshot.from)} to ${esc(snapshot.to)} · ${currency}</p><p>${note}</p><p>Wallet control checked · ${esc(snapshot.walletProofAt)}<br>Solana transactions checked and historical prices requested · ${esc(snapshot.verifiedAt)}</p><p>${totals} · ${esc(snapshot.unpriced)} unpriced</p>${snapshot.template==='nomad'?monthlyStatement(snapshot.rows,currency,snapshot.from,snapshot.to):''}<table class="pt"><thead><tr><th>Date</th><th>Sender and purpose</th><th>Original amount</th><th>${currency}</th></tr></thead><tbody>${table}</tbody></table><p>Valuations by CoinGecko. This statement covers the receipts submitted for verification. The recipient decides whether the evidence meets their requirements.</p>`;
 }
 function publishedStatement(snapshot,verification,expiresAt){
   const content=buildVerifiedReview(snapshot);
