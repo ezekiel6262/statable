@@ -1,7 +1,7 @@
 const form = document.querySelector('#preview-form');
 const statusLine = document.querySelector('#status');
 const result = document.querySelector('#result');
-const usdPreview = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'});
+if(form)fillStatementCurrencies(form.elements.currency);
 
 async function batched(items, action) {
   const results = [];
@@ -11,7 +11,7 @@ async function batched(items, action) {
   return results;
 }
 
-async function scanPreview(address, cutoff) {
+async function scanPreview(address, cutoff, currency) {
   const discovery = await Promise.allSettled(['spl','2022'].map(program=>api('token-accounts',{address,program})));
   const tokenAccounts = [...new Set(discovery.flatMap(found=>found.status==='fulfilled'?found.value:[]))].filter(item=>addressPattern.test(item)&&item!==address);
   const history = await batched([address,...tokenAccounts.slice(0,8)], source=>api('history',{address:source}));
@@ -37,7 +37,7 @@ async function scanPreview(address, cutoff) {
     const {facts} = receipt;
     const date = facts.at.slice(0,10);
     const key = (facts.mint||'SOL')+':'+date;
-    if (!quotes.has(key)) quotes.set(key,api('price',{date,...(facts.mint?{mint:facts.mint}:{coin:'solana'})}).catch(()=>null));
+    if (!quotes.has(key)) quotes.set(key,api('price',{date,currency,...(facts.mint?{mint:facts.mint}:{coin:'solana'})}).catch(()=>null));
     const quote = await quotes.get(key);
     receipt.amount = facts.mint?facts.decimalAmount:String(facts.lamports/1e9);
     receipt.asset = facts.mint?(quote?.symbol||'Mint '+facts.mint.slice(0,6)+'…'+facts.mint.slice(-4)):'SOL';
@@ -51,6 +51,7 @@ form?.addEventListener('submit',async event=>{
   event.preventDefault();
   const address = form.elements.address.value.trim();
   const button = event.submitter;
+  const currency = form.elements.currency.value;
   const cutoff = Math.floor(Date.now()/86400000)*86400-(Number(form.elements.days.value)-1)*86400;
   result.hidden = true;
   try { decode58(address); } catch { statusLine.textContent = 'Enter a valid public Solana address.'; return; }
@@ -62,7 +63,7 @@ form?.addEventListener('submit',async event=>{
     body.replaceChildren();
     for (const {facts,signature,amount,asset,value} of receipts) {
       const row = body.insertRow();
-      for (const item of [facts.at.slice(0,10),facts.source,amount+' '+asset,value===null?'Unpriced':usdPreview.format(value)]) {
+      for (const item of [facts.at.slice(0,10),facts.source,amount+' '+asset,value===null?'Unpriced':formatStatementMoney(value,currency)]) {
         row.insertCell().textContent = item;
       }
       const link = document.createElement('a');
@@ -72,6 +73,7 @@ form?.addEventListener('submit',async event=>{
       link.textContent = 'View transaction';
       row.insertCell().append(link);
     }
+    document.querySelector('#preview-currency-heading').textContent = 'Value ('+currency+')';
     document.querySelector('#receipt-table').hidden = !receipts.length;
     document.querySelector('#summary').textContent = receipts.length
       ? receipts.length+' incoming '+(receipts.length===1?'receipt':'receipts')+' found'
@@ -81,7 +83,7 @@ form?.addEventListener('submit',async event=>{
     const from = new Date(cutoff*1000).toISOString().slice(0,10);
     const to = new Date().toISOString().slice(0,10);
     document.querySelector('#continue').onclick = ()=>{
-      try { sessionStorage.setItem('statable:preview-period',JSON.stringify({address,from,to})); } catch {}
+      try { sessionStorage.setItem('statable:preview-period',JSON.stringify({address,from,to,currency})); } catch {}
     };
     statusLine.textContent = 'Preview ready.';
     result.hidden = false;

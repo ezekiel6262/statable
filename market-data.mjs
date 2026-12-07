@@ -1,3 +1,5 @@
+import templates from './statement-templates.js';
+
 const mintPattern=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 function coinGecko(){
   const pro=process.env.STATABLE_COINGECKO_PRO_KEY;
@@ -25,8 +27,8 @@ export async function tokenMetadata(value,request=fetch){
   return {status:200,data:{tokens,source:'CoinGecko'}};
 }
 
-export async function historicalPrice({date,coin,mint},request=fetch){
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||(mint?!mintPattern.test(mint):!['solana','usd-coin'].includes(coin))){
+export async function historicalPrice({date,coin,mint,currency='USD'},request=fetch){
+  if(!templates.statementCurrencies.includes(currency)||!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||(mint?!mintPattern.test(mint):!['solana','usd-coin'].includes(coin))){
     return {status:400,data:{error:'Unsupported asset or date.'}};
   }
   const {base,headers}=coinGecko();
@@ -44,6 +46,6 @@ export async function historicalPrice({date,coin,mint},request=fetch){
   const response=await get('/coins/'+coin+'/history?date='+date.split('-').reverse().join('-')+'&localization=false');
   if(response.status===404)return {status:200,data:{price:null,symbol,reason:'No historical quote.'}};
   if(!response.ok)return {status:502,data:{error:'CoinGecko historical price unavailable.',providerStatus:response.status}};
-  const price=(await response.json()).market_data?.current_price?.usd;
-  return {status:200,data:{price:Number.isFinite(price)&&price>0?price:null,symbol,priceAt:date+'T00:00:00Z',source:'CoinGecko'}};
+  const price=(await response.json()).market_data?.current_price?.[currency.toLowerCase()];
+  return {status:200,data:{price:Number.isFinite(price)&&price>0?price:null,symbol,currency,priceAt:date+'T00:00:00Z',source:'CoinGecko'}};
 }

@@ -20,8 +20,8 @@ export async function fetchFinalizedTransaction(signature,request=fetch){
 }
 
 export async function verifyStatement(input,{now=Date.now,transaction=fetchFinalizedTransaction,price=historicalPrice,accountId}={}){
-  const {template,from,to,proof,receipts,showAddresses}=input??{};
-  if(!Object.hasOwn(statementTemplates,template)||!day(from)||!day(to)||from>to||
+  const {template,from,to,proof,receipts,showAddresses,currency='USD'}=input??{};
+  if(!templates.statementCurrencies.includes(currency)||!Object.hasOwn(statementTemplates,template)||!day(from)||!day(to)||from>to||
     !Array.isArray(receipts)||!receipts.length||receipts.length>maxVerifiedReceipts){
     throw Error('Select a valid reporting period with 1 to '+maxVerifiedReceipts+' receipts.');
   }
@@ -55,7 +55,7 @@ export async function verifyStatement(input,{now=Date.now,transaction=fetchFinal
       const date=facts.at.slice(0,10);
       if(date<from||date>to)throw Error('A verified transaction is outside the selected period.');
       const priceKey=(facts.mint||'solana')+':'+date;
-      if(!priceCache.has(priceKey))priceCache.set(priceKey,price({date,...(facts.mint?{mint:facts.mint}:{coin:'solana'})}).catch(()=>null));
+      if(!priceCache.has(priceKey))priceCache.set(priceKey,price({date,currency,...(facts.mint?{mint:facts.mint}:{coin:'solana'})}).catch(()=>null));
       const quote=(await priceCache.get(priceKey))?.data;
       const amount=facts.decimalAmount??String(facts.lamports/1e9);
       const cents=Math.round(Number(amount)*quote?.price*100);
@@ -75,7 +75,7 @@ export async function verifyStatement(input,{now=Date.now,transaction=fetchFinal
     return cents;
   };
   return {version:2,template,title:statementTemplates[template].title,from,to,verifiedAt:new Date(now()).toISOString(),walletProofAt:proof.issued,
-    ...(disclose?{wallet:proof.address}:{}),rows:template==='freelance'?results.filter(row=>row.count):results,
+    currency,...(disclose?{wallet:proof.address}:{}),rows:template==='freelance'?results.filter(row=>row.count):results,
     earningsCents:add(results.filter(row=>row.count)),externalCents:template==='sof'?add(results):null,
     ...(focused?{statementCents:add(results)}:{}),
     unpriced:results.filter(row=>row.cents===null&&(focused||template==='sof'||row.count)).length};

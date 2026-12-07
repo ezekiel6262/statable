@@ -1,3 +1,17 @@
+const statementCurrencies=['USD','NGN','EUR','GBP','CAD','AUD','AED','INR','PHP','MYR','TRY','IDR','PKR','MXN','ARS','BRL','ZAR'];
+const statementCurrencyFormats=new Map();
+function formatStatementMoney(value,currency){
+  if(value==null)return 'Unpriced';
+  if(!statementCurrencyFormats.has(currency)){
+    statementCurrencyFormats.set(currency,new Intl.NumberFormat('en',{style:'currency',currency,currencyDisplay:currency==='USD'?'symbol':'code'}));
+  }
+  return statementCurrencyFormats.get(currency).format(value);
+}
+function fillStatementCurrencies(select,currencies=statementCurrencies){
+  const names=new Intl.DisplayNames(['en'],{type:'currency'});
+  for(const currency of currencies)select.add(new Option(currency+' · '+names.of(currency),currency));
+}
+
 const statementTemplates={
   freelance:{title:'Freelance Proof',description:'Reviewed payments included in freelance earnings.'},
   sof:{title:'Full Source-of-Funds',description:'What came in, where it came from, and how it was treated.'},
@@ -22,4 +36,4 @@ function statementMonths(rows){
   return [...months.values()].sort((a,b)=>a.month.localeCompare(b.month));
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={statementTemplates,matchesFocusedStatement,statementMonths};
+if(typeof module!=='undefined'&&module.exports)module.exports={statementCurrencies,statementTemplates,matchesFocusedStatement,statementMonths};

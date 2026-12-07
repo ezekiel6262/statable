@@ -368,6 +368,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
     <div class="onb-fields">
       <label>Solana wallet address<input name="address" required minlength="32" maxlength="44" spellcheck="false" autocomplete="off" placeholder="Paste a public address"></label>
       <label>Period<select name="days"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 12 months</option></select></label>
+      <label>Currency<select name="currency"></select></label>
     </div>
     <div class="onb-actions"><button class="btn pri" type="submit">Preview receipts</button><a class="btn" href="/onboarding/">Sign in</a></div>
     <p id="status" class="onb-notice" role="status"></p>
@@ -376,9 +377,9 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
     <span class="chip ev-warn">Unverified preview</span>
     <h2 id="summary"></h2>
     <p id="coverage"></p>
-    <p>Payment purpose and wallet control still need review. Available historical values are shown in USD.</p>
+    <p>Payment purpose and wallet control still need review. Available historical values use the selected currency.</p>
     <div class="wallet-table-wrap" id="receipt-table" hidden><table class="wallet-table">
-      <thead><tr><th scope="col">Date (UTC)</th><th scope="col">Sender</th><th scope="col">Received</th><th scope="col">Value (USD)</th><th scope="col">Transaction</th></tr></thead>
+      <thead><tr><th scope="col">Date (UTC)</th><th scope="col">Sender</th><th scope="col">Received</th><th scope="col" id="preview-currency-heading">Value (USD)</th><th scope="col">Transaction</th></tr></thead>
       <tbody id="preview-rows"></tbody>
     </table></div>
     <a class="btn pri" id="continue" href="/onboarding/">Continue to generate a statement</a>
@@ -540,9 +541,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
             <p class="sub2">Each receipt keeps its original token amount next to its historical value in this currency.</p>
             <div class="seg" id="perSeg"><button data-p="q3" class="on">Q3 2026</button><button data-p="h2">Jul to Dec 2026</button><button data-p="ytd">Year to date</button><button data-p="3y" hidden>Last 3 years</button><button data-p="c">Custom</button></div>
             <div class="fgrid"><label class="f">From<input type="date" id="dFrom" value="2026-07-01"></label><label class="f">To<input type="date" id="dTo" value="2026-09-30"></label></div>
-            <p class="small" style="font-weight:500;margin-bottom:8px">Reporting currency</p>
-            <div class="seg" id="curSeg"><button class="on">USD</button><button disabled title="Live workspace">EUR</button><button disabled title="Live workspace">GBP</button><button disabled title="Live workspace">NGN</button></div>
-            <p class="tiny faint" style="margin-top:8px">The demo values receipts in USD. Other currencies come with the live workspace.</p>
+            <label class="f">Statement currency<select id="scanReportCurrency"></select></label>
             <div class="wnav"><button class="btn" data-prev>Back</button><button class="btn pri" data-next>Import receipts</button></div>
           </div>
           <div class="wstep" data-w="3">
@@ -678,8 +677,8 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
           <h3>Template</h3>
           <div class="tpls" id="tpls"></div>
           <h3 style="margin-top:24px">Period and disclosure</h3>
-          <div class="fgrid" style="margin-top:0"><label class="f">Period<select id="sPer" disabled><option>Q3 2026 (1 Jul to 30 Sep)</option></select><a id="statementDates" href="#connect" hidden>Change reporting dates</a></label><label class="f">Currency<select><option>USD</option></select></label></div>
-          <p id="statementCoverage" class="tiny muted"></p>
+          <div class="fgrid" style="margin-top:0"><label class="f">Period<select id="sPer" disabled><option>Q3 2026 (1 Jul to 30 Sep)</option></select><a id="statementDates" href="#connect" hidden>Change reporting dates</a></label><label class="f">Currency<select id="reportCurrency"></select></label></div>
+          <p id="statementCoverage" class="tiny muted"></p><p id="reportQuoteStatus" class="tiny muted" role="status"></p>
           <div class="disc">
             <label class="tg"><input type="checkbox" id="dTrail" checked>Show upstream source trails</label>
             <label class="tg"><input type="checkbox" id="dRec" checked>Show supporting records</label>
@@ -1196,6 +1195,7 @@ function renderOnboarding(){
   content.innerHTML=`<h2>Your wallet is verified</h2><p class="onb-wallet mono small">${esc(liveProof.address)}</p><p class="muted">Choose which receipts to review first. You can change the dates later, and Overview will still show current wallet balances.</p><div class="onb-fields"><label>First receipt period<select id="onbPeriod">${previewPeriod?`<option value="preview" selected>Preview period · ${previewPeriod.from} to ${previewPeriod.to}</option>`:''}<option value="3">Last 3 months</option><option value="12" ${previewPeriod?'':'selected'}>Last 12 months</option><option value="36">Last 3 years</option></select></label></div><div class="onb-actions"><button class="btn pri" id="onbOverview">Open wallet overview</button><button class="btn" id="onbStartScan">Scan receipts now</button></div><p class="onb-notice">Statable imports available onchain activity. You’ll review who paid and why before any payment counts as freelance income.</p>`;
   const setPeriod=()=>{
     receiptRange=$('#onbPeriod').value==='preview'?{from:previewPeriod.from,to:previewPeriod.to}:trailingReceiptDates(Number($('#onbPeriod').value));
+    if($('#onbPeriod').value==='preview'&&statementCurrencies.includes(previewPeriod.currency))reporting.value=scanReporting.value=previewPeriod.currency;
     $('#dFrom').value=receiptRange.from;$('#dTo').value=receiptRange.to;
     saveWalletReview();
   };
@@ -2053,20 +2053,73 @@ $('#profileSourceAdd').onclick=()=>sourceEditor(null);
 const TPL=Object.entries(statementTemplates);
 const isFocused=t=>Boolean(statementTemplates[t]?.total);
 const focusedRows=t=>periodRows().filter(r=>!r.open&&matchesFocusedStatement(t,r));
-const statementRows=t=>isFocused(t)?focusedRows(t):t==='freelance'?earn():periodRows();
+const inEarnings=r=>r.count&&EARN.has(r.purpose);
+const statementRows=t=>isFocused(t)?focusedRows(t):t==='freelance'?periodRows().filter(inEarnings):periodRows();
+const reporting=$('#reportCurrency');
+const scanReporting=$('#scanReportCurrency');
+const availableCurrencies=DEMO?['USD']:statementCurrencies;
+fillStatementCurrencies(reporting,availableCurrencies);
+fillStatementCurrencies(scanReporting,availableCurrencies);
+scanReporting.onchange=()=>{reporting.value=scanReporting.value};
+const currencyQuotes=new Map();
+let reportRequest=0;
+function quoteKey(r,currency){return [currency,r.facts?.mint||'SOL',r.date].join(':')}
+function reportQuote(r){return currencyQuotes.get(quoteKey(r,reporting.value))?.quote}
+function reportedValue(r){
+  if(reporting.value==='USD')return r.usd;
+  const price=reportQuote(r)?.price;
+  const cents=Math.round(Number(r.facts?.decimalAmount??r.amt)*price*100);
+  return price>0&&Number.isSafeInteger(cents)?cents/100:null;
+}
+function reportTotal(rows){
+  const priced=rows.map(reportedValue).filter(value=>value!=null);
+  if(rows.length&&!priced.length)return null;
+  return priced.reduce((sum,value)=>sum+Math.round(value*100),0)/100;
+}
+function refreshReportQuotes(){
+  const currency=reporting.value, request=++reportRequest;
+  if(currency==='USD'||!liveProof)return false;
+  const needed=new Map(periodRows().map(r=>[quoteKey(r,currency),r]));
+  const missing=[...needed].filter(([key])=>!currencyQuotes.has(key));
+  const load=async()=>{
+    for(let offset=0;offset<missing.length;offset+=4){
+      if(request!==reportRequest)break;
+      const batch=missing.slice(offset,offset+4).map(([key,r])=>{
+        const mint=r.facts?.mint;
+        const entry={};
+        entry.pending=api('price',{date:r.date,currency,...(mint?{mint}:{coin:'solana'})})
+          .catch(()=>null).then(quote=>{entry.quote=quote;entry.pending=null});
+        currencyQuotes.set(key,entry);
+        return entry.pending;
+      });
+      await Promise.all(batch);
+    }
+    await Promise.all([...needed.keys()].map(key=>currencyQuotes.get(key)?.pending));
+    if(request===reportRequest&&location.hash==='#statements')builder();
+  };
+  if(!missing.length&&![...needed.keys()].some(key=>currencyQuotes.get(key)?.pending))return false;
+  void load();
+  return true;
+}
+reporting.onchange=()=>{
+  scanReporting.value=reporting.value;
+  for(const [key,entry] of currencyQuotes)if(!entry.pending&&!entry.quote)currencyQuotes.delete(key);
+  builder();
+};
 
-function monthlyStatement(rows){
+function monthlyStatement(rows,currency){
   const months=statementMonths(rows);
   if(!months.length)return '';
-  return `<h4>Recurring receipts by month</h4><p class="muted">Months shown have at least one included receipt. Totals use prices available for those receipts.</p><table class="pt"><thead><tr><th>Month</th><th>Receipts</th><th>Unpriced</th><th class="r">Priced USD</th></tr></thead><tbody>${months.map(m=>`<tr><td>${esc(m.month)}</td><td>${m.receipts}</td><td>${m.unpriced}</td><td class="r">${m.unpriced===m.receipts?'—':usd(m.cents/100)}</td></tr>`).join('')}</tbody></table>`;
+  return `<h4>Recurring receipts by month</h4><p class="muted">Months shown have at least one included receipt. Totals use prices available for those receipts.</p><table class="pt"><thead><tr><th>Month</th><th>Receipts</th><th>Unpriced</th><th class="r">Priced ${currency}</th></tr></thead><tbody>${months.map(m=>`<tr><td>${esc(m.month)}</td><td>${m.receipts}</td><td>${m.unpriced}</td><td class="r">${m.unpriced===m.receipts?'—':formatStatementMoney(m.cents/100,currency)}</td></tr>`).join('')}</tbody></table>`;
 }
 function focusedPaper(t){
   const template=statementTemplates[t],rows=focusedRows(t);
-  const priced=rows.filter(r=>r.usd!=null);
-  const total=priced.length?usd(priced.reduce((sum,r)=>sum+Math.round(r.usd*100),0)/100):'—';
+  const currency=reporting.value;
+  const priced=rows.filter(r=>reportedValue(r)!=null);
+  const total=priced.length?formatStatementMoney(reportTotal(priced),currency):'—';
   const wallet=liveProof?($('#dAddr').checked?'Wallet '+esc(ME):'Wallet address withheld'):'Fictional demo';
   const context=t==='gift'?'Donor names and gift purpose are applicant declarations. Use the receipt note to describe the relationship, reason for the gift, and any supporting record reference.':'Recurring payment purpose is declared by the applicant. The monthly breakdown covers the submitted receipts.';
-  return `<h2>${template.title}</h2><p>${esc(period())} · USD · ${wallet}</p><p><b>${template.total}: ${total}</b> · ${rows.length} receipts · ${rows.length-priced.length} unpriced</p><p class="muted">${context}</p>${t==='nomad'?monthlyStatement(rows.map(r=>({at:r.date,cents:r.usd==null?null:Math.round(r.usd*100)}))):''}${rows.length?`<table class="pt"><thead><tr><th>Date</th><th>${t==='gift'?'Declared donor':'Declared payer'}</th><th class="r">Original</th><th class="r">USD</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fdate(r.date))}</td><td>${esc(statementSender(r))}</td><td class="r">${orig(r)}</td><td class="r">${r.usd==null?'Unpriced':usd(r.usd)}</td></tr>`).join('')}</tbody></table>`:'<p>Review a matching receipt in the selected period to generate this statement.</p>'}<p class="muted">The recipient decides whether the evidence meets their requirements.</p>`;
+  return `<h2>${template.title}</h2><p>${esc(period())} · ${currency} · ${wallet}</p><p><b>${template.total}: ${total}</b> · ${rows.length} receipts · ${rows.length-priced.length} unpriced</p><p class="muted">${context}</p>${t==='nomad'?monthlyStatement(rows.map(r=>({at:r.date,cents:reportedValue(r)==null?null:Math.round(reportedValue(r)*100)})),currency):''}${rows.length?`<table class="pt"><thead><tr><th>Date</th><th>${t==='gift'?'Declared donor':'Declared payer'}</th><th class="r">Original</th><th class="r">${currency}</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fdate(r.date))}</td><td>${esc(statementSender(r))}</td><td class="r">${orig(r)}</td><td class="r">${formatStatementMoney(reportedValue(r),currency)}</td></tr>`).join('')}</tbody></table>`:'<p>Review a matching receipt in the selected period to generate this statement.</p>'}<p class="muted">The recipient decides whether the evidence meets their requirements.</p>`;
 }
 function builder(){
   $('#sPer').options[0].textContent=period();
@@ -2076,7 +2129,9 @@ function builder(){
     `${periodRows().length} imported receipts · ${periodRows().filter(r=>r.usd===null).length} unpriced. `+
       (()=>{const coverage=coverageForDates(period());return coverage.label+' — '+coverage.detail})():
     DEMO?'Fictional sample receipts.':'Connect your Phantom wallet and import activity to generate a statement.';
-  $('#pdfBtn').disabled=$('#linkBtn').disabled=isFocused(S.tpl)?!focusedRows(S.tpl).length:!DEMO&&(!liveProof||!periodRows().length);
+  const loadingCurrency=refreshReportQuotes();
+  $('#reportQuoteStatus').textContent=loadingCurrency?'Loading historical '+reporting.value+' prices...':reporting.value!=='USD'?'Unpriced receipts are excluded from totals.':'';
+  $('#pdfBtn').disabled=$('#linkBtn').disabled=loadingCurrency||(isFocused(S.tpl)?!focusedRows(S.tpl).length:!DEMO&&(!liveProof||!periodRows().length));
   const workbench=$('#statementWorkbench');
   workbench.hidden=(!liveProof&&!DEMO)||S.tpl==='sof';
   $('#statementWorkbenchTitle').textContent=S.tpl==='freelance'?'Prepare freelance income':S.tpl==='nomad'?'Review recurring payments':'Review gifts and donor details';
@@ -2087,7 +2142,7 @@ function builder(){
   }
   $('#tpls').innerHTML=TPL.map(([key,t])=>`<button class="tpl ${S.tpl===key?'on':''}" data-t="${key}" aria-pressed="${S.tpl===key}"><span class="rd"></span><span><b>${t.title}</b><small>${t.description}</small></span></button>`).join('');
   $$('.tpl').forEach(b=>b.onclick=()=>{S.tpl=b.dataset.t;const pp=$('#paper');pp.classList.add('flip');setTimeout(()=>{builder();pp.classList.remove('flip')},RM?0:220)});
-  $('#paper').innerHTML=paperHTML(S.tpl);
+  $('#paper').innerHTML=loadingCurrency?'<p class="muted">Loading historical prices...</p>':paperHTML(S.tpl);
   $('#links').innerHTML=S.links.map((l,i)=>`<div class="okrow" style="background:${l.rev?'var(--paper)':'var(--ok-s)'};color:${l.rev?'var(--ink3)':'var(--ok)'};margin-bottom:8px;flex-wrap:wrap"><span class="mono tiny">${esc(l.url)}</span><span class="tiny">${l.rev?'Revoked':`${esc(l.tpl)} · expires in ${l.exp} days`}</span>${l.rev?'':`<button class="btn sm" style="margin-left:auto" data-rev="${i}">Revoke</button>`}</div>`).join('');
   $$('[data-rev]').forEach(b=>b.onclick=async()=>{
     const link=S.links[+b.dataset.rev];b.disabled=true;
@@ -2108,6 +2163,7 @@ function builder(){
 ['dTrail','dRec','dAddr'].forEach(i=>$('#'+i).onchange=()=>$('#paper').innerHTML=paperHTML(S.tpl));
 function paperHTML(t){
   if(!DEMO&&!liveProof)return '<h3>No live receipts loaded</h3><p><a href="#connect">Connect a wallet</a> to scan real transactions and create a statement.</p>';
+  const currency=reporting.value;
   const focused=isFocused(t);
   const html=focused?focusedPaper(t):renderPaper(t);
   if(!liveProof&&!focused)return html;
@@ -2122,7 +2178,8 @@ function paperHTML(t){
       : $('#dTrail').checked&&r.stop?`<p>${esc(r.stop)}</p>`:'';
     const records=$('#dRec').checked?r.recs.map(record=>`<p>Supporting record: ${esc(record[1])}</p>`).join('')+(r.note?`<p>Applicant note: ${esc(r.note)}</p>`:''):'';
     const mint=r.facts?.mint?`<p>Solana mint ${esc(r.facts.mint)}</p>`:'';
-    const value=r.price==null?'Price unavailable':`${usd(r.price)} per token · ${r.date} 00:00 UTC · CoinGecko`;
+    const quote=reportQuote(r),price=currency==='USD'?r.price:quote?.price;
+    const value=price==null?`Historical ${currency} price unavailable`:`${formatStatementMoney(price,currency)} per token · ${esc(quote?.priceAt||r.date+' 00:00 UTC')} · CoinGecko`;
     return `<details><summary>${esc(r.date)} · ${esc(statementSender(r))} · ${orig(r)}</summary><p>${esc(r.mech)} · ${esc(r.time)} UTC</p>${addresses}${mint}${trail}${records}<p>${value}</p></details>`;
   }).join('');
   if(liveProof&&!$('#dAddr').checked){
@@ -2135,14 +2192,16 @@ function statementSender(r){
   return liveProof&&!$('#dAddr').checked&&addressPattern.test(r.sender)?'Sender address withheld':r.sender;
 }
 function renderPaper(t){
-  const fl=t==='freelance',rows=fl?earn():periodRows(),e=sum(earn()),x=sum(ext());
-  const ex=fl?periodRows().filter(r=>!(r.count&&EARN.has(r.purpose)&&r.usd!=null)):[];
+  const currency=reporting.value,money=value=>formatStatementMoney(value,currency);
+  const fl=t==='freelance',rows=statementRows(t),earnings=periodRows().filter(inEarnings);
+  const e=reportTotal(earnings),x=reportTotal(periodRows().filter(r=>!['own','swap'].includes(r.purpose)));
+  const ex=fl?periodRows().filter(r=>!inEarnings(r)):[];
   const showA=$('#dAddr').checked,showT=$('#dTrail').checked;
-  const why=r=>r.purpose==='own'?'Own-wallet transfer, both wallets proven':r.purpose==='swap'?'Asset conversion':r.usd==null?'Unpriced':r.purpose==='grant'?'Grant, not earnings':r.purpose==='reimb'?'Reimbursement':'Not marked as earnings';
-  return `<div class="ph2"><div><p class="faint tiny">Statable · ${fl?'Freelance Proof':'Full Source-of-Funds'}</p><h2>${fl?'Freelance earnings statement':'Source-of-funds statement'}</h2><p class="tiny muted" style="margin-top:6px">Ada Okafor · wallets ${ME}${S.wallets.length>1?', 8gRt…L3dg':''} · 1 Jul to 30 Sep 2026 · USD</p></div><svg width="44" height="44" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="#2742ff" stroke-width="2"/><path d="M10.5 16.3l3.6 3.6 7.4-7.6" stroke="#2742ff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
-  <div class="tt"><div><span class="faint tiny">${fl?'Freelance earnings':'External receipts'}</span><b class="num">${usd(fl?e:x)}</b></div><div><span class="faint tiny">${fl?'Receipts counted':'Of which earnings'}</span><b class="num">${fl?earn().length:usd(e)}</b></div><div><span class="faint tiny">Open questions</span><b class="num">${R.filter(r=>r.stop||(r.usd==null&&r.purpose!=='swap')).length}</b></div></div>
-  <table class="pt"><thead><tr><th>Date</th><th>Sender and purpose</th><th>Evidence</th><th class="r">Original</th><th class="r">USD</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num">${fdate(r.date)}</td><td><b style="font-weight:500">${esc(r.sender)}</b><br><span class="faint">${esc(PUR[r.purpose])}${showA?` · <span class="mono">${esc(r.from)}</span>`:''}</span>${showT&&r.stop?`<br><span style="color:var(--warn)">Origin unresolved: pooled payout</span>`:''}</td><td>${r.stop?chip('warn','Open'):chip(r.sev,r.sev==='doc'?'Doc':r.sev==='chain'?'Onchain':'Declared')}</td><td class="r num">${orig(r)}</td><td class="r num">${r.usd==null?'<span class="faint">unpriced</span>':usd(r.usd)}${!fl&&(r.purpose==='own'||r.purpose==='swap')?'<br><span class="faint">not totaled</span>':''}</td></tr>`).join('')}</tbody></table>
-  ${fl?`<h4>Excluded from this statement</h4><table><tbody>${ex.map(r=>`<tr><td>${esc(r.sender)}</td><td class="faint">${why(r)}</td><td class="r num">${r.usd==null?orig(r):usd(r.usd)}</td></tr>`).join('')}</tbody></table>`:`<h4>Reconciliation</h4><p class="muted">${usd(x)} external receipts, of which ${usd(e)} is classified as freelance earnings.</p>`}
+  const why=r=>r.purpose==='own'?'Own-wallet transfer, both wallets proven':r.purpose==='swap'?'Asset conversion':reportedValue(r)==null?'Unpriced':r.purpose==='grant'?'Grant, not earnings':r.purpose==='reimb'?'Reimbursement':'Not marked as earnings';
+  return `<div class="ph2"><div><p class="faint tiny">Statable · ${fl?'Freelance Proof':'Full Source-of-Funds'}</p><h2>${fl?'Freelance earnings statement':'Source-of-funds statement'}</h2><p class="tiny muted" style="margin-top:6px">Ada Okafor · wallets ${ME}${S.wallets.length>1?', 8gRt…L3dg':''} · 1 Jul to 30 Sep 2026 · ${currency}</p></div><svg width="44" height="44" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="#2742ff" stroke-width="2"/><path d="M10.5 16.3l3.6 3.6 7.4-7.6" stroke="#2742ff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
+  <div class="tt"><div><span class="faint tiny">${fl?'Freelance earnings':'External receipts'}</span><b class="num">${money(fl?e:x)}</b></div><div><span class="faint tiny">${fl?'Receipts counted':'Of which earnings'}</span><b class="num">${fl?earnings.length:money(e)}</b></div><div><span class="faint tiny">Open questions</span><b class="num">${R.filter(r=>r.stop||(reportedValue(r)==null&&r.purpose!=='swap')).length}</b></div></div>
+  <table class="pt"><thead><tr><th>Date</th><th>Sender and purpose</th><th>Evidence</th><th class="r">Original</th><th class="r">${currency}</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num">${fdate(r.date)}</td><td><b style="font-weight:500">${esc(r.sender)}</b><br><span class="faint">${esc(PUR[r.purpose])}${showA?` · <span class="mono">${esc(r.from)}</span>`:''}</span>${showT&&r.stop?`<br><span style="color:var(--warn)">Origin unresolved: pooled payout</span>`:''}</td><td>${r.stop?chip('warn','Open'):chip(r.sev,r.sev==='doc'?'Doc':r.sev==='chain'?'Onchain':'Declared')}</td><td class="r num">${orig(r)}</td><td class="r num">${reportedValue(r)==null?'<span class="faint">unpriced</span>':money(reportedValue(r))}${!fl&&(r.purpose==='own'||r.purpose==='swap')?'<br><span class="faint">not totaled</span>':''}</td></tr>`).join('')}</tbody></table>
+  ${fl?`<h4>Excluded from this statement</h4><table><tbody>${ex.map(r=>`<tr><td>${esc(r.sender)}</td><td class="faint">${why(r)}</td><td class="r num">${reportedValue(r)==null?orig(r):money(reportedValue(r))}</td></tr>`).join('')}</tbody></table>`:`<h4>Reconciliation</h4><p class="muted">${money(x)} external receipts, of which ${money(e)} is classified as freelance earnings.</p>`}
   <div class="foot"><span>Prices: CoinGecko daily snapshots</span><span>Wallet signatures verified ${new Date().toLocaleDateString('en-GB')}</span><span>A signature proves control of an address, not legal identity.</span></div>`;
 }
 function printStatement(template, preview){
@@ -2175,7 +2234,7 @@ async function reviewerRequest(id,options){
 $('#linkBtn').onclick=()=>{
   if(liveProof&&!periodRows().length){toast('Import a receipt in the selected period first.');return}
   if(liveProof&&!statableAccount.user()){toast('Sign in from Wallets to publish a reviewer link.');return}
-  const template=S.tpl;
+  const template=S.tpl,currency=reporting.value;
   const receipts=isFocused(template)?focusedRows(template):periodRows().filter(r=>template==='sof'||r.count&&EARN.has(r.purpose));
   if(liveProof&&(!receipts.length||receipts.length>20)){toast('Choose a period with 1–20 qualifying receipts to publish a verified link.');return}
   modal('<h3>Create reviewer link</h3><p class="muted small">Anyone with the link can see the disclosed statement until it expires or you revoke it. Statable rechecks wallet control, transactions and prices. Applicant notes are included only when supporting records are enabled. Upstream leads stay in the local preview and PDF.</p><label class="f">Expires after<select id="lExp"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></label><div class="wnav"><button class="btn" data-x>Cancel</button><button class="btn blue" id="lMake">Create link</button></div><p id="linkStatus" role="status"></p>');
@@ -2193,7 +2252,7 @@ $('#linkBtn').onclick=()=>{
           if(signed.address!==liveProof.address)throw Error('Use the same wallet that owns these receipts.');
           liveProof=signed;
         }
-        const snapshot={template,from:$('#dFrom').value,to:$('#dTo').value,proof:liveProof,showAddresses:$('#dAddr').checked,
+        const snapshot={template,currency,from:$('#dFrom').value,to:$('#dTo').value,proof:liveProof,showAddresses:$('#dAddr').checked,
           receipts:receipts.map(r=>({signature:r.sig,name:r.sender.slice(0,100),purpose:r.purpose,count:r.count,...($('#dRec').checked&&r.note?{note:r.note}:{} )}))};
         const result=await statableAccount.publish({days,snapshot});
         const url=new URL('/',location.origin);url.hash='share='+result.id;
@@ -2224,21 +2283,23 @@ function safeReviewMarkup(markup){
   return result;
 }
 function buildVerifiedReview(snapshot){
+  const currency=statementCurrencies.includes(snapshot.currency)?snapshot.currency:'USD';
+  const money=value=>formatStatementMoney(value,currency);
   const focused=isFocused(snapshot.template);
   const priced=snapshot.rows.some(row=>row.cents!==null);
   const totals=focused?
-    `<strong>${statementTemplates[snapshot.template].total}: ${priced?usd(snapshot.statementCents/100):'—'}</strong>`:
-    `<strong>Priced earnings ${usd(snapshot.earningsCents/100)}</strong>${snapshot.externalCents===null?'':' · Priced external receipts '+usd(snapshot.externalCents/100)}`;
+    `<strong>${statementTemplates[snapshot.template].total}: ${priced?money(snapshot.statementCents/100):'—'}</strong>`:
+    `<strong>Priced earnings ${money(snapshot.earningsCents/100)}</strong>${snapshot.externalCents===null?'':' · Priced external receipts '+money(snapshot.externalCents/100)}`;
   const note=snapshot.wallet?'Wallet '+esc(snapshot.wallet):'Wallet address withheld by applicant';
   const purpose=row=>esc(PUR[row.purpose]||'Unknown');
   const table=snapshot.rows.map(row=>{
-    const price=row.price===null?'Unpriced · excluded from USD totals':usd(row.price)+' per token · '+esc(row.priceAt)+' · CoinGecko';
+    const price=row.price===null?`Unpriced · excluded from ${currency} totals`:money(row.price)+' per token · '+esc(row.priceAt)+' · CoinGecko';
     const link=typeof row.signature==='string'&&signaturePattern.test(row.signature)?
       '<a target="_blank" rel="noopener noreferrer" href="https://explorer.solana.com/tx/'+row.signature+'">Check Solana transaction</a>':'';
     const sender=row.name?esc(row.name)+' · Identified by applicant':row.sender?esc(row.sender):'Sender address withheld';
-    return `<tr><td>${esc(row.at.slice(0,10))}</td><td>${sender}<br>${purpose(row)} · Applicant declaration</td><td>${esc(row.amount)} ${esc(row.asset)}</td><td>${row.cents===null?'Unpriced':usd(row.cents/100)}</td></tr><tr><td colspan="4"><details><summary>Inspect source</summary><p>Finalized Solana receipt · ${esc(row.at)}</p>${row.sender?'<p>Direct sender '+esc(row.sender)+'</p>':''}${row.mint?'<p>Solana mint '+esc(row.mint)+'</p>':''}<p>${price}</p>${row.note?'<p>Applicant note: '+esc(row.note)+'</p>':''}${link}<p>Exact upstream funding origin unresolved.</p></details></td></tr>`;
+    return `<tr><td>${esc(row.at.slice(0,10))}</td><td>${sender}<br>${purpose(row)} · Applicant declaration</td><td>${esc(row.amount)} ${esc(row.asset)}</td><td>${row.cents===null?'Unpriced':money(row.cents/100)}</td></tr><tr><td colspan="4"><details><summary>Inspect source</summary><p>Finalized Solana receipt · ${esc(row.at)}</p>${row.sender?'<p>Direct sender '+esc(row.sender)+'</p>':''}${row.mint?'<p>Solana mint '+esc(row.mint)+'</p>':''}<p>${price}</p>${row.note?'<p>Applicant note: '+esc(row.note)+'</p>':''}${link}<p>Exact upstream funding origin unresolved.</p></details></td></tr>`;
   }).join('');
-  return `<h2>${esc(snapshot.title)}</h2><p>${esc(snapshot.from)} to ${esc(snapshot.to)} · USD</p><p>${note}</p><p>Wallet control checked · ${esc(snapshot.walletProofAt)}<br>Solana transactions and prices checked · ${esc(snapshot.verifiedAt)}</p><p>${totals} · ${esc(snapshot.unpriced)} unpriced</p>${snapshot.template==='nomad'?monthlyStatement(snapshot.rows):''}<table class="pt"><thead><tr><th>Date</th><th>Sender and purpose</th><th>Original amount</th><th>USD</th></tr></thead><tbody>${table}</tbody></table><p>Valuations by CoinGecko. This statement covers the receipts submitted for verification. The recipient decides whether the evidence meets their requirements.</p>`;
+  return `<h2>${esc(snapshot.title)}</h2><p>${esc(snapshot.from)} to ${esc(snapshot.to)} · ${currency}</p><p>${note}</p><p>Wallet control checked · ${esc(snapshot.walletProofAt)}<br>Solana transactions checked and historical prices requested · ${esc(snapshot.verifiedAt)}</p><p>${totals} · ${esc(snapshot.unpriced)} unpriced</p>${snapshot.template==='nomad'?monthlyStatement(snapshot.rows,currency):''}<table class="pt"><thead><tr><th>Date</th><th>Sender and purpose</th><th>Original amount</th><th>${currency}</th></tr></thead><tbody>${table}</tbody></table><p>Valuations by CoinGecko. This statement covers the receipts submitted for verification. The recipient decides whether the evidence meets their requirements.</p>`;
 }
 async function openSharedStatement(id){
   document.body.dataset.sharedStatement='true';

@@ -59,6 +59,22 @@ test('missing CoinGecko quote remains explicitly unpriced',async()=>{
   assert.equal(verified.earningsCents,0);
 });
 
+test('historical and verified prices use the requested statement currency',async()=>{
+  const {snapshot,deps}=await input();
+  const sample=await verifyStatement({...snapshot,currency:'EUR'},{
+    ...deps,price:async(params)=>{
+      assert.equal(params.currency,'EUR');
+      return historicalPrice(params,async()=>Response.json({market_data:{current_price:{eur:80,usd:100}}}));
+    }
+  });
+  assert.equal(sample.currency,'EUR');
+  assert.equal(sample.externalCents,12000);
+  const fallback=await historicalPrice({coin:'solana',date:'2026-12-04',currency:'NGN'},async()=>
+    Response.json({market_data:{current_price:{usd:100}}}));
+  assert.equal(fallback.data.price,null);
+  await assert.rejects(()=>verifyStatement({...snapshot,currency:'XXX'},deps));
+});
+
 test('gift and nomad statements verify their own receipts and keep unpriced months visible',async()=>{
   const {snapshot,deps}=await input();
   const [source]=snapshot.receipts;
