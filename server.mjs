@@ -18,6 +18,9 @@ const assets = new Map([
   ['/demovideo/statable-demo.mp4', ['demovideo/statable-demo.mp4', 'video/mp4']],
   ['/demovideo/captions.vtt', ['demovideo/captions.vtt', 'text/vtt; charset=utf-8']],
   ['/demovideo/poster.jpg', ['demovideo/poster.jpg', 'image/jpeg']],
+  ['/quick-preview', ['quick-preview/index.html', 'text/html; charset=utf-8']],
+  ['/quick-preview/', ['quick-preview/index.html', 'text/html; charset=utf-8']],
+  ['/quick-preview/preview.js', ['quick-preview/preview.js', 'text/javascript; charset=utf-8']],
 ]);
 
 export function start(port = 3000) {

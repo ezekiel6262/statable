@@ -354,7 +354,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
       <aside class="card onb-rail" aria-label="Onboarding progress"><ol id="onboardingSteps"></ol></aside>
       <div class="card onb-content" id="onboardingContent" aria-live="polite"></div>
     </div>
-    <p class="onb-notice">Want to see how it works first? <a href="/demo/">Explore the demo without a wallet</a>.</p>
+    <p class="onb-notice">Want to see how it works first? <a href="/quick-preview/">Preview a public wallet as a guest</a> or <a href="/demo/">explore the sample demo</a>.</p>
   </div>
 </section>
 <!-- END LIVE HTML -->
@@ -1100,6 +1100,13 @@ function openFromOnboarding(route){
   history.replaceState(null,'','/#'+route);
   show(route);
 }
+function pendingPreviewPeriod(){
+  try{
+    const pending=JSON.parse(sessionStorage.getItem('statable:preview-period'));
+    if(pending?.address===liveProof?.address&&/^\d{4}-\d{2}-\d{2}$/.test(pending.from)&&/^\d{4}-\d{2}-\d{2}$/.test(pending.to)&&pending.from<=pending.to)return pending;
+  }catch{}
+  return null;
+}
 function renderOnboarding(){
   if(DEMO)return;
   const user=statableAccount.user();
@@ -1112,7 +1119,7 @@ function renderOnboarding(){
   if(step===0){content.innerHTML='<h2>Checking your account</h2><p class="muted">Looking for an existing Statable session…</p>';return}
   if(step===1){
     const signingIn=onboardingMode==='signin';
-    content.innerHTML=`<h2>${signingIn?'Sign in to Statable':'Create your account'}</h2><p class="muted">Your receipt reviews, Saved Payers, and reviewer links can follow you across devices.</p><div class="seg" aria-label="Account action"><button type="button" id="onbSignup" class="${signingIn?'':'on'}">Create account</button><button type="button" id="onbSignin" class="${signingIn?'on':''}">Sign in</button></div><form id="onboardingAccount"><div class="onb-fields"><label>Email<input type="email" name="email" autocomplete="email" required></label><label>Password<input type="password" name="password" autocomplete="${signingIn?'current-password':'new-password'}" minlength="8" required></label></div><div class="onb-actions"><button class="btn pri" type="submit">${signingIn?'Sign in':'Create account'}</button>${signingIn?'<button class="btn sm" type="button" id="onbForgot">Forgot password</button>':''}</div><p id="onbAccountStatus" class="onb-notice" role="status"></p></form><a class="small" href="/#connect">Continue as a guest</a><p class="onb-notice">Guest reviews stay in this browser until you link them to an account.</p>`;
+    content.innerHTML=`<h2>${signingIn?'Sign in to Statable':'Create your account'}</h2><p class="muted">Your receipt reviews, Saved Payers, and reviewer links can follow you across devices.</p><div class="seg" aria-label="Account action"><button type="button" id="onbSignup" class="${signingIn?'':'on'}">Create account</button><button type="button" id="onbSignin" class="${signingIn?'on':''}">Sign in</button></div><form id="onboardingAccount"><div class="onb-fields"><label>Email<input type="email" name="email" autocomplete="email" required></label><label>Password<input type="password" name="password" autocomplete="${signingIn?'current-password':'new-password'}" minlength="8" required></label></div><div class="onb-actions"><button class="btn pri" type="submit">${signingIn?'Sign in':'Create account'}</button>${signingIn?'<button class="btn sm" type="button" id="onbForgot">Forgot password</button>':''}</div><p id="onbAccountStatus" class="onb-notice" role="status"></p></form><a class="small" href="/quick-preview/">Continue as a guest</a><p class="onb-notice">Preview incoming receipts from a public address.</p>`;
     const form=$('#onboardingAccount');
     for(const [id,mode] of [['#onbSignup','signup'],['#onbSignin','signin']])$(id).onclick=()=>{
       const email=form.elements.email.value;onboardingMode=mode;renderOnboarding();$('#onboardingAccount').elements.email.value=email;
@@ -1155,9 +1162,10 @@ function renderOnboarding(){
     };
     return;
   }
-  content.innerHTML=`<h2>Your wallet is verified</h2><p class="onb-wallet mono small">${esc(liveProof.address)}</p><p class="muted">Choose which receipts to review first. You can change the dates later, and Overview will still show current wallet balances.</p><div class="onb-fields"><label>First receipt period<select id="onbPeriod"><option value="3">Last 3 months</option><option value="12" selected>Last 12 months</option><option value="36">Last 3 years</option></select></label></div><div class="onb-actions"><button class="btn pri" id="onbOverview">Open wallet overview</button><button class="btn" id="onbStartScan">Scan receipts now</button></div><p class="onb-notice">Statable imports available onchain activity. You’ll review who paid and why before any payment counts as freelance income.</p>`;
+  const previewPeriod=pendingPreviewPeriod();
+  content.innerHTML=`<h2>Your wallet is verified</h2><p class="onb-wallet mono small">${esc(liveProof.address)}</p><p class="muted">Choose which receipts to review first. You can change the dates later, and Overview will still show current wallet balances.</p><div class="onb-fields"><label>First receipt period<select id="onbPeriod">${previewPeriod?`<option value="preview" selected>Preview period · ${previewPeriod.from} to ${previewPeriod.to}</option>`:''}<option value="3">Last 3 months</option><option value="12" ${previewPeriod?'':'selected'}>Last 12 months</option><option value="36">Last 3 years</option></select></label></div><div class="onb-actions"><button class="btn pri" id="onbOverview">Open wallet overview</button><button class="btn" id="onbStartScan">Scan receipts now</button></div><p class="onb-notice">Statable imports available onchain activity. You’ll review who paid and why before any payment counts as freelance income.</p>`;
   const setPeriod=()=>{
-    receiptRange=trailingReceiptDates(Number($('#onbPeriod').value));
+    receiptRange=$('#onbPeriod').value==='preview'?{from:previewPeriod.from,to:previewPeriod.to}:trailingReceiptDates(Number($('#onbPeriod').value));
     $('#dFrom').value=receiptRange.from;$('#dTo').value=receiptRange.to;
     saveWalletReview();
   };
@@ -2121,7 +2129,10 @@ function printStatement(template, preview){
   document.title='Statable - '+template;
   try{window.print()}finally{document.title=title;sheet.remove()}
 }
-$('#pdfBtn').onclick=()=>printStatement(S.tpl,$('#paper').innerHTML);
+$('#pdfBtn').onclick=()=>{
+  if(!DEMO&&!statableAccount.user()){location.href='/onboarding/';return}
+  printStatement(S.tpl,$('#paper').innerHTML);
+};
 $('#rvPdf').onclick=()=>printStatement(rvt,paperHTML(rvt));
 const shareToken=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{32}$/.test(value);
 async function reviewerRequest(id,options){
@@ -2343,7 +2354,7 @@ if(DEMO){
 }else{
   $('#how').hidden=true;
   for(const link of $$('[data-live-onboarding]')){
-    link.href='/onboarding/';
+    link.href=link.textContent.trim()==='Start with Phantom'?'/onboarding/':'/quick-preview/';
     link.onclick=event=>{if(liveProof){event.preventDefault();openFromOnboarding('workspace')}};
   }
   for(const link of $$('a[href="#reviewer"]'))if(!link.closest('#side'))link.href='/demo/#reviewer';

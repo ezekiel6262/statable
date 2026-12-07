@@ -11,6 +11,7 @@ await Promise.all([
   writeFile(new URL('onboarding/index.html',output),liveUi),
   writeFile(new URL('demo/index.html',output),await renderUi(true)),
   cp(new URL('./demovideo/',import.meta.url),new URL('demovideo/',output),{recursive:true}),
+  cp(new URL('./quick-preview/',import.meta.url),new URL('quick-preview/',output),{recursive:true}),
 ]);
 for (const [source, filename] of [
   ['wallet.js', 'wallet.js'],
