@@ -14,9 +14,10 @@ Statable turns reviewed Solana receipts into Freelance Proof, Nomad Proof, Gift 
 
 ## Run locally
 
-Use Node.js 22 or later. No package installation is required.
+Use Node.js 22 or later.
 
 ```sh
+npm ci
 node build.mjs
 node --test
 node server.mjs

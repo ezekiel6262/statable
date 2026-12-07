@@ -1,5 +1,6 @@
 import {randomBytes, createHash, timingSafeEqual} from 'node:crypto';
 import {mkdir, readFile, writeFile, unlink} from 'node:fs/promises';
+import QRCode from 'qrcode';
 import {join} from 'node:path';
 import {verifyStatement} from './statement-evidence.mjs';
 
@@ -7,6 +8,18 @@ const token=()=>randomBytes(24).toString('base64url');
 const digest=value=>createHash('sha256').update(value).digest('hex');
 const validToken=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{32}$/.test(value);
 const maxBody=128*1024;
+
+function canonicalJson(value){
+  if(Array.isArray(value))return '['+value.map(canonicalJson).join(',')+']';
+  if(value!==null&&typeof value==='object'){
+    return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonicalJson(value[key])).join(',')+'}';
+  }
+  return JSON.stringify(value);
+}
+
+export function statementFingerprint(snapshot){
+  return digest(canonicalJson(snapshot));
+}
 
 function localStore(directory){
   const path=id=>join(directory,id+'.json');
@@ -71,8 +84,18 @@ export function createReviewerHandler(directory,now=Date.now,{verify=verifyState
     if(req.method==='GET'){
       if(!validToken(id))return send(404,{error:'Statement unavailable.'});
       const link=await store.get(id);
-      if(!link||link.expiresAt<=now())return send(404,{error:'Statement unavailable.'});
-      return send(200,{snapshot:link.snapshot,expiresAt:link.expiresAt});
+      if(!link)return send(404,{error:'Statement unavailable.'});
+      if(link.expiresAt<=now())return send(410,{status:'expired',error:'This statement link has expired.'});
+      const verification={status:'active'};
+      if(link.snapshot.version===2){
+        const origin=process.env.STATABLE_PUBLIC_ORIGIN||'https://statable-proof.vercel.app';
+        const share=new URL('/',origin);
+        share.hash='share='+id;
+        verification.url=share.href;
+        verification.fingerprint=statementFingerprint(link.snapshot);
+        verification.qr=await QRCode.toDataURL(share.href,{width:240,errorCorrectionLevel:'M'});
+      }
+      return send(200,{snapshot:link.snapshot,expiresAt:link.expiresAt,verification});
     }
     if(!['POST','DELETE'].includes(req.method))return send(405,{error:'Method not allowed.'});
     if(req.method==='DELETE'){

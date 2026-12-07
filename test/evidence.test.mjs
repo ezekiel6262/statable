@@ -6,7 +6,9 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {historicalPrice,tokenMetadata} from '../market-data.mjs';
 import {verifyStatement} from '../statement-evidence.mjs';
-import {createReviewerHandler} from '../reviewer-links.mjs';
+import {createReviewerHandler,statementFingerprint} from '../reviewer-links.mjs';
+import jsQR from 'jsqr';
+import png from 'pngjs';
 import templates from '../statement-templates.js';
 
 const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
@@ -137,7 +139,8 @@ test('token names are mapped by requested mint, with unknown mints left unnamed'
 test('publication requires an account and an opaque link can be revoked',async()=>{
   const directory=await mkdtemp(join(tmpdir(),'statable-test-'));
   const {snapshot,deps}=await input();
-  const handler=createReviewerHandler(directory,()=>time,{
+  let currentTime=time;
+  const handler=createReviewerHandler(directory,()=>currentTime,{
     authenticate:async req=>req.headers.authorization==='Bearer valid-account'?'account-id':null,
     verify:(statement,options)=>verifyStatement(statement,{...deps,...options})
   });
@@ -155,7 +158,22 @@ test('publication requires an account and an opaque link can be revoked',async()
   const {id,revocationKey}=created.data;
   const publicResult=await call('GET',{id});
   assert.equal(publicResult.data.snapshot.version,2);
+  const {verification}=publicResult.data;
+  assert.equal(verification.status,'active');
+  assert.equal(verification.fingerprint,statementFingerprint(publicResult.data.snapshot));
+  const reversed=Object.fromEntries(Object.entries(publicResult.data.snapshot).reverse());
+  assert.equal(verification.fingerprint,statementFingerprint(reversed));
+  assert.notEqual(verification.fingerprint,statementFingerprint({...reversed,currency:'NGN'}));
+  const image=png.PNG.sync.read(Buffer.from(verification.qr.split(',')[1],'base64'));
+  const decoded=jsQR(new Uint8ClampedArray(image.data),image.width,image.height);
+  assert.equal(decoded?.data,verification.url);
+  assert.equal(new URL(verification.url).hash,'#share='+id);
   assert.equal(publicResult.data.revocationKey,undefined);
+  currentTime=created.data.expiresAt;
+  const expired=await call('GET',{id});
+  assert.equal(expired.status,410);
+  assert.equal(expired.data.status,'expired');
+  assert.equal(expired.data.snapshot,undefined);
   assert.equal((await call('DELETE',{id,bearer:'x'.repeat(32)})).status,404);
   assert.equal((await call('DELETE',{id,bearer:revocationKey})).status,200);
   assert.equal((await call('GET',{id})).status,404);

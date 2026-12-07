@@ -684,7 +684,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
             <label class="tg"><input type="checkbox" id="dRec" checked>Show supporting records</label>
             <label class="tg"><input type="checkbox" id="dAddr" checked>Show full addresses</label>
           </div>
-          <div class="wnav"><button class="btn" id="pdfBtn">Export PDF</button><button class="btn blue" id="linkBtn">Create reviewer link</button></div>
+          <div class="wnav"><button class="btn" id="pdfBtn">Print draft PDF</button><button class="btn blue" id="linkBtn">Create reviewer link</button></div>
           <div id="links" style="margin-top:18px"></div>
         </div>
         <div class="paperwrap"><div class="paper" id="paper"></div></div>
@@ -2157,7 +2157,19 @@ function builder(){
     const button=document.createElement('button');
     button.className='btn sm';button.textContent='Copy link';
     button.onclick=()=>navigator.clipboard.writeText(link.url).then(()=>toast('Reviewer link copied.')).catch(()=>toast('Select and copy the link displayed here.'));
-    row.append(button);
+    const print=document.createElement('button');
+    print.className='btn sm';print.textContent='Print published PDF';
+    print.disabled=!link.id||link.expiresAt<=Date.now();
+    print.onclick=async()=>{
+      print.disabled=true;
+      try{
+        const {snapshot,verification,expiresAt}=await reviewerRequest(link.id);
+        if(snapshot.version!==2)throw Error('Open this legacy reviewer link to print its statement.');
+        await printStatement(snapshot.title,publishedStatement(snapshot,verification,expiresAt));
+      }catch(error){toast(error.message)}
+      finally{print.disabled=false}
+    };
+    row.append(button,print);
   });
 }
 ['dTrail','dRec','dAddr'].forEach(i=>$('#'+i).onchange=()=>$('#paper').innerHTML=paperHTML(S.tpl));
@@ -2204,14 +2216,24 @@ function renderPaper(t){
   ${fl?`<h4>Excluded from this statement</h4><table><tbody>${ex.map(r=>`<tr><td>${esc(r.sender)}</td><td class="faint">${why(r)}</td><td class="r num">${reportedValue(r)==null?orig(r):money(reportedValue(r))}</td></tr>`).join('')}</tbody></table>`:`<h4>Reconciliation</h4><p class="muted">${money(x)} external receipts, of which ${money(e)} is classified as freelance earnings.</p>`}
   <div class="foot"><span>Prices: CoinGecko daily snapshots</span><span>Wallet signatures verified ${new Date().toLocaleDateString('en-GB')}</span><span>A signature proves control of an address, not legal identity.</span></div>`;
 }
-function printStatement(template, preview){
+async function printStatement(template, preview){
   const sheet=document.createElement('div');
   sheet.id='print-statement';
   sheet.className='paper';
   sheet.innerHTML=preview;
   sheet.querySelectorAll('details').forEach(detail=>detail.open=true);
+  await Promise.all([...sheet.querySelectorAll('img')].map(img=>img.decode()));
   const styles=document.createElement('style');
-  styles.textContent='#print-statement{display:none}@media print{body>*:not(#print-statement){display:none!important}html,body{background:white!important;height:auto!important;overflow:visible!important}#print-statement{display:block!important;border:0!important;box-shadow:none!important;margin:0!important;width:auto!important;max-width:none!important;transform:none!important}#print-statement tr{break-inside:avoid}}';
+  styles.textContent=`#print-statement{display:none}
+    @media print{
+      body>*:not(#print-statement){display:none!important}
+      html,body{background:white!important;height:auto!important;overflow:visible!important}
+      #print-statement{display:block!important;border:0!important;box-shadow:none!important;margin:0!important;width:auto!important;max-width:none!important;transform:none!important}
+      #print-statement table{width:100%;border-collapse:collapse;margin:6px 0 12px}
+      #print-statement th,#print-statement td{padding:5px 7px;text-align:left;vertical-align:top;border-bottom:1px solid #ddd;overflow-wrap:anywhere}
+      #print-statement tr{break-inside:avoid}
+      #print-statement .card{box-shadow:none}
+    }`;
   sheet.append(styles);
   document.body.append(sheet);
   const title=document.title;
@@ -2220,7 +2242,7 @@ function printStatement(template, preview){
 }
 $('#pdfBtn').onclick=()=>{
   if(!DEMO&&!statableAccount.user()){location.href='/onboarding/';return}
-  printStatement(S.tpl,$('#paper').innerHTML);
+  printStatement(S.tpl,'<p><strong>Draft · verification link unavailable</strong></p>'+$('#paper').innerHTML).catch(error=>toast(error.message));
 };
 $('#rvPdf').onclick=()=>printStatement(rvt,paperHTML(rvt));
 const shareToken=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{32}$/.test(value);
@@ -2301,6 +2323,20 @@ function buildVerifiedReview(snapshot){
   }).join('');
   return `<h2>${esc(snapshot.title)}</h2><p>${esc(snapshot.from)} to ${esc(snapshot.to)} · ${currency}</p><p>${note}</p><p>Wallet control checked · ${esc(snapshot.walletProofAt)}<br>Solana transactions checked and historical prices requested · ${esc(snapshot.verifiedAt)}</p><p>${totals} · ${esc(snapshot.unpriced)} unpriced</p>${snapshot.template==='nomad'?monthlyStatement(snapshot.rows,currency):''}<table class="pt"><thead><tr><th>Date</th><th>Sender and purpose</th><th>Original amount</th><th>${currency}</th></tr></thead><tbody>${table}</tbody></table><p>Valuations by CoinGecko. This statement covers the receipts submitted for verification. The recipient decides whether the evidence meets their requirements.</p>`;
 }
+function publishedStatement(snapshot,verification,expiresAt){
+  const content=buildVerifiedReview(snapshot);
+  if(!verification?.url||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(verification.qr||
+    '')||!/^[a-f0-9]{64}$/.test(verification.fingerprint||''))return content;
+  const url=esc(verification.url);
+  const expiry=new Date(expiresAt).toISOString().slice(0,16).replace('T',' ')+' UTC';
+  return `<section class="card" style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px;margin-bottom:16px;break-inside:avoid">
+    <img src="${verification.qr}" alt="QR code for the published statement" width="106" height="106">
+    <div style="min-width:0;flex:1 1 230px"><strong>Verify this statement</strong>
+    <p class="tiny">Scan the code to check the link status and compare this copy with the published figures. Expires ${expiry}.</p>
+    <p class="tiny"><a href="${url}">Open the published statement</a></p>
+    <p class="tiny">SHA-256 fingerprint <span class="mono" style="overflow-wrap:anywhere">${verification.fingerprint}</span></p></div>
+  </section>`+content;
+}
 async function openSharedStatement(id){
   document.body.dataset.sharedStatement='true';
   const view=document.createElement('main');view.className='wrap';
@@ -2308,16 +2344,16 @@ async function openSharedStatement(id){
   document.body.replaceChildren(view);view.append(status);
   try{
     if(!shareToken(id))throw Error('Statement unavailable.');
-    const {snapshot,expiresAt}=await reviewerRequest(id);
+    const {snapshot,expiresAt,verification}=await reviewerRequest(id);
     const paper=document.createElement('article');paper.className='paper';
-    if(snapshot.version===2)paper.innerHTML=buildVerifiedReview(snapshot);
+    if(snapshot.version===2)paper.innerHTML=publishedStatement(snapshot,verification,expiresAt);
     else {
       const disclaimer=document.createElement('p');disclaimer.textContent='Legacy applicant-provided snapshot. Statable has not reverified its claims.';
       paper.append(disclaimer,safeReviewMarkup(snapshot.markup));
     }
     const printButton=document.createElement('button');printButton.className='btn';printButton.textContent='Print / Save PDF';
-    printButton.onclick=()=>printStatement(snapshot.template,paper.innerHTML);
-    status.textContent='Shared statement · expires '+new Date(expiresAt).toLocaleString();
+    printButton.onclick=()=>printStatement(snapshot.template,paper.innerHTML).catch(error=>{status.textContent=error.message});
+    status.textContent='Active reviewer link · expires '+new Date(expiresAt).toLocaleString();
     view.append(printButton,paper);
   }catch(error){status.textContent=error.message}
 }
