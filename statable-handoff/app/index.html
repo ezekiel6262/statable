@@ -357,6 +357,35 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
     <p class="onb-notice">Want to see how it works first? <a href="/quick-preview/">Preview a public wallet as a guest</a> or <a href="/demo/">explore the sample demo</a>.</p>
   </div>
 </section>
+<section class="view" data-view="quick-preview" id="v-quick-preview">
+  <div class="onb">
+    <div class="onb-head">
+      <span class="eyebrow">Solana mainnet</span>
+      <h1>Preview wallet receipts</h1>
+  <p>Enter a public Solana address to preview incoming payments as a guest.</p>
+    </div>
+  <form class="card onb-content" id="preview-form">
+    <div class="onb-fields">
+      <label>Solana wallet address<input name="address" required minlength="32" maxlength="44" spellcheck="false" autocomplete="off" placeholder="Paste a public address"></label>
+      <label>Period<select name="days"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 12 months</option></select></label>
+    </div>
+    <div class="onb-actions"><button class="btn pri" type="submit">Preview receipts</button><a class="btn" href="/onboarding/">Sign in</a></div>
+    <p id="status" class="onb-notice" role="status"></p>
+  </form>
+  <section class="card onb-content" id="result" style="margin-top:18px" hidden>
+    <span class="chip ev-warn">Unverified preview</span>
+    <h2 id="summary"></h2>
+    <p id="coverage"></p>
+    <p>Payment purpose and wallet control still need review. Available historical values are shown in USD.</p>
+    <div class="wallet-table-wrap" id="receipt-table" hidden><table class="wallet-table">
+      <thead><tr><th scope="col">Date (UTC)</th><th scope="col">Sender</th><th scope="col">Received</th><th scope="col">Value (USD)</th><th scope="col">Transaction</th></tr></thead>
+      <tbody id="preview-rows"></tbody>
+    </table></div>
+    <a class="btn pri" id="continue" href="/onboarding/">Continue to generate a statement</a>
+    <p class="onb-notice">Sign in and prove control of the wallet to continue.</p>
+  </section>
+  </div>
+</section>
 <!-- END LIVE HTML -->
 <section class="app" id="app">
   <aside class="side" id="side">
@@ -952,6 +981,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="/wallet.js"></script>
+<script src="/quick-preview/preview.js" defer></script>
 <script src="/account.js"></script>
 <script src="/source-rules.js"></script>
 <script src="/statement-templates.js"></script>
@@ -1038,7 +1068,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 
 /* ---------- router ---------- */
 const APP=['workspace','connect','receipts','payers','statements'];
-const ROUTES=['home','docs','reviewer',...(!DEMO?['onboarding']:[]),...APP];
+const ROUTES=['home','docs','reviewer',...(!DEMO?['onboarding','quick-preview']:[]),...APP];
 let onboardingMode='signup',accountReady=false;
 function show(name){
   if(name.startsWith('reviewer?'))name='reviewer';
@@ -2376,7 +2406,8 @@ else {
     history.replaceState(null,'',location.pathname+(recovery?'#connect':'#onboarding'));
   }
   const setup=!DEMO&&/^\/onboarding(?:\/|$)/.test(location.pathname);
-  show(location.hash.slice(1)||(DEMO?'workspace':setup?'onboarding':'home'));
+  const preview=!DEMO&&/^\/quick-preview(?:\/|$)/.test(location.pathname);
+  show(location.hash.slice(1)||(DEMO?'workspace':setup?'onboarding':preview?'quick-preview':'home'));
   if(!DEMO&&typeof statableAccount!=='undefined'){
     if(recovery){accountReady=true;openPasswordReset(recovery)}
     else statableAccount.restore().then(()=>{accountReady=true;accountPanel()});

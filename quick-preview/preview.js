@@ -47,7 +47,7 @@ async function scanPreview(address, cutoff) {
   return {receipts, checked:candidates.length, failures:[...discovery,...history,...lookups].filter(row=>row.status==='rejected').length};
 }
 
-form.addEventListener('submit',async event=>{
+form?.addEventListener('submit',async event=>{
   event.preventDefault();
   const address = form.elements.address.value.trim();
   const button = event.submitter;

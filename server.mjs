@@ -18,8 +18,6 @@ const assets = new Map([
   ['/demovideo/statable-demo.mp4', ['demovideo/statable-demo.mp4', 'video/mp4']],
   ['/demovideo/captions.vtt', ['demovideo/captions.vtt', 'text/vtt; charset=utf-8']],
   ['/demovideo/poster.jpg', ['demovideo/poster.jpg', 'image/jpeg']],
-  ['/quick-preview', ['quick-preview/index.html', 'text/html; charset=utf-8']],
-  ['/quick-preview/', ['quick-preview/index.html', 'text/html; charset=utf-8']],
   ['/quick-preview/preview.js', ['quick-preview/preview.js', 'text/javascript; charset=utf-8']],
 ]);
 
@@ -36,7 +34,7 @@ export async function handleRequest(req, res) {
     try {
       if(url.pathname==='/api/reviewer-links')return await reviewerLinks(req,res,url,send);
       if (req.method !== 'GET') return send(405, {error: 'Method not allowed'});
-      if(['/','/index.html','/demo','/demo/','/demo/index.html','/onboarding','/onboarding/','/onboarding/index.html'].includes(url.pathname)){
+      if(['/','/index.html','/demo','/demo/','/demo/index.html','/onboarding','/onboarding/','/onboarding/index.html','/quick-preview','/quick-preview/','/quick-preview/index.html'].includes(url.pathname)){
         return send(200,await renderUi(url.pathname.startsWith('/demo')),'text/html; charset=utf-8');
       }
       if(url.pathname==='/api/account-config'){
