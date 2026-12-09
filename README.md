@@ -27,6 +27,8 @@ Open [localhost:3000](http://localhost:3000). For live accounts and reviewer sha
 
 ## How CoinGecko API is used
 
+In a connected live workspace, open **DeFi Positions and Pools**. Enter a Solana DEX pool address to inspect CoinGecko reserves, 24-hour volume, up to 14 daily OHLCV candles, and recent liquidity changes where the configured plan supplies them. Kamino's public data API supplies separate lending and managed liquidity positions and the latest lending activity. Missing coverage and unknown values are labeled. This view is read-only.
+
 CoinGecko resolves SPL mints on Solana to asset IDs and supplies historical daily USD prices. Statable multiplies the original token amount by the daily quote, reports the quote date separately from the transaction timestamp, and excludes unpriced rows from fiat totals. The Analyst key uses `STATABLE_COINGECKO_PRO_KEY` and the Pro endpoint. A Demo key is optional for basic development. Keep either key server-side.
 
 ## How Solana is used

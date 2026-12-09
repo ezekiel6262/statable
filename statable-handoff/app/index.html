@@ -455,6 +455,19 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
         <div class="kpis" id="incomeTotals" style="margin-top:12px"></div>
         <div class="wnav"><a class="btn pri" id="incomeStatementAction" href="#statements">Generate Income Statement</a><a class="btn" id="incomeReview" href="#receipts">Review receipts</a><a class="btn" id="incomeScan" href="#connect">Manage receipt scan</a></div>
       </section>
+      <details class="card wallet-panel" id="defiOverview" hidden style="margin-bottom:14px">
+        <summary><strong>DeFi Positions and Pools</strong></summary>
+        <h3>Kamino positions</h3>
+        <p class="small muted">Read-only lending, borrow balances and managed liquidity positions for this Solana wallet.</p>
+        <button class="btn sm" id="loadDefi">Load Kamino positions</button>
+        <div id="defiPositions" aria-live="polite"></div>
+        <h3 style="margin-top:18px">Inspect a Solana liquidity pool</h3>
+        <form id="poolLookup" class="onb-fields">
+          <label>DEX pool address<input required name="pool" minlength="32" maxlength="44" pattern="[1-9A-HJ-NP-Za-km-z]{32,44}" autocomplete="off" spellcheck="false"></label>
+          <div><button class="btn sm" type="submit">Look up pool</button></div>
+        </form>
+        <div id="poolResults" aria-live="polite"></div>
+      </details>
       <section class="wallet-board" id="walletOverview" hidden>
         <div class="card wallet-toolbar"><div><strong>Activity period</strong><span class="wallet-window" id="portfolioWindow">Last 1 year</span></div><div class="wallet-actions"><a class="btn sm" id="overviewImport" href="#connect">Import receipts</a><button class="btn sm" id="overviewRefresh">Refresh wallet</button></div></div>
         <div id="portfolioStatus" class="wallet-status" role="status"></div>
@@ -999,7 +1012,7 @@ const usd=n=>n==null?'unpriced':n.toLocaleString('en-US',{style:'currency',curre
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- data (sample) ---------- */
-const PUR={client:'Client payment',recurring:'Recurring payment',salary:'Documented salary',grant:'Grant',gift:'Gift',reward:'Airdrop or reward',reimb:'Reimbursement',own:'Own-wallet transfer',swap:'Swap (conversion)',unknown:'Unknown receipt'};
+const PUR={client:'Client payment',recurring:'Recurring payment',salary:'Documented salary',grant:'Grant',gift:'Gift',reward:'Airdrop or reward',loan:'Loan proceeds',lp_return:'Liquidity principal returned',reimb:'Reimbursement',own:'Own-wallet transfer',swap:'Swap (conversion)',unknown:'Unknown receipt'};
 const EARN=new Set(['client','recurring','salary']);
 const EVL={chain:'Verified onchain',doc:'Document supported',decl:'Identified by applicant',warn:'Origin unresolved'};
 let ME=DEMO?'9WzD…AWWM':'';
@@ -1063,7 +1076,7 @@ R.forEach(r=>r.usd=r.price==null?null:+(r.amt*r.price).toFixed(2));
 
 const periodRows=()=>liveProof?R.filter(r=>r.date>=$('#dFrom').value&&r.date<=$('#dTo').value):R;
 const earn=()=>periodRows().filter(r=>r.count&&EARN.has(r.purpose)&&r.usd!=null);
-const ext=()=>periodRows().filter(r=>!['own','swap'].includes(r.purpose)&&r.usd!=null);
+const ext=()=>periodRows().filter(r=>!['own','swap','lp_return'].includes(r.purpose)&&r.usd!=null);
 const sum=a=>a.reduce((s,r)=>s+r.usd,0);
 const openN=()=>R.filter(r=>r.open).length;
 const chip=(k,t)=>`<span class="chip ev-${k}"><i></i>${esc(t||EVL[k])}</span>`;
@@ -1412,7 +1425,7 @@ function howInit(){
 function incomeOverview(){
   if(DEMO||!liveProof)return;
   const rows=periodRows();
-  const incoming=rows.filter(r=>!['own','swap'].includes(r.purpose));
+  const incoming=rows.filter(r=>!['own','swap','lp_return'].includes(r.purpose));
   const included=rows.filter(inEarnings);
   const reviewedValue=items=>items.some(r=>r.usd!=null)?usd(sum(items)):'—';
   const cover=coverageForDates(period());
@@ -1435,6 +1448,7 @@ function workspace(){
   incomeOverview();
   $('#workspaceMode').textContent=DEMO?'Fictional sample data · Q3 2026':'Solana mainnet';
   $('#walletOverview').hidden=!liveProof;
+  $('#defiOverview').hidden=DEMO||!liveProof;
   if(liveProof&&!portfolioState)loadPortfolio(true);
   if(!DEMO)return;
   const e=sum(earn()),x=sum(ext()),rev=R.filter(r=>!r.open).length;
@@ -1454,6 +1468,61 @@ function workspace(){
   $('#wsStmts').innerHTML=`<div class="lrow" onclick="location.hash='statements'"><span class="av ev-chain">FP</span><span class="t">Freelance Proof<span>Q3 2026 · ${usd(e)}</span></span><span class="num chip ${S.links.length?'ev-ok':''}">${S.links.length?'Shared':'Draft'}</span></div><div class="lrow" onclick="location.hash='statements'"><span class="av ev-doc">SF</span><span class="t">Full Source-of-Funds<span>Q3 2026 · ${usd(x)}</span></span><span class="num chip">Draft</span></div><div class="lrow" style="cursor:default;opacity:.6"><span class="av ev-decl">NP</span><span class="t">Nomad Proof<span>Recurring payments</span></span><span class="num chip">Draft</span></div>`;
   bindRows($('#v-home').parentElement);
 }
+const defiMoney=value=>{
+  if(value==null||value===''||!Number.isFinite(Number(value)))return 'Unavailable';
+  return formatStatementMoney(Number(value),'USD');
+};
+const defiRate=value=>value===null?'Unavailable':(Number(value)*100).toFixed(2)+'%';
+const defiShort=value=>value.slice(0,7)+'…'+value.slice(-5);
+const defiLink=(id,type='address')=>`<a href="https://explorer.solana.com/${type}/${esc(id)}" target="_blank" rel="noopener noreferrer">${esc(defiShort(id))}</a>`;
+const defiTable=(headers,rows)=>`<div class="wallet-table-wrap"><table class="wallet-table"><thead><tr>${headers.map(name=>`<th scope="col">${esc(name)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(cell=>`<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+function defiCoverage(coverage){
+  if(!coverage.indexed)return 'Kamino has not indexed this section for the wallet.';
+  return (coverage.partial?'Kamino reports incomplete position or pricing data. ':'')+
+    (coverage.positionsAt?'Positions as of '+coverage.positionsAt+'. ':'Position update time unavailable. ')+
+    (coverage.pricesAt?'Prices as of '+coverage.pricesAt+'.':'Price update time unavailable.');
+}
+function defiTokens(tokens){
+  return tokens.length?tokens.map(token=>esc((token.amount??'Amount unavailable')+' '+(token.symbol||'Unknown token'))).join('<br>'):'—';
+}
+$('#loadDefi').onclick=async event=>{
+  const proof=liveProof,button=event.currentTarget,target=$('#defiPositions');
+  if(!proof)return;
+  button.disabled=true;target.textContent='Loading Kamino data...';
+  try{
+    const d=await api('defi',{view:'kamino',address:proof.address});
+    if(proof.address!==liveProof?.address)return;
+    const loans=d.lending.map(row=>[defiLink(row.obligation),defiTokens(row.deposits),esc(defiMoney(row.deposit)),defiTokens(row.borrows),esc(defiMoney(row.debt)),esc(defiRate(row.ltv)),esc(defiRate(row.liquidationLtv))]);
+    const positions=d.liquidity.map(row=>[defiLink(row.strategy),defiTokens(row.tokens),esc(row.shares??'Unavailable'),esc(defiMoney(row.value))]);
+    const history=d.history.map(row=>[esc(row.at||'Unavailable'),esc(row.action||'Kamino instruction'),esc((row.amount??'—')+' '+row.symbol),esc(defiMoney(row.value)),defiLink(row.signature,'tx')]);
+    target.innerHTML=`<p class="small muted">Data by Kamino${d.asOf?' · '+esc(d.asOf):''}</p>
+      <h4>Lending accounts</h4><p class="small muted">${esc(defiCoverage(d.lendingCoverage))}</p>
+      ${loans.length?defiTable(['Account','Deposited','Deposit value','Borrowed','Debt value','Loan-to-value','Liquidation threshold'],loans):d.lendingCoverage.indexed&&!d.lendingCoverage.partial?'<p>No lending accounts reported.</p>':''}
+      <h4>Managed liquidity positions</h4><p class="small muted">${esc(defiCoverage(d.liquidityCoverage))}</p>
+      ${positions.length?defiTable(['Strategy','Underlying tokens','Shares','Position value'],positions):d.liquidityCoverage.indexed&&!d.liquidityCoverage.partial?'<p>No managed liquidity positions reported.</p>':''}
+      <h4>Recent lending activity</h4>
+      ${history.length?defiTable(['Time','Action','Token amount','Provider value','Transaction'],history):`<p>${d.historyAvailable?'No lending transactions reported.':'Lending activity is unavailable.'}</p>`}
+      ${d.moreHistory?'<p class="small muted">Only the latest batch is shown. Kamino has older history.</p>':''}`;
+  }catch(error){target.textContent=error.message}
+  finally{button.disabled=false}
+};
+$('#poolLookup').onsubmit=async event=>{
+  event.preventDefault();
+  const button=event.submitter,target=$('#poolResults'),pool=event.currentTarget.elements.pool.value.trim();
+  button.disabled=true;target.textContent='Loading pool data...';
+  try{
+    const d=await api('defi',{view:'pool',pool});
+    const candles=d.candles?.map(([time,...values])=>[new Date(time*1000).toISOString().slice(0,10),...values.map(value=>value===0?'$0':Math.abs(value)<.01?'$'+value.toPrecision(4):defiMoney(value)).map(esc)]);
+    const events=d.events?.map(row=>[esc(row.at||'Unavailable'),row.kind==='add'?'Added':'Removed',esc(defiMoney(row.value)),signaturePattern.test(row.signature||'')?defiLink(row.signature,'tx'):'—']);
+    target.innerHTML=`<h4>${esc(d.name)}</h4><p class="small muted">Data by <a href="https://www.coingecko.com/">CoinGecko</a> · Retrieved ${esc(d.asOf)}</p>
+      <p>Reserves ${esc(defiMoney(d.reservesUsd))} · 24-hour volume ${esc(defiMoney(d.volume24hUsd))}</p>
+      <h4>Daily price and volume history</h4>
+      ${candles?.length?defiTable(['Day (UTC)','Open','High','Low','Close','Volume'],candles):`<p>${candles?'No daily candles returned.':'Daily candles are unavailable.'}</p>`}
+      <h4>Recent liquidity changes</h4>
+      ${events?.length?defiTable(['Time','Liquidity','Value','Transaction'],events):`<p>${events?'No recent liquidity changes returned.':'Liquidity changes are unavailable for this pool or API plan.'}</p>`}`;
+  }catch(error){target.textContent=error.message}
+  finally{button.disabled=false}
+};
 let portfolioState=null;
 const shortMint=mint=>mint===usdcMint?'USDC':mint?mint.slice(0,6)+'…'+mint.slice(-4):'SOL';
 function assetName(p,mint){
@@ -2280,13 +2349,13 @@ function renderPaper(t){
   const currency=reporting.value,money=value=>formatStatementMoney(value,currency);
   const fl=isEarningsStatement(t),rows=statementRows(t),earnings=t==='income'?rows:earn();
   const income=t==='income';
-  const e=reportTotal(earnings),x=reportTotal(periodRows().filter(r=>!['own','swap'].includes(r.purpose)));
+  const e=reportTotal(earnings),x=reportTotal(periodRows().filter(r=>!['own','swap','lp_return'].includes(r.purpose)));
   const ex=fl?periodRows().filter(r=>!earnings.includes(r)):[];
   const showA=$('#dAddr').checked,showT=$('#dTrail').checked;
   const why=r=>r.purpose==='own'?'Own-wallet transfer, both wallets proven':r.purpose==='swap'?'Asset conversion':reportedValue(r)==null?'Unpriced':r.purpose==='grant'?'Grant, not earnings':r.purpose==='reimb'?'Reimbursement':'Not marked as earnings';
   return `<div class="ph2"><div><p class="faint tiny">Statable · ${statementTemplates[t].title}</p><h2>${income?'Income Statement':fl?'Freelance earnings statement':'Source-of-funds statement'}</h2><p class="tiny muted" style="margin-top:6px">Ada Okafor · wallets ${ME}${S.wallets.length>1?', 8gRt…L3dg':''} · 1 Jul to 30 Sep 2026 · ${currency}</p></div><svg width="44" height="44" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="#2742ff" stroke-width="2"/><path d="M10.5 16.3l3.6 3.6 7.4-7.6" stroke="#2742ff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
   <div class="tt"><div><span class="faint tiny">${income?'Reviewed income':fl?'Freelance earnings':'External receipts'}</span><b class="num">${money(fl?e:x)}</b></div><div><span class="faint tiny">${fl?'Receipts counted':'Of which earnings'}</span><b class="num">${fl?earnings.length:money(e)}</b></div><div><span class="faint tiny">Open questions</span><b class="num">${R.filter(r=>r.stop||(reportedValue(r)==null&&r.purpose!=='swap')).length}</b></div></div>
-  <table class="pt"><thead><tr><th>Date</th><th>Sender and purpose</th><th>Evidence</th><th class="r">Original</th><th class="r">${currency}</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num">${fdate(r.date)}</td><td><b style="font-weight:500">${esc(r.sender)}</b><br><span class="faint">${esc(PUR[r.purpose])}${showA?` · <span class="mono">${esc(r.from)}</span>`:''}</span>${showT&&r.stop?`<br><span style="color:var(--warn)">Origin unresolved: pooled payout</span>`:''}</td><td>${r.stop?chip('warn','Open'):chip(r.sev,r.sev==='doc'?'Doc':r.sev==='chain'?'Onchain':'Declared')}</td><td class="r num">${orig(r)}</td><td class="r num">${reportedValue(r)==null?'<span class="faint">unpriced</span>':money(reportedValue(r))}${!fl&&(r.purpose==='own'||r.purpose==='swap')?'<br><span class="faint">not totaled</span>':''}</td></tr>`).join('')}</tbody></table>
+  <table class="pt"><thead><tr><th>Date</th><th>Sender and purpose</th><th>Evidence</th><th class="r">Original</th><th class="r">${currency}</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num">${fdate(r.date)}</td><td><b style="font-weight:500">${esc(r.sender)}</b><br><span class="faint">${esc(PUR[r.purpose])}${showA?` · <span class="mono">${esc(r.from)}</span>`:''}</span>${showT&&r.stop?`<br><span style="color:var(--warn)">Origin unresolved: pooled payout</span>`:''}</td><td>${r.stop?chip('warn','Open'):chip(r.sev,r.sev==='doc'?'Doc':r.sev==='chain'?'Onchain':'Declared')}</td><td class="r num">${orig(r)}</td><td class="r num">${reportedValue(r)==null?'<span class="faint">unpriced</span>':money(reportedValue(r))}${!fl&&(['own','swap','lp_return'].includes(r.purpose))?'<br><span class="faint">not totaled</span>':''}</td></tr>`).join('')}</tbody></table>
   ${fl?`<h4>Excluded from this statement</h4><table><tbody>${ex.map(r=>`<tr><td>${esc(r.sender)}</td><td class="faint">${why(r)}</td><td class="r num">${reportedValue(r)==null?orig(r):money(reportedValue(r))}</td></tr>`).join('')}</tbody></table>`:`<h4>Reconciliation</h4><p class="muted">${money(x)} external receipts, of which ${money(e)} is classified as freelance earnings.</p>`}
   <div class="foot"><span>Prices: CoinGecko daily snapshots</span><span>Wallet signatures verified ${new Date().toLocaleDateString('en-GB')}</span><span>A signature proves control of an address, not legal identity.</span></div>`;
 }
@@ -2393,7 +2462,7 @@ function buildVerifiedReview(snapshot){
     const link=typeof row.signature==='string'&&signaturePattern.test(row.signature)?
       '<a target="_blank" rel="noopener noreferrer" href="https://explorer.solana.com/tx/'+row.signature+'">Check Solana transaction</a>':'';
     const sender=row.name?esc(row.name)+' · Identified by applicant':row.sender?esc(row.sender):'Sender address withheld';
-    return `<tr><td>${esc(row.at.slice(0,10))}</td><td>${sender}<br>${purpose(row)} · Applicant declaration</td><td>${esc(row.amount)} ${esc(row.asset)}</td><td>${row.cents===null?'Unpriced':money(row.cents/100)}</td></tr><tr><td colspan="4"><details><summary>Inspect source</summary><p>Finalized Solana receipt · ${esc(row.at)}</p>${row.sender?'<p>Direct sender '+esc(row.sender)+'</p>':''}${row.mint?'<p>Solana mint '+esc(row.mint)+'</p>':''}<p>${price}</p>${row.note?'<p>Applicant note: '+esc(row.note)+'</p>':''}${link}<p>Exact upstream funding origin unresolved.</p></details></td></tr>`;
+    return `<tr><td>${esc(row.at.slice(0,10))}</td><td>${sender}<br>${purpose(row)} · Applicant declaration${row.purpose==='lp_return'?' · Excluded from external receipt total':''}</td><td>${esc(row.amount)} ${esc(row.asset)}</td><td>${row.cents===null?'Unpriced':money(row.cents/100)}</td></tr><tr><td colspan="4"><details><summary>Inspect source</summary><p>Finalized Solana receipt · ${esc(row.at)}</p>${row.sender?'<p>Direct sender '+esc(row.sender)+'</p>':''}${row.mint?'<p>Solana mint '+esc(row.mint)+'</p>':''}<p>${price}</p>${row.note?'<p>Applicant note: '+esc(row.note)+'</p>':''}${link}<p>Exact upstream funding origin unresolved.</p></details></td></tr>`;
   }).join('');
   return `<h2>${esc(snapshot.title)}</h2><p>${esc(snapshot.from)} to ${esc(snapshot.to)} · ${currency}</p><p>${note}</p><p>Wallet control checked · ${esc(snapshot.walletProofAt)}<br>Solana transactions checked and historical prices requested · ${esc(snapshot.verifiedAt)}</p><p>${totals} · ${esc(snapshot.unpriced)} unpriced</p>${snapshot.template==='nomad'?monthlyStatement(snapshot.rows,currency,snapshot.from,snapshot.to):''}<table class="pt"><thead><tr><th>Date</th><th>Sender and purpose</th><th>Original amount</th><th>${currency}</th></tr></thead><tbody>${table}</tbody></table><p>Valuations by CoinGecko. This statement covers the receipts submitted for verification. The recipient decides whether the evidence meets their requirements.</p>`;
 }

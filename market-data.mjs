@@ -10,6 +10,31 @@ function coinGecko(){
   };
 }
 
+export async function poolMarketData(pool,request=fetch){
+  const {base,headers}=coinGecko();
+  const path='/onchain/networks/solana/pools/'+encodeURIComponent(pool);
+  async function read(suffix){
+    const res=await request(base+path+suffix,{headers,signal:AbortSignal.timeout(7500)});
+    if(!res.ok)throw Error('CoinGecko pool data unavailable (HTTP '+res.status+').');
+    return (await res.json()).data;
+  }
+  const [summary,candles,events]=await Promise.allSettled([read(''),read('/ohlcv/day?limit=14&currency=usd'),read('/liquidity_events')]);
+  if(summary.status==='rejected')return {status:502,data:{error:summary.reason.message}};
+  const attributes=summary.value?.attributes;
+  if(!attributes||attributes.address!==pool)return {status:502,data:{error:'Unexpected CoinGecko pool response.'}};
+  const ohlcv=candles.status==='fulfilled'?candles.value?.attributes?.ohlcv_list:null;
+  const liquidity=events.status==='fulfilled'?events.value:null;
+  return {status:200,data:{
+    source:'CoinGecko',asOf:new Date().toISOString(),pool,name:typeof attributes.name==='string'?attributes.name.slice(0,100):pool,
+    reservesUsd:attributes.reserve_in_usd??null,volume24hUsd:attributes.volume_usd?.h24??null,
+    candles:Array.isArray(ohlcv)?ohlcv.filter(row=>Array.isArray(row)&&row.length===6&&row.every(Number.isFinite)).slice(0,14):null,
+    events:Array.isArray(liquidity)?liquidity.slice(0,10).flatMap(event=>{
+      const row=event?.attributes;
+      return ['add','remove'].includes(row?.kind)?[{kind:row.kind,at:row.block_timestamp,signature:row.tx_hash,value:row.volume_in_usd}]:[];
+    }):null
+  }};
+}
+
 export async function tokenMetadata(value,request=fetch){
   const mints=[...new Set(String(value||'').split(','))];
   if(mints.length>20||!mints.every(mint=>mintPattern.test(mint)))return {status:400,data:{error:'Provide 1–20 valid Solana mints.'}};

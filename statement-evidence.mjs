@@ -3,7 +3,7 @@ import {historicalPrice} from './market-data.mjs';
 import templates from './statement-templates.js';
 
 const {verifyProof,parseAnyReceipt,signaturePattern,addressPattern}=wallet;
-const purposes=new Set(['client','recurring','grant','gift','reward','reimb','unknown']);
+const purposes=new Set(['client','recurring','grant','gift','reward','reimb','loan','lp_return','unknown']);
 const {statementTemplates,isEarningsStatement,matchesFocusedStatement}=templates;
 const day=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
 export const maxVerifiedReceipts=20;
@@ -82,7 +82,7 @@ export async function verifyStatement(input,{now=Date.now,transaction=fetchFinal
       if(!payerGroups.has(source))payerGroups.set(source,payerGroups.size+1);
       return {...row,payerGroup:payerGroups.get(source)};
     }),
-    earningsCents:add(results.filter(row=>row.count)),externalCents:template==='sof'?add(results):null,
+    earningsCents:add(results.filter(row=>row.count)),externalCents:template==='sof'?add(results.filter(row=>row.purpose!=='lp_return')):null,
     ...(focused?{statementCents:add(results)}:{}),
     unpriced:results.filter(row=>row.cents===null&&(focused||template==='sof'||row.count)).length};
 }

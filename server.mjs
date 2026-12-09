@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {createReviewerHandler} from './reviewer-links.mjs';
 import {historicalPrice,tokenMetadata} from './market-data.mjs';
+import {defiData} from './defi.mjs';
 import {renderUi} from './render-ui.mjs';
 const reviewerLinks=createReviewerHandler(process.env.VERCEL?undefined:process.env.STATABLE_LOCAL_REVIEW_DIR);
 
@@ -34,6 +35,10 @@ export async function handleRequest(req, res) {
     try {
       if(url.pathname==='/api/reviewer-links')return await reviewerLinks(req,res,url,send);
       if (req.method !== 'GET') return send(405, {error: 'Method not allowed'});
+      if(url.pathname==='/api/defi'){
+        const result=await defiData(Object.fromEntries(url.searchParams));
+        return send(result.status,result.data);
+      }
       if(['/','/index.html','/demo','/demo/','/demo/index.html','/onboarding','/onboarding/','/onboarding/index.html','/quick-preview','/quick-preview/','/quick-preview/index.html'].includes(url.pathname)){
         return send(200,await renderUi(url.pathname.startsWith('/demo')),'text/html; charset=utf-8');
       }
