@@ -50,6 +50,9 @@ const statableAccount=(()=>{
   try{await request('/auth/v1/logout','POST',undefined,recoveryToken)}catch{}finally{keep(null)}
  }
  function user(){return session?.user||null}
+ function hasSavedSession(){
+  try{return !!JSON.parse(sessionStorage.getItem(sessionKey))?.access_token}catch{return false}
+ }
  async function restore(){
   try{
    const stored=JSON.parse(sessionStorage.getItem(sessionKey));
@@ -105,5 +108,5 @@ const statableAccount=(()=>{
   if(!response.ok)throw Error(data.error||'Unable to publish the statement.');
   return data;
  }
- return {authenticate,restore,user,signOut,saveVersion,loadRecord,load,publish,sendRecovery,resetPassword,savedSources,saveSource};
+ return {authenticate,restore,hasSavedSession,user,signOut,saveVersion,loadRecord,load,publish,sendRecovery,resetPassword,savedSources,saveSource};
 })();
