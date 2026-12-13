@@ -8,6 +8,10 @@ Statable is a consumer finance app that helps crypto earners understand and prov
 
 Compare holding SOL with converting any percentage of each reviewed SOL payment to USDC. The simulation uses receipt-day USD values and the CoinGecko SOL quote at the end of the last completed UTC day in the period. Reviewed USDC income stays at its receipt value. The model assumes a $1 peg and excludes fees, taxes, spending, unpriced receipts and other tokens. Hypothetical balances stay out of reports.
 
+Select Holder (0%), Balanced (70%), Conservative (100%) or Custom. Scrub the chart to inspect gains and losses against full conversion at each SOL receipt date and at the close. Load up to five additional daily CoinGecko prices for the live chart. The observed price range depends on the sampled dates. The 10% sensitivity example is hypothetical.
+
+Download a PNG locally to share the strategy and percentage difference from holding. The card omits amounts, dates and wallet identifiers. Demo prices and outcomes are fictional.
+
 ## Explore what could be. Prove what is.
 
 Statable turns reviewed Solana receipts into Freelance Proof, Nomad Proof, Gift Statement, or Full Source-of-Funds for an application reviewer. The evidence records what happened onchain, the applicant's explanation, and the USD valuation or price gap.

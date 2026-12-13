@@ -5,8 +5,8 @@ import {renderUi} from '../render-ui.mjs';
 test('live simulation uses reviewed native SOL and verified USDC, keeping receipts unchanged',async()=>{
   const html=await renderUi(false);
   const source=html.slice(html.indexOf('function compareIncome'),html.indexOf('function incomeOverview'));
-  const dom={'#simShare':{value:'70'},'#dTo':{value:'2025-01-31'}};
-  const $=id=>dom[id]??={};
+  const dom={'#simShare':{value:'70',focus(){this.focused=true}},'#dTo':{value:'2025-01-31'}};
+  const $=id=>dom[id]??={setAttribute(key,value){this[key]=value},focus(){this.focused=true}};
   const sol={asset:'SOL',date:'2025-01-01',facts:{lamports:2e9},amt:2,usd:200,count:true,purpose:'client'};
   const stable={...sol,asset:'USDC',usd:300,facts:{mint:'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'}};
   const rows=[sol,stable,{...stable,facts:{mint:'fake'}},{...sol,open:true},{...sol,usd:null},{...sol,count:false}];
@@ -26,9 +26,49 @@ test('live simulation uses reviewed native SOL and verified USDC, keeping receip
     $('#simShare').oninput();
     assert.ok($('#simValues').innerHTML.includes('Convert '+share+'%</div><div class="v num" style="overflow-wrap:anywhere;color:var(--blue)">'+value));
   }
+  $('#simBalanced').onclick();
+  assert.equal($('#simBalanced')['aria-pressed'],'true');
+  assert.match($('#simInsight').textContent,/by 9 .*with 30/);
+  $('#simCursor').value=0;
+  $('#simCursor').oninput();
+  assert.match($('#simReadout').innerHTML,/2025-01-01/);
+  assert.match($('#simGraph').innerHTML,/polyline/);
+  await $('#simLoad').onclick();
+  assert.match($('#simNote').textContent,/5 additional prices unavailable/);
+  $('#simCustom').onclick();
+  assert.ok($('#simShare').focused);
+  $('#simHold').onclick();
+  assert.equal($('#simShare').value,0);
+  $('#simSafe').onclick();
+  assert.equal($('#simShare').value,100);
   assert.deepEqual(rows,before);
   $('#dTo').value='2025-02-01';
   await run();
   assert.equal($('#simControls').hidden,true);
   assert.match($('#simScope').textContent,/No closing/);
+});
+
+test('fictional replay and percentage-only recap use the demo data without networking',async()=>{
+  const html=await renderUi(true);
+  const dom={'#simShare':{value:'70'}};
+  const $=id=>dom[id]??={setAttribute(){}};
+  const labels=[];
+  const ctx={createLinearGradient:()=>({addColorStop(){}}),fillRect(){},fillText:t=>labels.push(t)};
+  let filename;
+  const document={createElement:tag=>tag==='canvas'?{getContext:()=>ctx,toDataURL:()=>''}:{click(){filename=this.download}}};
+  await new Function('$','document',`
+    const DEMO=true,liveProof=null,period=()=>'Q3',usd=String;
+    ${html.match(/const EARN=.*;/)[0]}
+    ${html.match(/const inEarnings=.*;/)[0]}
+    ${html.slice(html.indexOf('const R=['),html.indexOf('const openN='))}
+    ${html.slice(html.indexOf('function compareIncome'),html.indexOf('function incomeOverview'))}
+    return simulation();
+  `)($,document);
+  assert.match($('#simNote').textContent,/8 sampled dates/);
+  assert.match($('#simDelta').textContent,/361.62 less/);
+  $('#simDownload').onclick();
+  assert.equal(filename,'statable-recap.png');
+  assert.ok(labels.includes('-3.52%'));
+  assert.match(labels.join(' '),/FICTIONAL DEMO/);
+  assert.doesNotMatch(labels.join(' '),/Acme|Northwind|2026|361.62|2400|3078/);
 });

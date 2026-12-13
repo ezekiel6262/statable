@@ -463,10 +463,38 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
         <h2>Same income. Different outcomes.</h2>
         <p id="simScope" class="muted"></p>
         <div id="simControls" hidden>
+          <style>
+            #simModes{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+            #simModes [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:white}
+            #simPlot{background:white;border:1px solid var(--line);padding:16px;border-radius:16px;margin:16px 0}
+            #simGraph{display:block;width:100%;height:155px;cursor:crosshair;margin:10px 0}
+            #simCursor{width:100%;accent-color:var(--blue);padding:0}
+            #simReadout{font-variant-numeric:tabular-nums;font-size:14px;line-height:1.7}
+            #simPlot small{display:flex;justify-content:space-between;color:var(--ink2)}
+            #simInsight{margin-bottom:14px}
+          </style>
+          <div id="simModes" role="group" aria-label="Conversion strategy">
+            <button class="btn sm" type="button" id="simHold">Holder · 0%</button>
+            <button class="btn sm" type="button" id="simBalanced">Balanced · 70%</button>
+            <button class="btn sm" type="button" id="simSafe">Conservative · 100%</button>
+            <button class="btn sm" type="button" id="simCustom">Custom</button>
+          </div>
           <label for="simShare">Convert <strong id="simPercent">70%</strong> of each SOL payment to USDC</label>
           <input id="simShare" type="range" min="0" max="100" value="70" style="display:block;width:100%;accent-color:var(--blue);margin:14px 0;padding:0">
           <div class="kpis" id="simValues" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))"></div>
           <p id="simDelta" role="status" style="margin:14px 0"></p>
+          <div id="simPlot">
+            <h3>Gain or loss vs. converting all SOL</h3>
+            <p id="simReadout"></p>
+            <svg id="simGraph" viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Holding and selected strategy compared with full conversion. Use the date slider to inspect each point."></svg>
+            <small><span id="simStart"></span><span id="simEnd"></span></small>
+            <input id="simCursor" type="range" min="0" aria-label="Inspect historical checkpoint">
+            <p class="small muted" id="simNote"></p>
+            <button type="button" class="btn sm" id="simLoad" hidden>Load more price points</button>
+          </div>
+          <p id="simInsight"></p>
+          <button class="btn sm blue" type="button" id="simDownload">Download recap PNG</button>
+          <p class="small muted" style="margin:8px 0 14px">Share the image yourself. It shows percentages only, with no wallet, dates, names or dollar amounts.</p>
           <p class="small muted">Hypothetical values assume $1 per USDC and no fees, taxes or later spending. These scenarios never change your receipts or proofs.</p>
         </div>
         <div class="wnav"><a class="btn sm" href="#receipts" id="simReview">Review income</a><a class="btn sm" href="#statements">Create proof</a></div>
@@ -1086,6 +1114,7 @@ const P={
  lumen:{name:'Lumen Grants DAO',addr:'LumNtr…G7ra',ev:'doc',evt:'Public treasury listing',past:true,future:true,col:'#0f8a5f'},
  kestrel:{name:'Kestrel Agency',addr:'PoOLpy…v9Xe (shared payout)',ev:'decl',evt:'Identified by applicant',past:false,future:false,col:'#e5481b',shared:true}
 };
+const sampleSolQuotes=[['2026-09-12',139.85],['2026-09-15',153],['2026-09-18',135],['2026-09-21',146],['2026-09-24',159],['2026-09-27',155]];
 /* END DEMO FIXTURES */
 const S={tpl:'income',wallets:[],signed:false,links:[],imported:false,wstep:0};
 let profileSourceRows=[],profileSourceOwner=null,profileSourcePending=null;
@@ -1458,7 +1487,7 @@ async function simulation(){
   const close=Date.parse(end+'T00:00:00Z')+86400000;
   if(!Number.isFinite(close)){scope.textContent='Choose an end date to compare strategies.';return}
   const date=new Date(DEMO?close:Math.min(close,Date.now())).toISOString().slice(0,10);
-  const rows=reviewed.filter(r=>r.date<date&&Number.isFinite(r.usd)&&(
+  const rows=reviewed.filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&r.date<date&&r.amt>0&&Number.isFinite(r.usd)&&(r.usd>0||r.price>0)&&(
     DEMO?['SOL','USDC'].includes(r.asset):
     (r.asset==='SOL'&&r.facts?.lamports>0&&!r.facts.mint)||
     (r.asset==='USDC'&&r.facts?.mint==='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v')
@@ -1477,19 +1506,131 @@ async function simulation(){
     return;
   }
   scope.textContent=summary+(DEMO?'Fictional demo':'CoinGecko daily prices')+' · SOL at '+date+' 00:00 UTC was '+usd(quote.price)+'.';
-  const slider=$('#simShare');
+  setupReplay(rows,date,quote.price,version);
+  controls.hidden=false;
+}
+function downloadSimulation(share,change){
+  const canvas=document.createElement('canvas');
+  canvas.width=1200;
+  canvas.height=630;
+  const ctx=canvas.getContext('2d');
+  const wash=ctx.createLinearGradient(0,0,1200,630);
+  wash.addColorStop(0,'#101953');
+  wash.addColorStop(1,'#2742ff');
+  ctx.fillStyle=wash;
+  ctx.fillRect(0,0,1200,630);
+  function line(label,y,size,color='#fff'){
+    ctx.fillStyle=color;
+    ctx.font='600 '+size+'px sans-serif';
+    ctx.fillText(label,70,y,1060);
+  }
+  line('Statable     /     '+(DEMO?'FICTIONAL DEMO':'INCOME SIMULATION'),90,32);
+  line('Same income. Different outcomes.',200,58);
+  line((change>0?'+':'')+change.toFixed(2)+'%',365,118,'#a6f6de');
+  line('vs. holding all SOL across reviewed SOL and USDC income',423,32);
+  line('Strategy   ·   Convert '+share+'% of SOL to USDC on receipt',510,36);
+  line('Hypothetical   /   $1 USDC assumed   /   Excludes fees, taxes and spending',578,24,'#d3dcff');
+  const link=document.createElement('a');
+  link.download='statable-recap.png';
+  link.href=canvas.toDataURL('image/png');
+  link.click();
+}
+
+function setupReplay(rows,date,price,version){
+  const modes=[['#simHold',0],['#simBalanced',70],['#simSafe',100],['#simCustom',null]];
+  const slider=$('#simShare'),cursor=$('#simCursor'),graph=$('#simGraph'),load=$('#simLoad');
+  const quotes=new Map();
+  for(const r of rows){
+    if(r.asset==='SOL'&&r.amt>0)quotes.set(r.date,r.price>0?r.price:r.usd/r.amt);
+  }
+  const start=[...quotes.keys()].sort()[0];
+  if(DEMO){
+    for(const [day,value] of sampleSolQuotes){
+      if(day>start&&day<date&&!quotes.has(day))quotes.set(day,value);
+    }
+  }
+  quotes.set(date,price);
+  const span=Date.parse(date)-Date.parse(start);
+  const extra=new Set();
+  for(let i=1;i<=5;i++){
+    const day=new Date(Date.parse(start)+span*i/6).toISOString().slice(0,10);
+    if(!quotes.has(day))extra.add(day);
+  }
+  load.hidden=DEMO||!extra.size;
+  load.disabled=false;
+  let custom=![0,70,100].includes(Number(slider.value)),missing=0;
+  function checkpoints(){
+    const points=[...quotes.keys()].sort().map(day=>{
+      const {held,converted}=compareIncome(rows.filter(r=>r.date<=day),quotes.get(day),0);
+      return {day,x:(Date.parse(day)-Date.parse(start))/span*600,gain:held-converted};
+    });
+    cursor.max=points.length-1;
+    cursor.value=cursor.max;
+    $('#simStart').textContent=start;
+    $('#simEnd').textContent=date;
+    $('#simNote').textContent=points.length+' sampled dates from the first SOL payment. Lines connect observations. '+(missing?missing+' additional prices unavailable.':'');
+    return points;
+  }
+  let points=checkpoints();
+  load.onclick=async()=>{
+    load.disabled=true;
+    $('#simNote').textContent='Loading additional CoinGecko prices…';
+    for(const day of extra){
+      const q=await api('price',{coin:'solana',date:day}).catch(()=>null);
+      if(version!==simulationVersion)return;
+      if(q?.price>0&&Number.isFinite(q.price))quotes.set(day,q.price);
+      else missing++;
+    }
+    load.hidden=true;
+    points=checkpoints();
+    update();
+  };
+  function draw(){
+    const share=Number(slider.value),ratio=1-share/100;
+    const p=points[Number(cursor.value)];
+    const gains=points.map(item=>item.gain);
+    const low=Math.min(0,...gains),high=Math.max(0,...gains);
+    const y=value=>high===low?80:148-136*(value-low)/(high-low);
+    const path=(factor,color,dash)=>'<polyline fill="none" stroke="'+color+'" stroke-width="3" stroke-dasharray="'+dash+'" vector-effect="non-scaling-stroke" points="'+points.map(item=>item.x+','+y(item.gain*factor)).join(' ')+'"/>';
+    graph.innerHTML='<path stroke="#bbc4d7" d="M0 '+y(0)+'H600 M'+p.x+' 0V160"/>'+
+      path(1,'#147765','6 5')+path(ratio,'#2742ff','none')+
+      '<circle cx="'+p.x+'" cy="'+y(p.gain*ratio)+'" r="5" fill="#2742ff"/>';
+    cursor.setAttribute('aria-valuetext',p.day);
+    $('#simReadout').innerHTML='<b>'+p.day+'</b> &nbsp; <span style="color:#147765">┄ Hold '+usd(p.gain)+'</span> &nbsp; <strong style="color:var(--blue)">━ Your strategy '+usd(p.gain*ratio)+'</strong> · Full conversion $0';
+  }
+  cursor.oninput=draw;
+  graph.onpointermove=e=>{
+    const box=graph.getBoundingClientRect(),x=(e.clientX-box.left)*600/box.width;
+    cursor.value=points.reduce((best,item,i)=>Math.abs(item.x-x)<Math.abs(points[best].x-x)?i:best,0);
+    draw();
+  };
+  graph.onpointerdown=graph.onpointermove;
+  for(const [id,value] of modes){
+    $(id).onclick=()=>{
+      custom=value===null;
+      if(custom)slider.focus();
+      else slider.value=value;
+      update();
+    };
+  }
   function update(){
     const share=Number(slider.value);
+    const {held,converted,mixed}=compareIncome(rows,price,share);
+    for(const [id,value] of modes)$(id).setAttribute('aria-pressed',String(custom?value===null:value===share));
+    draw();
+    $('#simDownload').onclick=()=>downloadSimulation(share,(mixed-held)/held*100);
+    const exposure=held-sum(rows.filter(r=>r.asset==='USDC'));
+    const values=[...quotes.values()];
+    const swing=(Math.max(...values)/Math.min(...values)-1)*100;
+    $('#simInsight').textContent='Across '+values.length+' sampled dates, the highest SOL price was '+swing.toFixed(1)+'% above the lowest. At the closing price, a 10% SOL move would change your simulated balance by '+usd(exposure*(100-share)/1000)+' in either direction, compared with '+usd(exposure/10)+' if you held all SOL.';
     $('#simPercent').textContent=share+'%';
-    const {held,converted,mixed}=compareIncome(rows,quote.price,share);
     $('#simValues').innerHTML=[['Hold all SOL',held],['Convert '+share+'%',mixed],['Convert all SOL',converted]].map(([label,value],i)=>
       '<div class="card kpi"><div class="l">'+label+'</div><div class="v num" style="overflow-wrap:anywhere;'+(i===1?'color:var(--blue)':'')+'">'+usd(value)+'</div></div>').join('');
     const delta=Math.round(mixed*100)-Math.round(held*100);
     $('#simDelta').textContent=delta===0?'Your strategy matches holding.':'Converting '+share+'% would have left you with '+usd(Math.abs(delta)/100)+(delta>0?' more':' less')+' than holding.';
   }
-  slider.oninput=update;
+  slider.oninput=()=>{custom=true;update()};
   update();
-  controls.hidden=false;
 }
 function incomeOverview(){
   simulation();
