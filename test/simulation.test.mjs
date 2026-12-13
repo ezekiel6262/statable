@@ -140,3 +140,44 @@ test('guided demo keeps hypothetical results out of the reviewed income statemen
   next();
   assert.equal(location.hash,'statements');
 });
+
+test('income story ranks complete months, excludes pending income and counts gaps across years',async()=>{
+  const html=await renderUi(false);
+  const {monthlyStory,earn}=new Function(`
+    const periodRows=()=>[{purpose:'client',count:true,usd:10},{purpose:'client',count:true,usd:20,open:true}];
+    ${html.match(/const EARN=.*;/)[0]}
+    ${html.match(/const inEarnings=.*;/)[0]}
+    ${html.match(/const earn=.*;/)[0]}
+    ${html.slice(html.indexOf('function monthlyStory'),html.indexOf('function storyMarket'))}
+    return {monthlyStory,earn};
+  `)();
+  const row=(date,usd)=>({date,usd,purpose:'client',count:true});
+  const story=monthlyStory([row('2025-12-20',300),row('2026-02-10',null),
+    row('2026-02-20',5),row('2026-03-12',100),{...row('2026-01-01',900),open:true},
+    row('2026-04-01',600)],'2025-12-01','2026-03-31');
+  assert.equal(story.total,405);
+  assert.equal(story.count,4);
+  assert.equal(story.active,3);
+  assert.equal(story.gaps,1);
+  assert.equal(story.high.key,'2025-12');
+  assert.equal(story.low.key,'2026-03');
+  assert.equal(earn().length,1);
+  assert.equal(monthlyStory([],'2025-01-01','2025-02-01').active,0);
+});
+
+test('income story export shares only aggregate percentages',async()=>{
+  const html=await renderUi(true);
+  const labels=[];
+  const ctx={createLinearGradient:()=>({addColorStop(){}}),fillRect(){},fillText:t=>labels.push(t)};
+  let file;
+  const document={createElement:tag=>tag==='canvas'?{getContext:()=>ctx,toDataURL:()=>''}:{click(){file=this.download}}};
+  const save=new Function('document',`const DEMO=true;
+    ${html.slice(html.indexOf('function storyPercent'),html.indexOf('function renderStory'))}
+    return storyExport;`)(document);
+  save({active:2,count:4,total:9761.40,months:[{key:'2026-09',sender:'Zek'}]},{hold:5.29,split:1.59,share:70});
+  assert.equal(file,'statable-income-story.png');
+  const text=labels.join(' ');
+  assert.match(text,/50% of months/);
+  assert.match(text,/5.29%.*70%.*1.59%/);
+  assert.doesNotMatch(text,/Zek|9761|2026|\$/);
+});

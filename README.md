@@ -4,6 +4,12 @@
 
 Statable is a consumer finance app that helps crypto earners understand and prove their income. Using Solana transaction history and CoinGecko market data, Statable lets users reconstruct their earnings, simulate alternative financial decisions, measure the impact of volatility, and generate verifiable financial evidence for real-world applications.
 
+## Your Income Story
+
+The dashboard charts priced, reviewed income by month and flags missing quotes. Consistency counts calendar months with reviewed income across the selected period, including partial months. The highest and lowest earning months exclude months with missing prices and months without reviewed payments. Incomplete scans can change these results.
+
+Choose a conversion strategy and download the story PNG. The image contains consistency and simulated returns as percentages. Names, amounts, dates and addresses stay out of the export.
+
 ## Same income. Different outcomes.
 
 Compare holding SOL with converting any percentage of each reviewed SOL payment to USDC. The simulation uses receipt-day USD values and the CoinGecko SOL quote at the end of the last completed UTC day in the period. Reviewed USDC income stays at its receipt value. The model assumes a $1 peg and excludes fees, taxes, spending, unpriced receipts and other tokens. Hypothetical balances stay out of reports.

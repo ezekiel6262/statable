@@ -303,15 +303,15 @@ label.f{display:grid;gap:6px;font-size:14px;font-weight:500;color:var(--ink2)}
 </style>
 <section class="band alt">
   <div class="wrap">
-    <p class="eyebrow">Where it goes next</p>
-    <h2 class="h2">From a statement builder to an evidence workflow.</h2>
+    <p class="eyebrow">Your Income Story</p>
+    <h2 class="h2">How steady is your crypto income?</h2>
     <div class="road">
-      <div class="card"><span class="k">First</span><h3>A reusable applicant workspace</h3><p>Verified wallets, reviewed receipts, Saved Payers and records carried across applications. Four statement templates built from the same evidence.</p></div>
-      <div class="card"><span class="k">Then</span><h3>Reviewers request specific evidence</h3><p>Ask for the invoice behind one payment, a payer confirmation, or proof of a second wallet. The applicant chooses what to disclose.</p></div>
-      <div class="card"><span class="k">Later</span><h3>Organizations embed intake</h3><p>Define the evidence you need, invite an applicant into a guided flow, and receive a structured evidence pack.</p></div>
+      <div class="card"><span class="k">01</span><h3>Find your strongest months</h3><p>Compare reviewed earnings month by month and spot gaps in pricing.</p></div>
+      <div class="card"><span class="k">02</span><h3>Measure the effect of SOL prices</h3><p>Compare holding SOL with converting a share of each payment to USDC.</p></div>
+      <div class="card"><span class="k">03</span><h3>Choose what to share</h3><p>Download a percentage-only story card or prepare an income statement with supporting receipts.</p></div>
     </div>
     <div class="final">
-      <div><h2>Your next application deserves better than screenshots of an explorer.</h2><p>Connect a wallet, review a quarter of receipts, and share a statement in one sitting.</p></div>
+      <div><h2>Explore what could be. Prove what is.</h2><p>Review your receipts, compare strategies and prepare your proof.</p></div>
       <a class="btn" href="#connect" data-live-onboarding>Start with Phantom</a>
     </div>
   </div>
@@ -521,6 +521,37 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
         <div class="kpis" id="incomeTotals" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,188px),1fr));overflow-wrap:anywhere"></div>
         <div class="wnav"><a class="btn pri" id="incomeStatementAction" href="#statements">Generate Income Statement</a><a class="btn" id="incomeReview" href="#receipts">Review receipts</a><a class="btn" id="incomeScan" href="#connect">Manage receipt scan</a></div>
       </section>
+      <style>
+        #incomeStory{background:linear-gradient(125deg,#101c49,#1c3580);color:white;padding:clamp(18px,3vw,32px);margin-bottom:16px;overflow-wrap:anywhere}
+        #incomeStory .storyGrid{display:grid;grid-template-columns:1fr 1.1fr;gap:24px;align-items:center}
+        #incomeStory h2{font-size:clamp(22px,3vw,30px)}
+        #storyTotal{display:block;font-size:clamp(28px,4vw,46px);color:#96ffda;letter-spacing:-.04em;margin-top:10px}
+        #incomeStory small{display:block;color:#dce5ff;line-height:1.5;font-size:13px}
+        #storyMonths{max-height:212px;overflow:auto;scrollbar-width:thin;padding-right:5px}
+        #storyMonths div{display:flex;justify-content:space-between;gap:6px;font-size:14px}
+        #storyMonths meter{display:block;width:100%;height:16px;margin:2px 0 10px;background:none;border:0}
+        #storyMonths meter::-webkit-meter-bar{background:#ffffff25;border:none}
+        #storyMonths meter::-webkit-meter-optimum-value{background:#96ffda;border-radius:5px}
+        #storyMonths meter::-moz-meter-bar{background:#96ffda}
+        #storyRange{margin-top:10px}
+        #storyRisk{border-top:1px solid #ffffff38;margin:18px 0 12px;padding-top:14px}
+        #incomeStory .btn{margin:12px 0 6px;white-space:normal}
+        @media(max-width:760px){#incomeStory .storyGrid{grid-template-columns:minmax(0,1fr);gap:14px}}
+      </style>
+      <section class="card" id="incomeStory" hidden aria-labelledby="storyHeading">
+        <div class="storyGrid">
+          <div>
+            <h2 id="storyHeading">Your Income Story</h2>
+            <strong id="storyTotal"></strong>
+            <small id="storyBasis"></small>
+            <p id="storyRange"></p>
+          </div>
+          <div><p id="storyFrequency" style="margin-bottom:12px"></p><div id="storyMonths"></div></div>
+        </div>
+        <p id="storyRisk" aria-live="polite"></p>
+        <button type="button" class="btn" id="storySave">Download story PNG</button>
+        <small id="storyPrivacy">The image shows monthly consistency and percentage changes only. Amounts, dates, wallet addresses and names stay private.</small>
+      </section>
       <section class="card wallet-panel" id="simulation" hidden style="margin-bottom:14px;background:linear-gradient(115deg,#f2f5ff,white)">
         <p class="eyebrow">Income simulations</p>
         <h2>Same income. Different outcomes.</h2>
@@ -656,7 +687,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
             <h2>Connect a Solana wallet</h2>
             <p class="sub2">You will sign a plain message. It does not move funds or grant any permission.</p>
             <div class="wlist">
-              <button class="walbtn" data-wal="Phantom"><span class="lg" style="background:#ab9ff2"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 13.5C4 8 8 4 12.5 4S21 7.5 21 12c0 1-.8 1.5-1.6 1.5H14c-.6 0-1 .5-1 1.2 0 2.7-2 5.3-5 5.3-2.6 0-4-2.6-4-6.5z" fill="#fff"/><circle cx="12" cy="10" r="1.3" fill="#ab9ff2"/><circle cx="16" cy="10" r="1.3" fill="#ab9ff2"/></svg></span><span><b>Phantom</b><small>Supported in the live slice</small></span><em>Recommended</em></button>
+              <button class="walbtn" data-wal="Phantom"><span class="lg" style="background:#ab9ff2"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 13.5C4 8 8 4 12.5 4S21 7.5 21 12c0 1-.8 1.5-1.6 1.5H14c-.6 0-1 .5-1 1.2 0 2.7-2 5.3-5 5.3-2.6 0-4-2.6-4-6.5z" fill="#fff"/><circle cx="12" cy="10" r="1.3" fill="#ab9ff2"/><circle cx="16" cy="10" r="1.3" fill="#ab9ff2"/></svg></span><span><b>Phantom</b><small>Available for live wallets</small></span><em>Recommended</em></button>
               <button class="walbtn" data-wal="Solflare"><span class="lg" style="background:#fc7227"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 3l3 6 6 1-4.5 4.5L18 21l-6-3-6 3 1.5-6.5L3 10l6-1z" fill="#fff"/></svg></span><span><b>Solflare</b><small>Demo only</small></span><em>Demo</em></button>
               <button class="walbtn" data-wal="Backpack"><span class="lg" style="background:#e33e3f"><svg width="18" height="18" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="14" rx="3" fill="#fff"/><path d="M9 7V5a3 3 0 016 0v2" stroke="#fff" stroke-width="2" fill="none"/></svg></span><span><b>Backpack</b><small>Demo only</small></span><em>Demo</em></button>
             </div>
@@ -927,7 +958,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
         <button data-go="statements-doc"><b>Statements</b><span>Freelance, Nomad, Gift and Full Source-of-Funds.</span></button>
         <button data-go="reviewers"><b>For reviewers</b><span>How to read and recheck a statement.</span></button>
       </div>
-      <div class="call b">Statable is the standalone Consumer Apps entry for the CoinGecko Long Tail hackathon. Gapline and Qwibi are separate products.</div>
+      <div class="call b">Statable is the standalone Consumer Apps entry for the CoinGecko Long Tail hackathon.</div>
     </section>
 
     <section data-d="quickstart">
@@ -990,7 +1021,7 @@ Issued at: 2026-12-04T07:12:09Z</pre></div>
     <section data-d="valuation">
       <h2>Historical valuation</h2>
       <p>CoinGecko supplies historical prices close to the time of receipt, subject to coverage and price granularity. Each valuation shows its source and price timestamp next to the transaction timestamp and the original token amount.</p>
-      <p>If no suitable price exists, the receipt stays visible as <b>unpriced</b> and is left out of fiat totals. The local app currently uses a daily SOL/USD snapshot when one is available.</p>
+      <p>If no suitable price exists, the receipt stays visible as <b>unpriced</b> and is left out of fiat totals. Statable uses daily historical prices when available.</p>
       <div class="code"><button data-copy>Copy</button><pre><span class="c">// Daily SOL/USD price used for a receipt (CoinGecko history endpoint)</span>
 <span class="k">GET</span> https://api.coingecko.com/api/v3/coins/solana/history?date=<span class="s">09-09-2026</span>
 
@@ -1016,8 +1047,8 @@ Issued at: 2026-12-04T07:12:09Z</pre></div>
       <table>
         <thead><tr><th>Statement</th><th>What it answers</th><th>Scope</th></tr></thead>
         <tbody>
-          <tr><td><b>Freelance Proof</b></td><td>What did this applicant earn from freelance work in the period?</td><td>MVP</td></tr>
-          <tr><td><b>Full Source-of-Funds</b></td><td>What came into the selected wallets, where from, and how was it treated?</td><td>MVP</td></tr>
+          <tr><td><b>Freelance Proof</b></td><td>What did this applicant earn from freelance work in the period?</td><td>Available</td></tr>
+          <tr><td><b>Full Source-of-Funds</b></td><td>What came into the selected wallets, where from, and how was it treated?</td><td>Available</td></tr>
           <tr><td><b>Nomad Proof</b></td><td>What recurring or documented income supports a remote-work or residency application?</td><td>Available</td></tr>
           <tr><td><b>Gift Statement</b></td><td>What was received as a gift, from whom, and what supports it?</td><td>Available</td></tr>
         </tbody>
@@ -1046,11 +1077,10 @@ Issued at: 2026-12-04T07:12:09Z</pre></div>
     </section>
 
     <section data-d="status">
-      <h2>Status and roadmap</h2>
-      <h3>Working in the local app</h3>
-      <ul><li>Separate demo and live workspaces</li><li>Phantom message signing</li><li>Import of an eligible finalized direct SOL transfer by signature</li><li>CoinGecko daily valuation when available</li><li>Receipt correction and reviewer recheck of signature and transaction</li></ul>
-      <h3>Before public preview</h3>
-      <ul><li>Expiring, revocable reviewer links</li><li>Live USDC import, document uploads and broader live tracing</li><li>Full browser walkthrough with a real Phantom wallet and mainnet receipt</li><li>Deployment through GitHub and Vercel</li></ul>
+      <h2>Features and limits</h2>
+      <p>Your Income Story counts calendar months with reviewed earnings, including partial months. Highs and lows compare fully priced earning months. Unscanned activity can change the results.</p>
+      <p>Simulations use daily SOL prices and assume a stable USDC peg. They exclude fees, taxes and spending. The downloadable story omits names, addresses, dates and dollar amounts.</p>
+      <p>Use a verified wallet to review eligible direct payments and a confirmed account to publish expiring, revocable reviewer links.</p>
     </section>
 
 
@@ -1114,6 +1144,39 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 .modal.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14.5px;z-index:95;transition:all .3s;pointer-events:none;max-width:calc(100vw - 32px)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+#incomeStory .btn,#v-tour .choice .btn:not([aria-pressed=true]){color:var(--ink)}
+.lrow .t,.payer,.payer .hd>div,.g2>*{min-width:0;overflow-wrap:anywhere}
+.lrow .num{flex:none}
+.payer .hd{flex-wrap:wrap}
+.payer .chip{white-space:normal;max-width:100%}
+#incomeTotals .v,#simValues .v{white-space:normal}
+@media(max-width:760px){
+  .walbtn{flex-wrap:wrap;gap:8px}
+  .walbtn em{margin-left:48px}
+  .walbtn span:nth-child(2){flex:1 1 120px}
+  .doc table{display:block;overflow-x:auto}
+  .doc th,.doc td{padding:8px 6px;overflow-wrap:anywhere}
+  .g2,.pgrid{grid-template-columns:minmax(0,1fr)}
+  .lrow{gap:8px}
+  .lrow .num{white-space:normal;max-width:42%;overflow-wrap:anywhere}
+  .payer{padding:16px;grid-template-columns:minmax(0,1fr)}
+  .payer .hd .chip{flex-basis:100%;justify-content:center}
+  #statementReviewRows table,#statementReviewRows tbody{display:block}
+  #statementReviewRows thead{display:none}
+  #statementReviewRows tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;border-top:1px solid var(--line);padding:14px 0;align-items:center}
+  #statementReviewRows td{display:block;padding:0;border:0;overflow-wrap:anywhere}
+  #statementReviewRows td:nth-child(2){grid-column:1;grid-row:2;font-weight:600}
+  #statementReviewRows td:nth-child(3){grid-column:1;grid-row:3}
+  #statementReviewRows td:nth-child(4){grid-column:2;grid-row:1;text-align:right}
+  #statementReviewRows td:nth-child(5){grid-column:2;grid-row:2;max-width:132px;white-space:normal}
+  #statementReviewRows td:last-child{grid-column:2;grid-row:3;text-align:right}
+  #statementReviewRows button{min-height:40px;white-space:normal}
+  .ph .btn{white-space:normal;text-align:center;padding:6px 8px;min-height:42px}
+  #incomeTotals{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+  #incomeTotals .kpi{padding:10px}
+  #incomeTotals .v{font-size:clamp(15px,4.6vw,20px)}
+  #incomeTotals .d{line-height:1.35}
+}
 </style>
 <footer id="foot" hidden><div class="wrap"><span class="logo" style="color:var(--ink)"><svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><svg height="20" viewBox="0 -32.5 161.9 33.5" aria-hidden="true"><path transform="scale(0.042)" d="M287 12Q165 12 105.0 -39.0Q45 -90 39 -168L170 -174Q177 -132 203.5 -109.0Q230 -86 288 -86Q333 -86 356.5 -100.5Q380 -115 380 -146Q380 -164 371.5 -176.0Q363 -188 338.5 -197.0Q314 -206 267 -215Q186 -229 140.0 -249.5Q94 -270 75.5 -301.0Q57 -332 57 -378Q57 -452 114.5 -499.0Q172 -546 283 -546Q360 -546 409.5 -521.5Q459 -497 484.5 -456.5Q510 -416 514 -366L384 -360Q382 -398 358.0 -423.0Q334 -448 281 -448Q236 -448 212.5 -430.0Q189 -412 189 -382Q189 -350 211.5 -334.5Q234 -319 294 -309Q376 -297 424.0 -276.0Q472 -255 492.5 -223.5Q513 -192 513 -148Q513 -71 451.5 -29.5Q390 12 287 12ZM802.0 0Q722.0 0 684.5 -36.5Q647.0 -73 647.0 -153V-435H563.0V-534H647.0V-659H775.0V-534H916.0V-435H775.0V-165Q775.0 -127 791.5 -113.0Q808.0 -99 841.0 -99H916.0V0ZM1135.0 12Q1051.0 12 1000.0 -26.0Q949.0 -64 949.0 -134Q949.0 -203 992.0 -242.0Q1035.0 -281 1123.0 -298L1300.0 -333Q1300.0 -447 1197.0 -447Q1151.0 -447 1124.0 -425.5Q1097.0 -404 1088.0 -364L958.0 -370Q974.0 -454 1036.0 -500.0Q1098.0 -546 1197.0 -546Q1311.0 -546 1369.5 -488.5Q1428.0 -431 1428.0 -324V-130Q1428.0 -109 1435.5 -101.0Q1443.0 -93 1458.0 -93H1475.0V0Q1458.0 4 1428.0 4Q1385.0 4 1355.0 -14.0Q1325.0 -32 1317.0 -81V-82Q1297.0 -40 1248.5 -14.0Q1200.0 12 1135.0 12ZM1161.0 -81Q1225.0 -81 1262.5 -118.0Q1300.0 -155 1300.0 -216V-246L1162.0 -218Q1119.0 -209 1100.5 -191.5Q1082.0 -174 1082.0 -146Q1082.0 -81 1161.0 -81ZM1739.0 0Q1659.0 0 1621.5 -36.5Q1584.0 -73 1584.0 -153V-435H1500.0V-534H1584.0V-659H1712.0V-534H1853.0V-435H1712.0V-165Q1712.0 -127 1728.5 -113.0Q1745.0 -99 1778.0 -99H1853.0V0ZM2072.0 12Q1988.0 12 1937.0 -26.0Q1886.0 -64 1886.0 -134Q1886.0 -203 1929.0 -242.0Q1972.0 -281 2060.0 -298L2237.0 -333Q2237.0 -447 2134.0 -447Q2088.0 -447 2061.0 -425.5Q2034.0 -404 2025.0 -364L1895.0 -370Q1911.0 -454 1973.0 -500.0Q2035.0 -546 2134.0 -546Q2248.0 -546 2306.5 -488.5Q2365.0 -431 2365.0 -324V-130Q2365.0 -109 2372.5 -101.0Q2380.0 -93 2395.0 -93H2412.0V0Q2395.0 4 2365.0 4Q2322.0 4 2292.0 -14.0Q2262.0 -32 2254.0 -81V-82Q2234.0 -40 2185.5 -14.0Q2137.0 12 2072.0 12ZM2098.0 -81Q2162.0 -81 2199.5 -118.0Q2237.0 -155 2237.0 -216V-246L2099.0 -218Q2056.0 -209 2037.5 -191.5Q2019.0 -174 2019.0 -146Q2019.0 -81 2098.0 -81ZM2749.0 12Q2693.0 12 2651.0 -12.0Q2609.0 -36 2587.0 -79L2584.0 0H2462.0V-710H2590.0V-458Q2611.0 -494 2652.5 -520.0Q2694.0 -546 2749.0 -546Q2818.0 -546 2868.5 -511.5Q2919.0 -477 2946.5 -414.5Q2974.0 -352 2974.0 -267Q2974.0 -182 2946.5 -119.5Q2919.0 -57 2868.5 -22.5Q2818.0 12 2749.0 12ZM2720.0 -92Q2775.0 -92 2808.0 -138.5Q2841.0 -185 2841.0 -267Q2841.0 -350 2808.5 -396.0Q2776.0 -442 2721.0 -442Q2659.0 -442 2624.5 -396.0Q2590.0 -350 2590.0 -267Q2590.0 -185 2624.5 -138.5Q2659.0 -92 2720.0 -92ZM3176.0 0Q3117.0 0 3082.5 -30.0Q3048.0 -60 3048.0 -126V-710H3176.0V-139Q3176.0 -99 3216.0 -99H3255.0V0ZM3541.0 12Q3461.0 12 3402.0 -22.5Q3343.0 -57 3311.0 -120.0Q3279.0 -183 3279.0 -267Q3279.0 -351 3311.0 -414.0Q3343.0 -477 3401.5 -511.5Q3460.0 -546 3538.0 -546Q3614.0 -546 3671.0 -512.0Q3728.0 -478 3759.5 -414.0Q3791.0 -350 3791.0 -260V-231H3412.0Q3415.0 -161 3450.0 -125.5Q3485.0 -90 3542.0 -90Q3629.0 -90 3653.0 -164L3784.0 -156Q3762.0 -78 3697.5 -33.0Q3633.0 12 3541.0 12ZM3412.0 -317H3659.0Q3654.0 -382 3621.5 -413.5Q3589.0 -445 3538.0 -445Q3486.0 -445 3453.0 -412.0Q3420.0 -379 3412.0 -317Z" fill="currentColor"/></svg></span><span>Solana income simulations and proof</span><a href="#docs">Docs</a><a href="#reviewer">Sample statement</a><a href="#connect">Launch app</a><span style="flex:1"></span><span>Prices by CoinGecko · Built for the Long Tail hackathon</span></div></footer>
 
@@ -1262,7 +1325,7 @@ let profileSourceRows=[],profileSourceOwner=null,profileSourcePending=null;
 R.forEach(r=>r.usd=r.price==null?null:+(r.amt*r.price).toFixed(2));
 
 const periodRows=()=>liveProof?R.filter(r=>r.date>=$('#dFrom').value&&r.date<=$('#dTo').value):R;
-const earn=()=>periodRows().filter(r=>r.count&&EARN.has(r.purpose)&&r.usd!=null);
+const earn=()=>periodRows().filter(r=>inEarnings(r)&&r.usd!=null);
 const ext=()=>periodRows().filter(r=>!['own','swap','lp_return'].includes(r.purpose)&&r.usd!=null);
 const sum=a=>a.reduce((s,r)=>s+r.usd,0);
 const openN=()=>R.filter(r=>r.open).length;
@@ -1575,7 +1638,7 @@ $('#walletSignOut').onclick=async()=>{
 };
 
 function sideWal(){
-  $('#sideWal').innerHTML=S.signed?`<b>${S.wallets.length} wallet${S.wallets.length>1?'s':''} proven</b><p class="mono faint" style="margin-top:4px">${S.wallets.map(w=>esc(w.a)).join('<br>')}</p>`:`<b>No wallet proven</b><p class="faint" style="margin:4px 0 8px">Demo data is shown until you sign.</p><a class="btn sm blue" href="#connect" style="color:#fff;background:var(--blue);min-height:36px">Connect</a>`;
+  $('#sideWal').innerHTML=S.signed?`<b>${S.wallets.length} wallet${S.wallets.length>1?'s':''} proven</b><p class="mono faint" style="margin-top:4px">${S.wallets.map(w=>esc(w.a)).join('<br>')}</p>`:`<b>Demo mode</b><p class="faint" style="margin:4px 0 8px">Fictional workspace. No signature needed.</p><a class="btn sm blue" href="#connect" style="color:#fff;background:var(--blue);min-height:36px">Connect</a>`;
   if(!DEMO&&!liveProof)$('#sideWal').innerHTML='<b>No wallet connected</b><p class="faint">Connect Phantom to view live balances.</p><a class="btn sm blue" href="#connect">Connect wallet</a>';
   if(liveProof){
     const signOut=document.createElement('button');signOut.className='btn sm';signOut.textContent='Sign out';
@@ -1592,16 +1655,16 @@ function homeStmts(){
   }
   const e=sum(earn()),x=sum(ext());
   $('#homeStmts').innerHTML=`
-  <div class="card stmt"><span class="chip ev-chain"><i></i>MVP</span><div class="tot num">${usd(e)}</div><p class="muted">Freelance Proof · reviewed freelance earnings, Q3 2026</p><ul>${earn().map(r=>`<li><span>${esc(r.sender)}</span><span class="num">${usd(r.usd)}</span></li>`).join('')}</ul></div>
-  <div class="card stmt"><span class="chip ev-chain"><i></i>MVP</span><div class="tot num">${usd(x)}</div><p class="muted">Full Source-of-Funds · all priced external receipts, Q3 2026</p><ul><li><span>Freelance earnings</span><span class="num">${usd(e)}</span></li><li><span>Grant · Lumen Grants DAO</span><span class="num">${usd(5000)}</span></li><li><span>Reimbursement · Acme Studio</span><span class="num">${usd(320)}</span></li><li><span>Gift · Amara Okafor</span><span class="num">${usd(300)}</span></li><li><span>Own-wallet transfer, swap, unpriced reward</span><span class="faint">shown, not totaled</span></li></ul></div>`;
-  $('#homeRecon').innerHTML=`<b>Why the totals differ</b><span class="muted">${usd(x)} external receipts</span><span class="muted">minus ${usd(5000)} grant</span><span class="muted">minus ${usd(320)} reimbursement</span><span><b class="num">= ${usd(e)}</b> freelance earnings</span><span class="sample" style="flex-basis:100%">Sample data from the demo workspace.</span>`;
+  <div class="card stmt"><span class="chip ev-chain"><i></i>Available</span><div class="tot num">${usd(e)}</div><p class="muted">Freelance Proof · reviewed freelance earnings, Q3 2026</p><ul>${earn().map(r=>`<li><span>${esc(r.sender)}</span><span class="num">${usd(r.usd)}</span></li>`).join('')}</ul></div>
+  <div class="card stmt"><span class="chip ev-chain"><i></i>Available</span><div class="tot num">${usd(x)}</div><p class="muted">Full Source-of-Funds · all priced external receipts, Q3 2026</p><ul><li><span>Freelance earnings</span><span class="num">${usd(e)}</span></li><li><span>Grant · Lumen Grants DAO</span><span class="num">${usd(5000)}</span></li><li><span>Reimbursement · Acme Studio</span><span class="num">${usd(320)}</span></li><li><span>Gift · Amara Okafor</span><span class="num">${usd(300)}</span></li><li><span>Own-wallet transfer, swap, unpriced reward</span><span class="faint">shown, not totaled</span></li></ul></div>`;
+  $('#homeRecon').innerHTML=`<b>Why the totals differ</b><span class="muted">${usd(x)} external receipts</span><span class="muted">minus ${usd(x-e)} outside reviewed earnings</span><span><b class="num">= ${usd(e)}</b> freelance earnings</span><span class="sample" style="flex-basis:100%">Sample data from the demo workspace.</span>`;
 }
 const STEPS=[
  ['Prove wallet control','Sign a message with Phantom. It proves control of the address at signing, not legal identity.',`<h4>Signature request</h4><div class="sigbox">Statable wallet control proof<br>Wallet: 9WzDXwBb…AWWM<br>Nonce: 4f1c9a07e2b1<br>Issued at: 2026-12-04T07:12:09Z</div><div class="mini" style="margin-top:14px"><div class="mrow">Phantom<span class="chip ev-chain" style="margin-left:auto"><i></i>Signed</span></div><div class="mrow">Ledger 8gRt…L3dg<span class="chip ev-chain" style="margin-left:auto"><i></i>Signed</span></div></div>`],
  ['Choose period and currency','Pick the wallets and dates for this application. Original token amounts stay next to their historical value.',`<h4>Reporting settings</h4><div class="mini"><div class="mrow">Period<span class="num">1 Jul to 30 Sep 2026</span></div><div class="mrow">Currency<span class="num">USD</span></div><div class="mrow">Prices<span class="num">CoinGecko, daily</span></div><div class="mrow">Wallets<span class="num">2 proven</span></div></div>`],
- ['Review receipts','Correct sender and purpose independently, attach records, confirm what counts toward earnings.',`<h4>10 receipts</h4><div class="mini"><div class="mrow">Acme Studio<span class="chip ev-decl"><i></i>Recurring</span><span class="num">2,400 USDC</span></div><div class="mrow">Acme Studio<span class="chip ev-doc"><i></i>Reimbursement</span><span class="num">320 USDC</span></div><div class="mrow">Northwind Labs<span class="chip ev-doc"><i></i>Client</span><span class="num">18 SOL</span></div><div class="mrow">Orbit airdrop<span class="chip ev-warn"><i></i>Unpriced</span><span class="num">12,000 ORBT</span></div></div>`],
+ ['Review receipts','Correct sender and purpose independently, attach records, confirm what counts toward earnings.',`<h4>11 receipts</h4><div class="mini"><div class="mrow">Acme Studio<span class="chip ev-decl"><i></i>Recurring</span><span class="num">2,400 USDC</span></div><div class="mrow">Acme Studio<span class="chip ev-doc"><i></i>Reimbursement</span><span class="num">320 USDC</span></div><div class="mrow">Northwind Labs<span class="chip ev-doc"><i></i>Client</span><span class="num">18 SOL</span></div><div class="mrow">Orbit airdrop<span class="chip ev-warn"><i></i>Unpriced</span><span class="num">12,000 ORBT</span></div></div>`],
  ['Inspect the source','See the direct sender, the attribution, and the upstream trail up to the point where tracing stops.',`<h4>Kestrel Agency · 1,150 USDC</h4><div class="trail" style="margin:20px 0"><span class="tn stop">Unknown origin</span><span class="tl dash"></span><span class="tn stop">Pooled payout</span><span class="tl"></span><span class="tn">Your wallet</span></div><div class="note">Tracing stops at a pooled payout wallet. The exact funding origin is unresolved, and the reviewer sees that.</div>`],
- ['Generate a statement','Preview exactly what the reviewer will see. Export a PDF or share an expiring reviewer link.',`<h4>Freelance Proof · Q3 2026</h4><div style="font-size:38px;font-weight:600;letter-spacing:-.03em" class="num">$10,911.40</div><div class="mini" style="margin-top:14px"><div class="mrow">5 receipts counted<span class="num">USD</span></div><div class="mrow">5 receipts excluded, with reasons</div><div class="mrow" style="border-color:var(--blue);color:var(--blue)">Reviewer link · expires in 14 days</div></div>`]];
+ ['Generate a statement','Preview exactly what the reviewer will see. Export a PDF or share an expiring reviewer link.',`<h4>Freelance Proof · Q3 2026</h4><div style="font-size:38px;font-weight:600;letter-spacing:-.03em" class="num">$9,761.40</div><div class="mini" style="margin-top:14px"><div class="mrow">4 receipts counted<span class="num">USD</span></div><div class="mrow">7 receipts excluded, with reasons</div><div class="mrow" style="border-color:var(--blue);color:var(--blue)">Reviewer link · expires in 14 days</div></div>`]];
 function howInit(){
   $('#steps').insertAdjacentHTML('beforeend',STEPS.map((s,i)=>`<div class="step" data-i="${i}" tabindex="0"><span class="n">${i+1}</span><div><h3>${s[0]}</h3><p>${s[1]}</p></div></div>`).join(''));
   $('#stage').innerHTML=STEPS.map((s,i)=>`<div class="scr" data-i="${i}">${s[2]}</div>`).join('');
@@ -1812,6 +1875,7 @@ function setupReplay(rows,date,price,version){
     for(const [id,value] of modes)$(id).setAttribute('aria-pressed',String(custom?value===null:value===share));
     draw();
     refreshComparison();
+    updateStoryRisk();
     $('#simDownload').onclick=()=>downloadSimulation(share,(mixed-held)/held*100);
     const exposure=held-sum(rows.filter(r=>r.asset==='USDC'));
     const values=[...quotes.values()];
@@ -1825,6 +1889,107 @@ function setupReplay(rows,date,price,version){
   }
   slider.oninput=()=>{custom=true;update()};
   update();
+}
+function monthlyStory(rows,from,to){
+  const groups=new Map();
+  if(!from||!to||from>to)return null;
+  const monthIndex=s=>Number(s.slice(0,4))*12+Number(s.slice(5,7));
+  const count=monthIndex(to)-monthIndex(from)+1;
+  const included=rows.filter(r=>r.date>=from&&r.date<=to&&inEarnings(r));
+  let cents=0,gaps=0;
+  for(const r of included){
+    const key=r.date.slice(0,7);
+    const entry=groups.get(key)||{key,cents:0,gaps:0};
+    if(Number.isFinite(r.usd)){
+      const value=Math.round(r.usd*100);
+      entry.cents+=value;
+      cents+=value;
+    }else{entry.gaps++;gaps++}
+    groups.set(key,entry);
+  }
+  const months=[...groups.values()].sort((a,b)=>a.key.localeCompare(b.key));
+  const ranked=months.filter(m=>!m.gaps).sort((a,b)=>b.cents-a.cents);
+  return {months,count,active:months.length,priced:included.length-gaps,gaps,total:cents/100,high:ranked[0],low:ranked.at(-1)};
+}
+function storyMarket(){
+  if(!activeComparison||activeComparison.version!==simulationVersion)return null;
+  const {rows,price}=activeComparison;
+  const share=Number($('#simShare').value);
+  const {held,mixed,converted}=compareIncome(rows,price,share);
+  if(!converted)return null;
+  return {share,hold:(held/converted-1)*100,split:(mixed/converted-1)*100};
+}
+function storyPercent(value){
+  const rounded=Math.round(value*100)/100;
+  return (rounded>0?'+':'')+rounded.toFixed(2)+'%';
+}
+function storyExport(story,market){
+  const canvas=document.createElement('canvas');
+  canvas.width=1200;canvas.height=760;
+  const ctx=canvas.getContext('2d');
+  const bg=ctx.createLinearGradient(0,0,1200,760);
+  bg.addColorStop(0,'#101c49');bg.addColorStop(1,'#2645a9');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,1200,760);
+  function line(text,y,size,color='#fff'){
+    ctx.fillStyle=color;ctx.font='600 '+size+'px sans-serif';
+    ctx.fillText(text,68,y,1064);
+  }
+  line('Statable    /    '+(DEMO?'FICTIONAL DEMO':'REVIEWED INCOME'),82,29);
+  line('My Income Story',176,64);
+  const percent=Number((story.active/story.count*100).toFixed(1));
+  line(percent+'% of months with income',284,64,'#96ffda');
+  ctx.fillStyle='#ffffff30';ctx.fillRect(68,326,1064,16);
+  ctx.fillStyle='#96ffda';ctx.fillRect(68,326,1064*story.active/story.count,16);
+  if(market){
+    line('Simulated change from payday to close',430,34);
+    line('Hold SOL   '+storyPercent(market.hold)+'      /      Convert '+market.share+'%   '+storyPercent(market.split),510,42,'#96ffda');
+    line('Priced SOL and USDC only. Assumes a stable peg and no spending or fees.',572,24);
+  }else{
+    line('Based on reviewed payments in my selected period.',465,34);
+  }
+  line('Reviewed records only. Missing activity may affect these results.',686,24,'#dce5ff');
+  const link=document.createElement('a');
+  link.download='statable-income-story.png';
+  link.href=canvas.toDataURL('image/png');
+  link.click();
+}
+function renderStory(rows,from,to){
+  const story=monthlyStory(rows,from,to);
+  const valid=!!story?.active;
+  $('#incomeStory').hidden=false;
+  $('#storySave').hidden=$('#storyPrivacy').hidden=!valid;
+  $('#storyTotal').textContent=story?.priced?usd(story.total):'—';
+  $('#storyBasis').textContent=valid?'Reviewed income at receipt · '+story.gaps+' unpriced · '+period():'Review a payment and include it as income to start your story.';
+  $('#storyFrequency').textContent=valid?'Income in '+story.active+' of '+story.count+' calendar months':'';
+  $('#storyMonths').replaceChildren();
+  $('#storyRange').textContent='';
+  $('#storyRisk').hidden=!valid;
+  if(!valid)return;
+  const label=m=>new Date(m.key+'-01T00:00:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric',timeZone:'UTC'});
+  const peak=Math.max(1,...story.months.map(m=>m.cents));
+  for(const m of story.months){
+    const row=document.createElement('div'),amount=document.createElement('strong');
+    const meter=document.createElement('meter');
+    row.textContent=label(m);
+    amount.textContent=m.gaps?'Incomplete':usd(m.cents/100);
+    row.append(amount);
+    meter.max=peak/100;meter.value=m.cents/100;meter.setAttribute('aria-label',label(m)+' priced income');
+    $('#storyMonths').append(row,meter);
+  }
+  const {high,low}=story;
+  const names=m=>{
+    const matches=story.months.filter(item=>!item.gaps&&item.cents===m.cents);
+    return matches.length>3?matches.length+' months tied':matches.map(label).join(', ');
+  };
+  $('#storyRange').textContent=!high||high===low?'Two fully priced earning months are needed to compare highs and lows.':
+    high.cents===low.cents?'Fully priced earning months were equal.':
+    'Highest · '+names(high)+'   /   Lowest · '+names(low)+(story.gaps?' (fully priced months only)':'');
+  $('#storySave').onclick=()=>storyExport(story,storyMarket());
+  updateStoryRisk();
+}
+function updateStoryRisk(){
+  const m=storyMarket();
+  $('#storyRisk').textContent=m?'Simulated gains or losses on priced SOL and USDC at close. Hold SOL '+storyPercent(m.hold)+' · Convert '+m.share+'% '+storyPercent(m.split)+' · Convert all 0%.':'Strategy results require priced SOL income and a closing quote. See simulations below for availability.';
 }
 function dashboardSummary(rows,from,to){
   const included=rows.filter(inEarnings);
@@ -1842,16 +2007,18 @@ function dashboardSummary(rows,from,to){
   ];
 }
 function incomeOverview(){
+  $('#incomeStory').hidden=!DEMO&&!liveProof;
   simulation();
   if(!DEMO&&!liveProof)return;
   const rows=periodRows();
   const from=DEMO?'2026-07-01':$('#dFrom').value;
   const to=DEMO?'2026-09-30':$('#dTo').value;
   const cover=DEMO?{label:'Fictional sample',detail:''}:coverageForDates(period());
-  $('#incomeCoverage').textContent=period()+' · USD · '+cover.label+'. '+cover.detail;
+  $('#incomeCoverage').textContent=period()+' · USD · '+cover.label+(cover.detail?'. '+cover.detail:'');
   const incoming=rows.filter(r=>!['own','swap','lp_return'].includes(r.purpose));
   const priced=incoming.filter(r=>Number.isFinite(r.usd));
   $('#incomeCoverage').textContent+=' · '+incoming.length+' external receipts · '+(priced.length?usd(sum(priced))+' priced':'no priced receipts')+' · '+(incoming.length-priced.length)+' unpriced';
+  renderStory(rows,from,to);
   const metrics=dashboardSummary(rows,from,to);
   $('#incomeScan').hidden=DEMO;
   $('#incomeTotals').innerHTML=metrics.map(([label,value,detail])=>`<div class="card kpi"><div class="l">${label}</div><div class="v num">${value}</div><div class="d">${detail}</div></div>`).join('');
@@ -2735,7 +2902,7 @@ function paperHTML(t){
   const currency=reporting.value;
   const focused=isFocused(t);
   const html=focused?focusedPaper(t):renderPaper(t);
-  if(!liveProof&&!focused)return html;
+  if(!liveProof&&!focused)return html.replace('Wallet signatures verified '+new Date().toLocaleDateString('en-GB'),'Fictional demo · simulated wallet control');
   let disclosed=focused?html:html.replace('Zek · wallets','Wallet')
     .replace('1 Jul to 30 Sep 2026',esc(period()))
     .replace('Wallet signatures verified '+new Date().toLocaleDateString('en-GB'),'Wallet control verified at '+esc(liveProof.issued));
@@ -2767,7 +2934,7 @@ function renderPaper(t){
   const e=reportTotal(earnings),x=reportTotal(periodRows().filter(r=>!['own','swap','lp_return'].includes(r.purpose)));
   const ex=fl?periodRows().filter(r=>!earnings.includes(r)):[];
   const showA=$('#dAddr').checked,showT=$('#dTrail').checked;
-  const why=r=>r.purpose==='own'?'Own-wallet transfer, both wallets proven':r.purpose==='swap'?'Asset conversion':reportedValue(r)==null?'Unpriced':r.purpose==='grant'?'Grant, not earnings':r.purpose==='reimb'?'Reimbursement':'Not marked as earnings';
+  const why=r=>r.open?'Review pending':r.purpose==='own'?'Own-wallet transfer, both wallets proven':r.purpose==='swap'?'Asset conversion':reportedValue(r)==null?'Unpriced':r.purpose==='grant'?'Grant, not earnings':r.purpose==='reimb'?'Reimbursement':'Not marked as earnings';
   return `<div class="ph2"><div><p class="faint tiny">Statable · ${statementTemplates[t].title}</p><h2>${income?'Income Statement':fl?'Freelance earnings statement':'Source-of-funds statement'}</h2><p class="tiny muted" style="margin-top:6px">Zek · wallets ${ME}${S.wallets.length>1?', 8gRt…L3dg':''} · 1 Jul to 30 Sep 2026 · ${currency}</p></div><svg width="44" height="44" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="#2742ff" stroke-width="2"/><path d="M10.5 16.3l3.6 3.6 7.4-7.6" stroke="#2742ff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
   <div class="tt"><div><span class="faint tiny">${income?'Reviewed income':fl?'Freelance earnings':'External receipts'}</span><b class="num">${money(fl?e:x)}</b></div><div><span class="faint tiny">${fl?'Receipts counted':'Of which earnings'}</span><b class="num">${fl?earnings.length:money(e)}</b></div><div><span class="faint tiny">Open questions</span><b class="num">${R.filter(r=>r.stop||(reportedValue(r)==null&&r.purpose!=='swap')).length}</b></div></div>
   <table class="pt"><thead><tr><th>Date</th><th>Sender and purpose</th><th>Evidence</th><th class="r">Original</th><th class="r">${currency}</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num">${fdate(r.date)}</td><td><b style="font-weight:500">${esc(r.sender)}</b><br><span class="faint">${esc(PUR[r.purpose])}${showA?` · <span class="mono">${esc(r.from)}</span>`:''}</span>${showT&&r.stop?`<br><span style="color:var(--warn)">Origin unresolved: pooled payout</span>`:''}</td><td>${r.stop?chip('warn','Open'):chip(r.sev,r.sev==='doc'?'Doc':r.sev==='chain'?'Onchain':'Declared')}</td><td class="r num">${orig(r)}</td><td class="r num">${reportedValue(r)==null?'<span class="faint">unpriced</span>':money(reportedValue(r))}${!fl&&(['own','swap','lp_return'].includes(r.purpose))?'<br><span class="faint">not totaled</span>':''}</td></tr>`).join('')}</tbody></table>
@@ -2927,7 +3094,7 @@ function reviewer(){
   $('#rvK').innerHTML=[[focused?statementTemplates[rvt].total:fl?'Freelance earnings':'External receipts',focused?(rows.some(r=>r.usd!=null)?usd(sum(rows)):'—'):usd(fl?e:x)],['Period','Q3 2026'],['Receipts shown',String(rows.length)],['Open questions',String(R.filter(r=>r.stop||(r.usd==null&&r.purpose!=='swap')).length)]].map(k=>`<div class="card kpi"><div class="l">${k[0]}</div><div class="v num">${k[1]}</div></div>`).join('');
   $('#rvBody').innerHTML=rows.map(r=>`<tr class="rw" data-id="${r.id}"><td class="num c-d">${fdate(r.date)}</td><td class="c-w"><span class="who">${esc(r.sender)}<span class="mono">${esc(r.from)}</span></span></td><td class="c-p">${esc(PUR[r.purpose])}</td><td class="hm c-e">${r.stop?chip('warn'):r.usd==null&&r.purpose!=='swap'?chip('warn','Unpriced'):chip(r.sev)}</td><td class="r num c-v">${usd(r.usd)}<br><span class="faint tiny">${orig(r)}</span></td><td class="r c-b"><button class="btn sm">Inspect source</button></td></tr>`).join('');
   $$('#rvBody tr').forEach(t=>t.onclick=()=>openDrawer(t.dataset.id,'ro'));
-  $('#rvEx').innerHTML=fl?`<h3>Why this differs from the Full Source-of-Funds total</h3><p class="muted">${usd(x)} in external receipts includes a ${usd(5000)} grant from Lumen Grants DAO, a ${usd(320)} reimbursement from Acme Studio and a ${usd(300)} gift, which the applicant did not count as earnings. A 40 SOL own-wallet transfer, a swap and an unpriced ORBT reward are shown in the full statement and left out of both totals.</p>`:`<h3>How receipts were treated</h3><p class="muted">Earnings ${usd(e)} · Grant ${usd(5000)} · Reimbursement ${usd(320)} · Gift ${usd(300)}. Own-wallet transfer and swap are visible but not totaled. The ORBT reward has no suitable price and is left out of fiat totals.</p>`;
+  $('#rvEx').innerHTML=fl?`<h3>Why this differs from the Full Source-of-Funds total</h3><p class="muted">${usd(x)} in priced external receipts includes ${usd(x-e)} outside reviewed earnings. Check the full statement for pending reviews, other payment purposes and pricing gaps.</p>`:`<h3>How receipts were treated</h3><p class="muted">Earnings ${usd(e)} · Grant ${usd(5000)} · Reimbursement ${usd(320)} · Gift ${usd(300)}. Own-wallet transfer and swap are visible but not totaled. The ORBT reward has no suitable price and is left out of fiat totals.</p>`;
   if(focused)$('#rvEx').innerHTML=paperHTML(rvt);
   if(liveProof){
     $('#rvK .kpi:nth-child(2) .v').textContent=period();
@@ -2952,7 +3119,7 @@ $('#recheck').onclick=async()=>{
     status.textContent='Wallet-control signature and '+R.length+' imported receipt(s) verified.';
   }catch(error){status.textContent=error.message}
 };
-const DN=[['Getting started',[['overview','Overview'],['quickstart','Quickstart'],['wallet-control','Wallet control']]],['Concepts',[['receipt-model','The receipt model'],['evidence','Evidence types'],['trails','Source trails'],['valuation','Historical valuation'],['payers-doc','Saved Payers']]],['Statements',[['statements-doc','Templates'],['reviewers','For reviewers'],['api','API (planned)']]],['Project',[['status','Status and roadmap'],['brand','Brand and logo'],['faq','FAQ']]]];
+const DN=[['Getting started',[['overview','Overview'],['quickstart','Quickstart'],['wallet-control','Wallet control']]],['Concepts',[['receipt-model','The receipt model'],['evidence','Evidence types'],['trails','Source trails'],['valuation','Historical valuation'],['payers-doc','Saved Payers']]],['Statements',[['statements-doc','Templates'],['reviewers','For reviewers'],['api','API (planned)']]],['Project',[['status','Features and limits'],['brand','Brand and logo'],['faq','FAQ']]]];
 let dio;
 function docsInit(){
   if(!$('#dnav').innerHTML)$('#dnav').innerHTML=DN.map(g=>`<div class="g">${g[0]}</div>`+g[1].map(i=>`<button data-go="${i[0]}">${i[1]}</button>`).join('')).join('');
