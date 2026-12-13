@@ -11,7 +11,7 @@ export const maxVerifiedReceipts=20;
 export async function fetchFinalizedTransaction(signature,request=fetch){
   const response=await request(process.env.STATABLE_SOLANA_RPC||'https://api.mainnet-beta.solana.com',{
     method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(8000),
-    body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getTransaction',params:[signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:0,commitment:'finalized'}]})
+    body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getTransaction',params:[signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:1,commitment:'finalized'}]})
   });
   if(!response.ok)throw Error('Solana could not verify a transaction. Try again.');
   const data=await response.json();
