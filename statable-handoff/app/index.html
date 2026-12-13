@@ -500,6 +500,11 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
           <input id="simShare" type="range" min="0" max="100" value="70" style="display:block;width:100%;accent-color:var(--blue);margin:14px 0;padding:0">
           <div class="kpis" id="simValues" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))"></div>
           <p id="simDelta" role="status" style="margin:14px 0"></p>
+          <section style="padding:16px;border-radius:16px;background:white;border:1px solid var(--line);margin-top:16px">
+            <h3>Observed swaps · Estimated outcome</h3>
+            <div id="observedSales" style="margin:10px 0;overflow-wrap:anywhere"></div>
+            <p class="small muted">Assumes reviewed SOL is sold first on Jupiter and USDC proceeds are kept. Uses net wallet changes excluding network fees. Other balances may have funded a sale. This estimate is excluded from proof documents.</p>
+          </section>
           <div id="simPlot">
             <h3>Gain or loss vs. converting all SOL</h3>
             <p id="simReadout"></p>
@@ -1121,7 +1126,7 @@ const R=[
  {id:'r7',date:'2026-09-12',time:'08:40:12',asset:'SOL',amt:40,price:139.85,from:'8gRt…L3dg (your Ledger)',sender:'Own wallet (Ledger)',payer:null,sev:'chain',purpose:'own',count:false,mech:'System transfer',sig:'2PzLm9…Wd8k',recs:[['chain','Control proven for both wallets']],trail:[['Your Ledger wallet','chain'],['Your wallet','chain']],stop:null},
  {id:'r8',date:'2026-09-18',time:'11:15:09',asset:'USDC',amt:1150,price:1,from:'PoOLpy…v9Xe',sender:'Kestrel Agency',payer:'kestrel',sev:'decl',purpose:'client',count:true,open:true,mech:'SPL transfer',sig:'5nRw3c…Qa4t',recs:[['decl','Applicant note: invoice KA-77 paid via agency payout']],trail:[['Unknown origin','warn'],['Pooled payout wallet','warn'],['Your wallet','chain']],stop:'Tracing stops at a pooled payout wallet that pays many recipients. The exact funding origin is unresolved.'},
  {id:'r9',date:'2026-09-24',time:'19:30:44',asset:'ORBT',amt:12000,price:null,from:'OrbDrp…5mQz',sender:'Orbit airdrop distributor',payer:null,sev:'decl',purpose:'reward',count:false,open:true,mech:'SPL transfer',sig:'3uYc6t…Rr9b',recs:[],trail:[['Orbit distributor','decl'],['Your wallet','chain']],stop:null},
- {id:'r10',date:'2026-09-27',time:'13:05:27',asset:'SOL → USDC',amt:10,price:null,conv:'10 SOL to 1,402.10 USDC',from:'Your wallet (Jupiter route)',sender:'Swap',payer:null,sev:'chain',purpose:'swap',count:false,mech:'Swap',sig:'4Ln8Ws…Jk2v',recs:[['chain','Asset conversion, not new funds']],trail:[['Your wallet','chain'],['Your wallet','chain']],stop:null},
+ {id:'r10',date:'2026-09-27',time:'13:05:27',asset:'SOL → USDC',amt:10,usdcReceived:1402.10,price:null,conv:'10 SOL to 1,402.10 USDC',from:'Your wallet (Jupiter route)',sender:'Swap',payer:null,sev:'chain',purpose:'swap',count:false,mech:'Swap',sig:'4Ln8Ws…Jk2v',recs:[['chain','Asset conversion, not new funds']],trail:[['Your wallet','chain'],['Your wallet','chain']],stop:null},
  {id:'r11',date:'2026-09-29',time:'12:10:00',asset:'USDC',amt:300,price:1,from:'GiftD…2Hvu',sender:'Amara Okafor',payer:null,sev:'decl',purpose:'gift',count:false,mech:'SPL transfer',sig:'gift…sample',recs:[['doc','Fictional signed gift declaration']],note:'Applicant declares a gift from their sister for relocation.',trail:[['Declared donor','decl'],['Your wallet','chain']],stop:null}
 ];
 const P={
@@ -1484,6 +1489,47 @@ function howInit(){
 }
 
 /* ---------- workspace ---------- */
+let activeComparison=null;
+function refreshComparison(){
+  if(!activeComparison)return;
+  const {rows,date,price,version}=activeComparison;
+  if(version!==simulationVersion)return;
+  const box=$('#observedSales');
+  const sol=rows.filter(r=>r.asset==='SOL');
+  let result;
+  if(DEMO){
+    const paid=sol.reduce((total,r)=>total+r.amt,0);
+    const swap=R.find(r=>r.id==='r10');
+    const allocated=Math.min(swap.amt,paid);
+    const proceeds=swap.usdcReceived*(allocated/swap.amt);
+    result={remaining:paid-allocated,proceeds,sales:[{day:swap.date,sol:allocated,amount:proceeds}]};
+  }else{
+    const p=portfolioState;
+    if(!p||p.address!==liveProof?.address||p.busy){
+      box.textContent='Checking wallet activity for SOL sales…';return;
+    }
+    if(p.partial||p.sources.some(s=>!s.done)||!p.sources.length||p.to<date||sol.some(r=>r.date<p.from)){
+      box.textContent='Incomplete wallet history. Refresh or load older activity under Wallet overview to compare sales.';return;
+    }
+    result=incomeSales(sol,[...p.entries.values()],date);
+  }
+  if(result.gap){box.textContent=result.gap;return}
+  const {remaining,proceeds,sales}=result;
+  const share=Number($('#simShare').value);
+  const {mixed}=compareIncome(rows,price,share);
+  const estimated=sum(rows.filter(r=>r.asset==='USDC'))+remaining*price+proceeds;
+  const delta=Math.round(estimated*100)-Math.round(mixed*100);
+  const difference=usd(Math.abs(delta)/100)+(delta>0?' below':' above');
+  box.textContent=(DEMO?'Fictional example · ':'')+usd(estimated)+' estimated at close · '+remaining.toLocaleString('en-US',{maximumFractionDigits:9})+' SOL retained · '+usd(proceeds)+' in allocated proceeds. '+
+    'Converting '+share+'% on payday would finish '+(delta===0?'at the same value.':difference+' this estimate.')+
+    (sales.length?' '+sales.length+(sales.length===1?' matched sale.':' matched sales.'):' No matching SOL sale observed.');
+  for(const sale of sales){
+    const line=document.createElement('div');
+    line.className='small muted';
+    line.textContent=sale.day+' · '+sale.sol.toLocaleString('en-US',{maximumFractionDigits:9})+' SOL → '+sale.amount.toLocaleString('en-US',{maximumFractionDigits:6})+' USDC allocated';
+    box.append(line);
+  }
+}
 function compareIncome(rows,price,share){
   const sol=rows.filter(r=>r.asset==='SOL');
   const stable=sum(rows.filter(r=>r.asset==='USDC'));
@@ -1528,6 +1574,7 @@ async function simulation(){
   $('#closingStory').innerHTML='<strong style="color:#96ffda">'+winner+'</strong> · '+(movement>0?'+':'')+usd(movement)+' change from holding SOL'+
     '<br>At receipt <b>'+usd(converted)+'</b> &nbsp; → &nbsp; If held at close <b>'+usd(held)+'</b>'+
     '<br><small>Simulated SOL and USDC income only. Your actual wallet balance may differ.</small>';
+  activeComparison={rows,date,price:quote.price,version};
   setupReplay(rows,date,quote.price,version);
   controls.hidden=false;
 }
@@ -1640,6 +1687,7 @@ function setupReplay(rows,date,price,version){
     const {held,converted,mixed}=compareIncome(rows,price,share);
     for(const [id,value] of modes)$(id).setAttribute('aria-pressed',String(custom?value===null:value===share));
     draw();
+    refreshComparison();
     $('#simDownload').onclick=()=>downloadSimulation(share,(mixed-held)/held*100);
     const exposure=held-sum(rows.filter(r=>r.asset==='USDC'));
     const values=[...quotes.values()];
@@ -1696,7 +1744,7 @@ function workspace(){
   $('#workspaceMode').textContent=DEMO?'Fictional sample data · Q3 2026':'Solana mainnet';
   $('#walletOverview').hidden=!liveProof;
   $('#defiOverview').hidden=DEMO||!liveProof;
-  if(liveProof&&!portfolioState)loadPortfolio(true);
+  if(liveProof&&portfolioState?.address!==liveProof.address)loadPortfolio(true);
   if(!DEMO)return;
   const e=sum(earn()),x=sum(ext());
   const att=R.filter(r=>r.open);
@@ -1839,12 +1887,12 @@ async function loadPortfolio(reset){
   if(!proof||portfolioState?.busy)return;
   if(reset||!portfolioState){
     const now=new Date();
-    portfolioState={busy:false,entries:new Map(),sources:[],balance:null,partial:false,years:1,from:portfolioYearStart(now),to:now.toISOString().slice(0,10),
+    portfolioState={address:proof.address,busy:false,entries:new Map(),sources:[],balance:null,partial:false,years:1,from:portfolioYearStart(now),to:now.toISOString().slice(0,10),
       metadata:new Map(),lookedUp:new Set(),visibleCount:20,asOf:now};
   }
   const p=portfolioState;
   const status=$('#portfolioStatus'),older=$('#portfolioOlder'),refresh=$('#overviewRefresh');
-  p.busy=true;older.disabled=true;refresh.disabled=true;status.textContent='Loading finalized Solana activity…';
+  p.busy=true;refreshComparison();older.disabled=true;refresh.disabled=true;status.textContent='Loading finalized Solana activity…';
   try{
     if(reset||!p.sources.length){
       const [balance,...programs]=await Promise.allSettled([api('balances',{address:proof.address}),...['spl','2022'].map(program=>api('token-accounts',{address:proof.address,program}))]);
@@ -1881,6 +1929,7 @@ async function loadPortfolio(reset){
     for(let offset=0;offset<entries.length;offset+=4){
       await Promise.all(entries.slice(offset,offset+4).map(async item=>{
         const tx=await api('transaction',{signature:item.signature}).catch(()=>null);
+        if(p!==portfolioState)return;
         if(!tx)p.partial=true;
         p.entries.set(item.signature,{...item,slot:tx?.slot??item.slot,movement:tx?walletMovement(tx,proof.address):null});
         if(tx&&!tx.meta?.err){
@@ -1894,8 +1943,8 @@ async function loadPortfolio(reset){
     void fillPortfolioNames(p,[...p.entries.values()].flatMap(item=>item.movement?.changes.map(change=>change.mint)||[]));
     const more=p.sources.some(source=>!source.done);
     status.textContent=`${p.entries.size} transactions loaded.`+(imported?` ${imported} new receipts ready for review.`:'')+(p.partial?' Some Solana data could not be retrieved.':'')+(more?' Period still incomplete. Continue scanning for more results.':' Scan finished for discovered accounts.');
-  }catch(error){status.textContent=error.message}
-  finally{p.busy=false;older.disabled=false;refresh.disabled=false;portfolioContent()}
+  }catch(error){p.partial=true;status.textContent=error.message}
+  finally{p.busy=false;refreshComparison();older.disabled=false;refresh.disabled=false;portfolioContent()}
 }
 $('#overviewRefresh').onclick=()=>loadPortfolio(true);
 $('#portfolioOlder').onclick=()=>loadPortfolio(false);
@@ -1943,6 +1992,7 @@ function signFlow(name,addr,cb){
   $('#doSign').onclick=()=>{$('#doSign').textContent='Verifying…';setTimeout(()=>{closeAll();cb(t.slice(11,16)+' UTC');},700)};
 }
 function activateLiveWallet(proof,owner){
+  if(portfolioState?.address!==proof.address)portfolioState=null;
   liveProof=proof;ME=proof.address;walletWorkspaceOwner=owner??null;
   if(owner&&proof.accountId===owner)try{sessionStorage.setItem('statable:income-wallet',JSON.stringify(proof))}catch{}
   R.splice(0);Object.keys(P).forEach(key=>delete P[key]);S.links=[];

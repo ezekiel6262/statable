@@ -10,6 +10,8 @@ Compare holding SOL with converting any percentage of each reviewed SOL payment 
 
 Select Holder (0%), Balanced (70%), Conservative (100%) or Custom. Scrub the chart to inspect gains and losses against full conversion at each SOL receipt date and at the close. Load up to five additional daily CoinGecko prices for the live chart. The observed price range depends on the sampled dates. The 10% sensitivity example is hypothetical.
 
+The observed swaps comparison uses finalized wallet activity. For supported Jupiter sales with exactly two net changes (native SOL out and USDC in), it allocates reviewed SOL first and prorates the proceeds of larger sales. It assumes proceeds are retained and ignores network fees. The estimate cannot establish which SOL funded a sale or reconstruct the actual wallet balance. Incomplete scans, missing receipts, ambiguous ordering and unsupported outflows can prevent comparison. Estimates stay out of proof documents and recap images.
+
 Download a PNG locally to share the strategy and percentage difference from holding. The card omits amounts, dates and wallet identifiers. Demo prices and outcomes are fictional.
 
 ## Explore what could be. Prove what is.

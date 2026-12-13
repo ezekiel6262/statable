@@ -4,7 +4,7 @@ import {renderUi} from '../render-ui.mjs';
 
 test('live simulation uses reviewed native SOL and verified USDC, keeping receipts unchanged',async()=>{
   const html=await renderUi(false);
-  const source=html.slice(html.indexOf('function compareIncome'),html.indexOf('function incomeOverview'));
+  const source=html.slice(html.indexOf('let activeComparison'),html.indexOf('function incomeOverview'));
   const dom={'#simShare':{value:'70',focus(){this.focused=true}},'#dTo':{value:'2025-01-31'}};
   const $=id=>dom[id]??={setAttribute(key,value){this[key]=value},focus(){this.focused=true}};
   const sol={asset:'SOL',date:'2025-01-01',facts:{lamports:2e9},amt:2,usd:200,count:true,purpose:'client'};
@@ -12,7 +12,7 @@ test('live simulation uses reviewed native SOL and verified USDC, keeping receip
   const rows=[sol,stable,{...stable,facts:{mint:'fake'}},{...sol,open:true},{...sol,usd:null},{...sol,count:false}];
   const before=structuredClone(rows);
   const run=new Function('$','periodRows','api',`
-    const DEMO=false,liveProof=true,period=()=>'January',usd=String,EARN=new Set(['client']);
+    const portfolioState=null,DEMO=false,liveProof=true,period=()=>'January',usd=String,EARN=new Set(['client']);
     ${html.match(/const inEarnings=.*;/)[0]}
     ${html.match(/const sum=a=>a.reduce.*;/)[0]}
     ${source}
@@ -50,7 +50,7 @@ test('live simulation uses reviewed native SOL and verified USDC, keeping receip
 
 test('fictional replay and percentage-only recap use the demo data without networking',async()=>{
   const html=await renderUi(true);
-  const dom={'#simShare':{value:'70'}};
+  const dom={'#simShare':{value:'70'},'#observedSales':{append(){}}};
   const $=id=>dom[id]??={setAttribute(){}};
   const labels=[];
   const ctx={createLinearGradient:()=>({addColorStop(){}}),fillRect(){},fillText:t=>labels.push(t)};
@@ -61,9 +61,10 @@ test('fictional replay and percentage-only recap use the demo data without netwo
     ${html.match(/const EARN=.*;/)[0]}
     ${html.match(/const inEarnings=.*;/)[0]}
     ${html.slice(html.indexOf('const R=['),html.indexOf('const openN='))}
-    ${html.slice(html.indexOf('function compareIncome'),html.indexOf('function incomeOverview'))}
+    ${html.slice(html.indexOf('let activeComparison'),html.indexOf('function incomeOverview'))}
     return simulation();
   `)($,document);
+  assert.match($('#observedSales').textContent,/9970.1 estimated/);
   assert.match($('#simNote').textContent,/8 sampled dates/);
   assert.match($('#simDelta').textContent,/361.62 less/);
   $('#simDownload').onclick();
