@@ -793,6 +793,28 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 .verify{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:18px 20px;margin-top:14px}
 .verify .res{font-size:14px}
 @media(max-width:900px){.rk{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tabs{display:flex;width:100%}.tabs button{flex:1;padding:0 8px}.rhead{grid-template-columns:1fr}}
+.demo-notice{background:#101c49;color:white;padding:10px 16px;text-align:center;font-size:14px}
+.demo-notice a{display:inline-block;padding:4px;text-underline-offset:3px}
+@media(max-width:900px){
+  .sb,.rhead,.app{grid-template-columns:minmax(0,1fr)}
+  .rvtop{flex-wrap:wrap}
+  #rvTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:18px;gap:4px}
+  #rvTabs button{white-space:normal;min-height:46px;border-radius:14px;line-height:1.2;padding:6px}
+  .tabbar{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .tabbar a{font-size:clamp(10px,2.9vw,11.5px)}
+  #simShare,#simCursor,#sampleRange{min-height:36px;margin-block:4px!important}
+  #simModes button,.wnav .btn,#simDownload,#simLoad{min-height:44px;max-width:100%;white-space:normal;text-align:center}
+  .paper,.rk .kpi,.wallet-panel{overflow-wrap:anywhere}
+}
+@media(max-width:560px){
+  #simModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #simModes button{padding:6px;line-height:1.3}
+  .wnav .btn,.hero .cta .btn{flex:1 1 145px}
+  .paperwrap{padding:6px}
+  .tpl{gap:8px;padding:10px}
+  .showcase .pair{font-size:14px}
+}
+@media print{.demo-notice{display:none}}
 </style>
 <div class="rv"><div class="wrap"><div class="rvtop"><a class="logo" href="#workspace" aria-label="Statable"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><svg height="20" viewBox="0 -32.5 161.9 33.5" aria-hidden="true"><path transform="scale(0.042)" d="M287 12Q165 12 105.0 -39.0Q45 -90 39 -168L170 -174Q177 -132 203.5 -109.0Q230 -86 288 -86Q333 -86 356.5 -100.5Q380 -115 380 -146Q380 -164 371.5 -176.0Q363 -188 338.5 -197.0Q314 -206 267 -215Q186 -229 140.0 -249.5Q94 -270 75.5 -301.0Q57 -332 57 -378Q57 -452 114.5 -499.0Q172 -546 283 -546Q360 -546 409.5 -521.5Q459 -497 484.5 -456.5Q510 -416 514 -366L384 -360Q382 -398 358.0 -423.0Q334 -448 281 -448Q236 -448 212.5 -430.0Q189 -412 189 -382Q189 -350 211.5 -334.5Q234 -319 294 -309Q376 -297 424.0 -276.0Q472 -255 492.5 -223.5Q513 -192 513 -148Q513 -71 451.5 -29.5Q390 12 287 12ZM802.0 0Q722.0 0 684.5 -36.5Q647.0 -73 647.0 -153V-435H563.0V-534H647.0V-659H775.0V-534H916.0V-435H775.0V-165Q775.0 -127 791.5 -113.0Q808.0 -99 841.0 -99H916.0V0ZM1135.0 12Q1051.0 12 1000.0 -26.0Q949.0 -64 949.0 -134Q949.0 -203 992.0 -242.0Q1035.0 -281 1123.0 -298L1300.0 -333Q1300.0 -447 1197.0 -447Q1151.0 -447 1124.0 -425.5Q1097.0 -404 1088.0 -364L958.0 -370Q974.0 -454 1036.0 -500.0Q1098.0 -546 1197.0 -546Q1311.0 -546 1369.5 -488.5Q1428.0 -431 1428.0 -324V-130Q1428.0 -109 1435.5 -101.0Q1443.0 -93 1458.0 -93H1475.0V0Q1458.0 4 1428.0 4Q1385.0 4 1355.0 -14.0Q1325.0 -32 1317.0 -81V-82Q1297.0 -40 1248.5 -14.0Q1200.0 12 1135.0 12ZM1161.0 -81Q1225.0 -81 1262.5 -118.0Q1300.0 -155 1300.0 -216V-246L1162.0 -218Q1119.0 -209 1100.5 -191.5Q1082.0 -174 1082.0 -146Q1082.0 -81 1161.0 -81ZM1739.0 0Q1659.0 0 1621.5 -36.5Q1584.0 -73 1584.0 -153V-435H1500.0V-534H1584.0V-659H1712.0V-534H1853.0V-435H1712.0V-165Q1712.0 -127 1728.5 -113.0Q1745.0 -99 1778.0 -99H1853.0V0ZM2072.0 12Q1988.0 12 1937.0 -26.0Q1886.0 -64 1886.0 -134Q1886.0 -203 1929.0 -242.0Q1972.0 -281 2060.0 -298L2237.0 -333Q2237.0 -447 2134.0 -447Q2088.0 -447 2061.0 -425.5Q2034.0 -404 2025.0 -364L1895.0 -370Q1911.0 -454 1973.0 -500.0Q2035.0 -546 2134.0 -546Q2248.0 -546 2306.5 -488.5Q2365.0 -431 2365.0 -324V-130Q2365.0 -109 2372.5 -101.0Q2380.0 -93 2395.0 -93H2412.0V0Q2395.0 4 2365.0 4Q2322.0 4 2292.0 -14.0Q2262.0 -32 2254.0 -81V-82Q2234.0 -40 2185.5 -14.0Q2137.0 12 2072.0 12ZM2098.0 -81Q2162.0 -81 2199.5 -118.0Q2237.0 -155 2237.0 -216V-246L2099.0 -218Q2056.0 -209 2037.5 -191.5Q2019.0 -174 2019.0 -146Q2019.0 -81 2098.0 -81ZM2749.0 12Q2693.0 12 2651.0 -12.0Q2609.0 -36 2587.0 -79L2584.0 0H2462.0V-710H2590.0V-458Q2611.0 -494 2652.5 -520.0Q2694.0 -546 2749.0 -546Q2818.0 -546 2868.5 -511.5Q2919.0 -477 2946.5 -414.5Q2974.0 -352 2974.0 -267Q2974.0 -182 2946.5 -119.5Q2919.0 -57 2868.5 -22.5Q2818.0 12 2749.0 12ZM2720.0 -92Q2775.0 -92 2808.0 -138.5Q2841.0 -185 2841.0 -267Q2841.0 -350 2808.5 -396.0Q2776.0 -442 2721.0 -442Q2659.0 -442 2624.5 -396.0Q2590.0 -350 2590.0 -267Q2590.0 -185 2624.5 -138.5Q2659.0 -92 2720.0 -92ZM3176.0 0Q3117.0 0 3082.5 -30.0Q3048.0 -60 3048.0 -126V-710H3176.0V-139Q3176.0 -99 3216.0 -99H3255.0V0ZM3541.0 12Q3461.0 12 3402.0 -22.5Q3343.0 -57 3311.0 -120.0Q3279.0 -183 3279.0 -267Q3279.0 -351 3311.0 -414.0Q3343.0 -477 3401.5 -511.5Q3460.0 -546 3538.0 -546Q3614.0 -546 3671.0 -512.0Q3728.0 -478 3759.5 -414.0Q3791.0 -350 3791.0 -260V-231H3412.0Q3415.0 -161 3450.0 -125.5Q3485.0 -90 3542.0 -90Q3629.0 -90 3653.0 -164L3784.0 -156Q3762.0 -78 3697.5 -33.0Q3633.0 12 3541.0 12ZM3412.0 -317H3659.0Q3654.0 -382 3621.5 -413.5Q3589.0 -445 3538.0 -445Q3486.0 -445 3453.0 -412.0Q3420.0 -379 3412.0 -317Z" fill="currentColor"/></svg></a><span style="flex:1"></span><button class="btn sm" id="rvBack">Back</button></div>
   <div class="rban"><span class="chip ev-ok"><i></i>Shared statement</span><span class="muted">Shared by <b style="color:var(--ink)">Ada Okafor</b> on 4 Dec 2026</span><span class="faint">Link expires in 14 days · revocable by the applicant</span><span class="sp"></span><button class="btn sm" id="rvPdf">Download copy</button></div>
@@ -2574,7 +2596,7 @@ function builder(){
     $$('[data-statement-receipt]').forEach(button=>button.onclick=()=>openDrawer(button.dataset.statementReceipt,'statement'));
   }
   $('#tpls').innerHTML=TPL.map(([key,t])=>`<button class="tpl ${S.tpl===key?'on':''}" data-t="${key}" aria-pressed="${S.tpl===key}"><span class="rd"></span><span><b>${t.title}</b><small>${t.description}</small></span></button>`).join('');
-  $$('.tpl').forEach(b=>b.onclick=()=>{S.tpl=b.dataset.t;const pp=$('#paper');pp.classList.add('flip');setTimeout(()=>{builder();pp.classList.remove('flip')},RM?0:220)});
+  $$('.tpl').forEach(b=>b.onclick=()=>{S.tpl=b.dataset.t;const pp=$('#paper');builder();if(!RM){pp.classList.add('flip');setTimeout(()=>pp.classList.remove('flip'),220)}});
   $('#paper').innerHTML=loadingCurrency?'<p class="muted">Loading historical prices...</p>':paperHTML(S.tpl);
   $('#links').innerHTML=S.links.map((l,i)=>`<div class="okrow" style="background:${l.rev?'var(--paper)':'var(--ok-s)'};color:${l.rev?'var(--ink3)':'var(--ok)'};margin-bottom:8px;flex-wrap:wrap"><span class="mono tiny">${esc(l.url)}</span><span class="tiny">${l.rev?'Revoked':`${esc(l.tpl)} · expires in ${l.exp} days`}</span>${l.rev?'':`<button class="btn sm" style="margin-left:auto" data-rev="${i}">Revoke</button>`}</div>`).join('');
   $$('[data-rev]').forEach(b=>b.onclick=async()=>{
@@ -2869,9 +2891,9 @@ sampleReplay();
 if(DEMO){
   howInit();
   const banner=document.createElement('div');
-  banner.style.cssText='position:fixed;right:14px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:65;background:var(--ink);color:white;border-radius:9px;padding:8px 12px;font-size:13px';
+  banner.className='demo-notice';
   banner.innerHTML='Demo · fictional data &nbsp; <a href="/" style="color:inherit">Open live Statable</a>';
-  document.body.append(banner);
+  document.body.prepend(banner);
 }else{
   $('#how').hidden=true;
   for(const link of $$('[data-live-onboarding]')){
