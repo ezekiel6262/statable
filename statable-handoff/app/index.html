@@ -105,20 +105,16 @@ body.inapp .top,body.bare .top{display:none}
   <div class="wrap">
     <div class="ha">
       <a class="pill" href="#docs"><b>Long Tail</b> Consumer Apps entry · Solana + CoinGecko</a>
-      <h1>Explain where your crypto came from. Prove it.</h1>
+      <h1>Your crypto income has a bigger story.</h1>
     </div>
     <div class="hb">
-      <p class="lede">Statable turns a Solana wallet history into a source-of-funds statement a visa officer, landlord or grant committee can actually review: every receipt, the evidence behind it, and the questions still open.</p>
+      <p class="lede">Understand what your crypto income is really worth, explore alternative financial decisions, and turn your onchain earnings into verifiable financial evidence.</p>
       <div class="cta">
-        <a class="btn blue" href="#connect" data-live-onboarding>Get started</a>
-        <a class="btn" href="/demo">Try the demo</a>
+        <a class="btn blue" href="#connect" data-live-onboarding>Explore my wallet</a>
+        <a class="btn" href="/demo">Try demo</a>
       </div>
-      <div class="meta">
-        <span class="chip ev-chain"><i></i>Verified onchain</span>
-        <span class="chip ev-doc"><i></i>Document supported</span>
-        <span class="chip ev-decl"><i></i>Applicant declared</span>
-        <span class="chip ev-warn"><i></i>Origin unresolved</span>
-      </div>
+      <p style="margin-top:24px">Explore what could be. Prove what is.</p>
+      <p class="muted small">Powered by Solana and CoinGecko.</p>
     </div>
     <div id="hero3d" aria-label="3D illustration: funds flow from four sources, become receipt cards and land in a statement">
       <div class="fall"><div class="fallstack"><div></div><div></div><div style="padding:24px"><b>Freelance Proof</b><p class="small muted">Solana receipt evidence</p></div></div></div>
@@ -142,7 +138,14 @@ body.inapp .top,body.bare .top{display:none}
 </style>
 <section class="band">
   <div class="wrap">
-    <p class="eyebrow">The gap</p>
+    <p class="eyebrow">Income simulations</p>
+    <h2 class="h2">Same income. Different outcomes.</h2>
+    <p class="sub">What if you had converted 70% of each SOL payment to USDC? Move the slider in your workspace to compare strategies using the same reviewed payments.</p>
+    <div class="prob" style="margin-bottom:56px">
+      <div class="card"><h3>Explore what could be.</h3><p>Compare holding SOL with converting some or all of it on payday.</p><br><a class="btn blue" href="/demo/#workspace">Try the simulation</a></div>
+      <div class="card"><h3>Prove what is.</h3><p>Prepare Freelance Proof, Nomad Proof, a Gift Statement or a Full Source-of-Funds report using real receipts.</p><br><a class="btn" href="/demo/#statements">Explore proofs</a></div>
+    </div>
+    <p class="eyebrow">Financial evidence</p>
     <h2 class="h2">A wallet history shows that money moved. A reviewer needs to know why.</h2>
     <p class="sub">Who paid, what it was for, how it was valued, and which receipts count toward the number on the application. Statable puts those answers next to the transactions, with the evidence for each one.</p>
     <!-- BEGIN DEMO HTML -->
@@ -349,7 +352,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 @media(max-width:760px){.onb-grid{grid-template-columns:1fr}.onb-rail ol{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.onb-rail li{grid-template-columns:1fr;gap:5px;padding:6px}.onb-rail li small{display:none}.onb-number{width:28px}}
 </style>
   <div class="onb">
-    <div class="onb-head"><span class="eyebrow">Live workspace · Solana mainnet</span><h1>Set up your Statable workspace</h1><p>Create a profile, verify the wallet you want to review, and choose a period for your receipts.</p></div>
+    <div class="onb-head"><span class="eyebrow">Live workspace · Solana mainnet</span><h1>Set up your Statable workspace</h1><p>Create a profile, verify the wallet you want to review, and choose a period. Review your income to compare strategies and prepare proof for a reviewer.</p></div>
     <div class="onb-grid">
       <aside class="card onb-rail" aria-label="Onboarding progress"><ol id="onboardingSteps"></ol></aside>
       <div class="card onb-content" id="onboardingContent" aria-live="polite"></div>
@@ -454,6 +457,19 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
         <p id="incomeCoverage" class="muted small" role="status"></p>
         <div class="kpis" id="incomeTotals" style="margin-top:12px"></div>
         <div class="wnav"><a class="btn pri" id="incomeStatementAction" href="#statements">Generate Income Statement</a><a class="btn" id="incomeReview" href="#receipts">Review receipts</a><a class="btn" id="incomeScan" href="#connect">Manage receipt scan</a></div>
+      </section>
+      <section class="card wallet-panel" id="simulation" hidden style="margin-bottom:14px;background:linear-gradient(115deg,#f2f5ff,white)">
+        <p class="eyebrow">Income simulations</p>
+        <h2>Same income. Different outcomes.</h2>
+        <p id="simScope" class="muted"></p>
+        <div id="simControls" hidden>
+          <label for="simShare">Convert <strong id="simPercent">70%</strong> of each SOL payment to USDC</label>
+          <input id="simShare" type="range" min="0" max="100" value="70" style="display:block;width:100%;accent-color:var(--blue);margin:14px 0;padding:0">
+          <div class="kpis" id="simValues" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))"></div>
+          <p id="simDelta" role="status" style="margin:14px 0"></p>
+          <p class="small muted">Hypothetical values assume $1 per USDC and no fees, taxes or later spending. These scenarios never change your receipts or proofs.</p>
+        </div>
+        <div class="wnav"><a class="btn sm" href="#receipts" id="simReview">Review income</a><a class="btn sm" href="#statements">Create proof</a></div>
       </section>
       <details class="card wallet-panel" id="defiOverview" hidden style="margin-bottom:14px">
         <summary><strong>DeFi Positions and Pools</strong></summary>
@@ -788,6 +804,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
     <section data-d="overview">
       <p class="eyebrow">Documentation</p>
       <h1>Statable docs</h1>
+      <p>In your workspace, review income receipts and compare holding SOL with converting a share of each payment to USDC. Historical prices are daily estimates. Simulated outcomes stay private to the workspace and never appear in your statements.</p>
       <p>Statable helps people explain where the funds in their Solana wallets came from, and turns that explanation into evidence someone else can review. The applicant prepares the statement. The recipient decides whether the evidence meets their requirements.</p>
       <div class="dgrid">
         <button data-go="quickstart"><b>Quickstart</b><span>From wallet to shared statement in five steps.</span></button>
@@ -1422,7 +1439,60 @@ function howInit(){
 }
 
 /* ---------- workspace ---------- */
+function compareIncome(rows,price,share){
+  const sol=rows.filter(r=>r.asset==='SOL');
+  const stable=sum(rows.filter(r=>r.asset==='USDC'));
+  const held=sol.reduce((total,r)=>total+r.amt*price,stable);
+  const converted=stable+sum(sol);
+  return {held,converted,mixed:held+(converted-held)*share/100};
+}
+let simulationVersion=0;
+async function simulation(){
+  const version=++simulationVersion;
+  const panel=$('#simulation'),scope=$('#simScope'),controls=$('#simControls');
+  panel.hidden=!DEMO&&!liveProof;
+  controls.hidden=true;
+  if(panel.hidden)return;
+  const reviewed=periodRows().filter(inEarnings);
+  const end=DEMO?'2026-09-30':$('#dTo').value;
+  const close=Date.parse(end+'T00:00:00Z')+86400000;
+  if(!Number.isFinite(close)){scope.textContent='Choose an end date to compare strategies.';return}
+  const date=new Date(DEMO?close:Math.min(close,Date.now())).toISOString().slice(0,10);
+  const rows=reviewed.filter(r=>r.date<date&&Number.isFinite(r.usd)&&(
+    DEMO?['SOL','USDC'].includes(r.asset):
+    (r.asset==='SOL'&&r.facts?.lamports>0&&!r.facts.mint)||
+    (r.asset==='USDC'&&r.facts?.mint==='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v')
+  ));
+  const summary=period()+' · '+rows.length+' of '+reviewed.length+' reviewed income receipts included (priced SOL and USDC, completed UTC days only). ';
+  $('#simReview').onclick=()=>{if(!DEMO)receiptRange={from:$('#dFrom').value,to:$('#dTo').value}};
+  if(!rows.some(r=>r.asset==='SOL')){
+    scope.textContent=summary+'Include a priced SOL payment to compare strategies.';
+    return;
+  }
+  scope.textContent=summary+'Loading closing SOL value…';
+  const quote=DEMO?{price:171}:await api('price',{coin:'solana',date}).catch(()=>null);
+  if(version!==simulationVersion)return;
+  if(!Number.isFinite(quote?.price)||quote.price<=0){
+    scope.textContent=summary+'No closing SOL quote for '+date+'. Try a completed period with historical pricing.';
+    return;
+  }
+  scope.textContent=summary+(DEMO?'Fictional demo':'CoinGecko daily prices')+' · SOL at '+date+' 00:00 UTC was '+usd(quote.price)+'.';
+  const slider=$('#simShare');
+  function update(){
+    const share=Number(slider.value);
+    $('#simPercent').textContent=share+'%';
+    const {held,converted,mixed}=compareIncome(rows,quote.price,share);
+    $('#simValues').innerHTML=[['Hold all SOL',held],['Convert '+share+'%',mixed],['Convert all SOL',converted]].map(([label,value],i)=>
+      '<div class="card kpi"><div class="l">'+label+'</div><div class="v num" style="overflow-wrap:anywhere;'+(i===1?'color:var(--blue)':'')+'">'+usd(value)+'</div></div>').join('');
+    const delta=Math.round(mixed*100)-Math.round(held*100);
+    $('#simDelta').textContent=delta===0?'Your strategy matches holding.':'Converting '+share+'% would have left you with '+usd(Math.abs(delta)/100)+(delta>0?' more':' less')+' than holding.';
+  }
+  slider.oninput=update;
+  update();
+  controls.hidden=false;
+}
 function incomeOverview(){
+  simulation();
   if(DEMO||!liveProof)return;
   const rows=periodRows();
   const incoming=rows.filter(r=>!['own','swap','lp_return'].includes(r.purpose));
