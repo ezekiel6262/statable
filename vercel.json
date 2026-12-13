@@ -2,5 +2,18 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "buildCommand": "node build.mjs",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "statable-proof.vercel.app"
+        }
+      ],
+      "destination": "https://statable.scionhub.xyz/:path*",
+      "permanent": true
+    }
+  ]
 }

@@ -31,6 +31,7 @@ async function scanPreview(address, cutoff, currency) {
     try { facts = parseAnyReceipt(transaction,address); } catch { return null; }
     return Date.parse(facts.at)/1000>=cutoff ? {signature,facts} : null;
   });
+  if(lookups.length && lookups.every(row=>row.status==="rejected")) throw Error("No transactions could be retrieved. Please retry the preview.");
   const receipts = lookups.filter(row=>row.status==='fulfilled'&&row.value).map(row=>row.value);
   const quotes = new Map();
   await batched(receipts,async receipt=>{
@@ -58,7 +59,7 @@ form?.addEventListener('submit',async event=>{
   button.disabled = true;
   statusLine.textContent = 'Checking recent Solana activity and available historical prices…';
   try {
-    const {receipts,checked,failures} = await scanPreview(address,cutoff);
+    const {receipts,checked,failures} = await scanPreview(address,cutoff,currency);
     const body = document.querySelector('#preview-rows');
     body.replaceChildren();
     for (const {facts,signature,amount,asset,value} of receipts) {

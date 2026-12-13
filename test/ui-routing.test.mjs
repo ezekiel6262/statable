@@ -67,6 +67,7 @@ test('live and demo routes serve separate fixture sets',async t=>{
     for(const script of page.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(script[1]);
   }
 });
+
 test('marketing navigation stays hidden before routing and outside the homepage',async()=>{
   const {renderUi}=await import('../render-ui.mjs');
   for(const demo of [false,true]){
@@ -75,19 +76,18 @@ test('marketing navigation stays hidden before routing and outside the homepage'
     assert.match(html,/<footer id="foot" hidden>/);
     assert.doesNotMatch(html,/demo-notice/);
     const elements={};
-    const $=id=>elements[id]??={style:{},classList:{toggle(){}}};
+    const $=id=>elements[id]??={classList:{toggle(){}}};
     let transitions=0;
-    const document={querySelector(){return null},body:{classList:{toggle(){},remove(){}}},startViewTransition(go){transitions++;go()}};
+    const document={body:{classList:{toggle(){},remove(){}}},startViewTransition(go){transitions++;go()}};
     const show=new Function('DEMO','$','document',`
-      const hero={active(){}},setTimeout=()=>{},$$=()=>[],window={scrollTo(){}},RM=false,liveProof=null,render=()=>{};
+      const $$=()=>[],window={scrollTo(){}},RM=false,liveProof=null,render=()=>{};
       ${html.slice(html.indexOf('const APP=['),html.indexOf("addEventListener('hashchange'"))}
       return show;
     `)(demo,$,document);
-    for(const route of [demo?'workspace':'quick-preview','home','workspace','receipts','statements','connect','payers','docs',demo?'reviewer':'onboarding','home']){
+    for(const route of [demo?'tour':'quick-preview','home','workspace','receipts','statements','connect','payers','docs',demo?'reviewer':'onboarding','home']){
       show(route);
-      document.querySelector=()=>({});
+      if(route==='tour'||route==='quick-preview')assert.equal(transitions,0);
       for(const id of ['#top','#foot'])assert.equal($(id).hidden,route!=='home',route+' '+id);
     }
-    assert.equal(transitions,9);
   }
 });

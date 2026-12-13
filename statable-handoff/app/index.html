@@ -11,9 +11,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 [hidden]{display:none!important}
+body.restoring::before{content:"";position:fixed;top:50%;left:50%;margin:-14px;width:24px;height:24px;border:2px solid #d7deef;border-top-color:var(--blue);border-radius:50%;animation:restore-spin .8s linear infinite}
+@keyframes restore-spin{to{transform:rotate(360deg)}}
 /* VOICE: calm, exact, trustworthy - a compliance tool that feels like a well made consumer app.
    IDEA: a certified bank statement assembled from loose receipts, each one carrying its own evidence.
-   PICTURE: a 3D scene where funds travel from sources, become receipt cards, and land in a statement.
    COLOUR and TYPE: white paper, ink black, cobalt for verified onchain facts, amber for documents, grey for declarations, signal orange for open questions. Geist + Geist Mono.
    LAYOUT: marketing pages on wide bands; the app is a sidebar shell with a five-step progression rail. */
 :root{color-scheme:light;--bg:#fff;--paper:#f6f7f9;--paper2:#eef0f3;--line:#e5e7ec;--ink:#0d1017;--ink2:#4a5161;--ink3:#868c9b;--blue:#2742ff;--blue2:#1a2fd6;--blue-s:#eef0ff;--doc:#a25c00;--doc-s:#fff4e2;--decl:#5b6170;--decl-s:#eff0f3;--warn:#e5481b;--warn-s:#fff0ea;--ok:#0f8a5f;--ok-s:#e6f6ef;--r:14px;--sh:0 1px 2px rgba(13,16,23,.05),0 8px 24px rgba(13,16,23,.06);--sh2:0 2px 4px rgba(13,16,23,.06),0 24px 60px rgba(13,16,23,.12)}
@@ -40,7 +41,7 @@ p{margin:0}a{color:inherit}button,input,select,textarea{font:inherit;color:inher
 input[type=text],input[type=date],select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:16px}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-s)}
 label.f{display:grid;gap:6px;font-size:14px;font-weight:500;color:var(--ink2)}
-.view{display:none}.view.on{display:block;animation:vin .45s cubic-bezier(.2,.7,.2,1)}
+.view{display:none}.view.on{display:block}
 @keyframes vin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 ::view-transition-old(root){animation:.22s ease both vout}::view-transition-new(root){animation:.4s cubic-bezier(.2,.7,.2,1) both vnew}
 @keyframes vout{to{opacity:0;transform:translateY(-8px)}}@keyframes vnew{from{opacity:0;transform:translateY(12px)}}
@@ -50,7 +51,6 @@ label.f{display:grid;gap:6px;font-size:14px;font-weight:500;color:var(--ink2)}
 <body>
 
 <style>
-#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--blue);z-index:90;transition:width .35s,opacity .3s}
 .top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent;transition:border-color .2s}
 .top.sc{border-color:var(--line)}
 .top .wrap{display:flex;align-items:center;gap:20px;height:68px;max-width:none}
@@ -63,7 +63,7 @@ label.f{display:grid;gap:6px;font-size:14px;font-weight:500;color:var(--ink2)}
 .mnav{display:none}
 @media(max-width:820px){.mnav{display:flex;gap:4px;overflow-x:auto;padding:0 max(4vw,16px) 10px;scrollbar-width:none}.mnav a{flex:none;padding:6px 12px;border-radius:999px;font-size:14px;text-decoration:none;color:var(--ink2);background:var(--paper)}.mnav a.on{background:var(--ink);color:#fff}}
 </style>
-<div id="bar"></div>
+
 <header class="top" id="top" hidden>
   <div class="wrap">
     <a class="logo" href="#home" aria-label="Statable home"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><svg height="20" viewBox="0 -32.5 161.9 33.5" aria-hidden="true"><path transform="scale(0.042)" d="M287 12Q165 12 105.0 -39.0Q45 -90 39 -168L170 -174Q177 -132 203.5 -109.0Q230 -86 288 -86Q333 -86 356.5 -100.5Q380 -115 380 -146Q380 -164 371.5 -176.0Q363 -188 338.5 -197.0Q314 -206 267 -215Q186 -229 140.0 -249.5Q94 -270 75.5 -301.0Q57 -332 57 -378Q57 -452 114.5 -499.0Q172 -546 283 -546Q360 -546 409.5 -521.5Q459 -497 484.5 -456.5Q510 -416 514 -366L384 -360Q382 -398 358.0 -423.0Q334 -448 281 -448Q236 -448 212.5 -430.0Q189 -412 189 -382Q189 -350 211.5 -334.5Q234 -319 294 -309Q376 -297 424.0 -276.0Q472 -255 492.5 -223.5Q513 -192 513 -148Q513 -71 451.5 -29.5Q390 12 287 12ZM802.0 0Q722.0 0 684.5 -36.5Q647.0 -73 647.0 -153V-435H563.0V-534H647.0V-659H775.0V-534H916.0V-435H775.0V-165Q775.0 -127 791.5 -113.0Q808.0 -99 841.0 -99H916.0V0ZM1135.0 12Q1051.0 12 1000.0 -26.0Q949.0 -64 949.0 -134Q949.0 -203 992.0 -242.0Q1035.0 -281 1123.0 -298L1300.0 -333Q1300.0 -447 1197.0 -447Q1151.0 -447 1124.0 -425.5Q1097.0 -404 1088.0 -364L958.0 -370Q974.0 -454 1036.0 -500.0Q1098.0 -546 1197.0 -546Q1311.0 -546 1369.5 -488.5Q1428.0 -431 1428.0 -324V-130Q1428.0 -109 1435.5 -101.0Q1443.0 -93 1458.0 -93H1475.0V0Q1458.0 4 1428.0 4Q1385.0 4 1355.0 -14.0Q1325.0 -32 1317.0 -81V-82Q1297.0 -40 1248.5 -14.0Q1200.0 12 1135.0 12ZM1161.0 -81Q1225.0 -81 1262.5 -118.0Q1300.0 -155 1300.0 -216V-246L1162.0 -218Q1119.0 -209 1100.5 -191.5Q1082.0 -174 1082.0 -146Q1082.0 -81 1161.0 -81ZM1739.0 0Q1659.0 0 1621.5 -36.5Q1584.0 -73 1584.0 -153V-435H1500.0V-534H1584.0V-659H1712.0V-534H1853.0V-435H1712.0V-165Q1712.0 -127 1728.5 -113.0Q1745.0 -99 1778.0 -99H1853.0V0ZM2072.0 12Q1988.0 12 1937.0 -26.0Q1886.0 -64 1886.0 -134Q1886.0 -203 1929.0 -242.0Q1972.0 -281 2060.0 -298L2237.0 -333Q2237.0 -447 2134.0 -447Q2088.0 -447 2061.0 -425.5Q2034.0 -404 2025.0 -364L1895.0 -370Q1911.0 -454 1973.0 -500.0Q2035.0 -546 2134.0 -546Q2248.0 -546 2306.5 -488.5Q2365.0 -431 2365.0 -324V-130Q2365.0 -109 2372.5 -101.0Q2380.0 -93 2395.0 -93H2412.0V0Q2395.0 4 2365.0 4Q2322.0 4 2292.0 -14.0Q2262.0 -32 2254.0 -81V-82Q2234.0 -40 2185.5 -14.0Q2137.0 12 2072.0 12ZM2098.0 -81Q2162.0 -81 2199.5 -118.0Q2237.0 -155 2237.0 -216V-246L2099.0 -218Q2056.0 -209 2037.5 -191.5Q2019.0 -174 2019.0 -146Q2019.0 -81 2098.0 -81ZM2749.0 12Q2693.0 12 2651.0 -12.0Q2609.0 -36 2587.0 -79L2584.0 0H2462.0V-710H2590.0V-458Q2611.0 -494 2652.5 -520.0Q2694.0 -546 2749.0 -546Q2818.0 -546 2868.5 -511.5Q2919.0 -477 2946.5 -414.5Q2974.0 -352 2974.0 -267Q2974.0 -182 2946.5 -119.5Q2919.0 -57 2868.5 -22.5Q2818.0 12 2749.0 12ZM2720.0 -92Q2775.0 -92 2808.0 -138.5Q2841.0 -185 2841.0 -267Q2841.0 -350 2808.5 -396.0Q2776.0 -442 2721.0 -442Q2659.0 -442 2624.5 -396.0Q2590.0 -350 2590.0 -267Q2590.0 -185 2624.5 -138.5Q2659.0 -92 2720.0 -92ZM3176.0 0Q3117.0 0 3082.5 -30.0Q3048.0 -60 3048.0 -126V-710H3176.0V-139Q3176.0 -99 3216.0 -99H3255.0V0ZM3541.0 12Q3461.0 12 3402.0 -22.5Q3343.0 -57 3311.0 -120.0Q3279.0 -183 3279.0 -267Q3279.0 -351 3311.0 -414.0Q3343.0 -477 3401.5 -511.5Q3460.0 -546 3538.0 -546Q3614.0 -546 3671.0 -512.0Q3728.0 -478 3759.5 -414.0Q3791.0 -350 3791.0 -260V-231H3412.0Q3415.0 -161 3450.0 -125.5Q3485.0 -90 3542.0 -90Q3629.0 -90 3653.0 -164L3784.0 -156Q3762.0 -78 3697.5 -33.0Q3633.0 12 3541.0 12ZM3412.0 -317H3659.0Q3654.0 -382 3621.5 -413.5Q3589.0 -445 3538.0 -445Q3486.0 -445 3453.0 -412.0Q3420.0 -379 3412.0 -317Z" fill="currentColor"/></svg></a>
@@ -82,46 +82,59 @@ label.f{display:grid;gap:6px;font-size:14px;font-weight:500;color:var(--ink2)}
 <section class="view" data-view="home" id="v-home">
 <style>
 .hero{position:relative;overflow:hidden;background:radial-gradient(1200px 600px at 75% 40%,#f2f4ff 0,#fff 60%)}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"a p" "b p";column-gap:24px;align-content:center;min-height:min(760px,calc(100vh - 68px));padding-top:40px;padding-bottom:40px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"a p" "b p";column-gap:24px;align-content:center;min-height:min(760px,calc(100vh - 68px));padding-top:40px;padding-bottom:40px}
 .hero h1{font-size:clamp(40px,5.4vw,68px);line-height:1.02;letter-spacing:-.035em}
 .hero .lede{font-size:19px;color:var(--ink2);max-width:520px;margin-top:22px}
 .hero .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
 .hero .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;border:1px solid var(--line);font-size:13.5px;color:var(--ink2);background:#fff;text-decoration:none;margin-bottom:22px}
 .pill b{white-space:nowrap;background:var(--ink);color:#fff;font-weight:500;padding:2px 9px;border-radius:999px;font-size:12px}
-.ha{grid-area:a;align-self:end}.hb{grid-area:b;align-self:start}.hb .lede{margin-top:22px}#hero3d{grid-area:p;align-self:center;position:relative;height:min(640px,70vh);min-height:420px;margin-right:calc(-1 * max(4vw,16px))}
-#hero3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important;cursor:grab}
-#hero3d .legend{position:absolute;left:8px;bottom:6px;display:flex;flex-wrap:wrap;gap:6px;z-index:2}
-#hero3d .fall{position:absolute;inset:0;display:none;place-items:center}
-#hero3d.nogl .fall{display:grid}
-.fallstack{position:relative;width:300px;height:380px;perspective:900px}
-.fallstack div{position:absolute;inset:0;border-radius:16px;background:#fff;border:1px solid var(--line);box-shadow:var(--sh2);transform:rotateY(-18deg) rotateX(8deg)}
-.fallstack div:nth-child(1){transform:rotateY(-18deg) rotateX(8deg) translate3d(-40px,-30px,-80px);opacity:.5}
-.fallstack div:nth-child(2){transform:rotateY(-18deg) rotateX(8deg) translate3d(-20px,-15px,-40px);opacity:.8}
-@media(max-width:900px){.hero .wrap{grid-template-columns:1fr;grid-template-areas:"a" "p" "b";min-height:0;padding-top:24px}#hero3d{margin:4px calc(-1 * max(4vw,16px)) 0;height:min(400px,95vw);min-height:300px}.hb .lede{margin-top:4px;font-size:17px}.pill{margin-bottom:16px}}@media(max-width:600px){.hero h1{font-size:40px}.hero .cta .btn{flex:1}}
+.ha{grid-area:a;align-self:end}.hb{grid-area:b;align-self:start}.hb .lede{margin-top:22px}.showcase{grid-area:p;align-self:center;background:radial-gradient(ellipse at top right,#2947ad,transparent 68%),#0e183b;color:white;border-radius:28px;padding:clamp(20px,3vw,40px);box-shadow:0 28px 60px -24px #172a7e70;margin-left:5%;min-width:0}
+.showcase .pair{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.showcase small{color:#d2dcff;font-size:13px}
+.showcase .tag{background:#ffffff17;border:1px solid #ffffff36;border-radius:30px;padding:4px 12px}
+#sampleValue{display:block;font-size:clamp(34px,4vw,56px);font-weight:600;letter-spacing:-.04em;line-height:1.2;margin-top:18px}
+#sampleGain,#samplePercent{color:#8affd8}
+.showcase svg{width:100%;display:block;margin:20px 0 8px}
+.showcase label{margin-top:24px;border-top:1px solid #ffffff33;padding-top:20px}
+#sampleRange{width:100%;cursor:pointer;accent-color:#80f9d3;padding:0;margin:16px 0;background:transparent}
+@media(max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "b" "p";gap:0;padding-block:38px}.showcase{margin:28px 0 0}.hero .lede{font-size:17px}.hero .cta{margin-top:18px}}
 </style>
 <div class="hero">
   <div class="wrap">
     <div class="ha">
-      <a class="pill" href="#docs"><b>Long Tail</b> Consumer Apps entry · Solana + CoinGecko</a>
-      <h1>Explain where your crypto came from. Prove it.</h1>
+      <a class="pill" href="#docs"><b>Statable</b> Income simulations &amp; proof</a>
+      <h1>Your crypto income has a bigger story.</h1>
     </div>
     <div class="hb">
-      <p class="lede">Statable turns a Solana wallet history into a source-of-funds statement a visa officer, landlord or grant committee can actually review: every receipt, the evidence behind it, and the questions still open.</p>
+      <p class="lede">Understand what your crypto income is really worth, explore alternative financial decisions, and turn your onchain earnings into verifiable financial evidence.</p>
       <div class="cta">
-        <a class="btn blue" href="#connect" data-live-onboarding>Get started</a>
-        <a class="btn" href="/demo">Try the demo</a>
+        <a class="btn blue" href="#connect" data-live-onboarding>Explore my wallet</a>
+        <a class="btn" href="/demo/#tour">Try guided demo</a>
       </div>
-      <div class="meta">
-        <span class="chip ev-chain"><i></i>Verified onchain</span>
-        <span class="chip ev-doc"><i></i>Document supported</span>
-        <span class="chip ev-decl"><i></i>Applicant declared</span>
-        <span class="chip ev-warn"><i></i>Origin unresolved</span>
-      </div>
+      <p style="margin-top:24px">Explore what could be. Prove what is.</p>
+      <p class="muted small">Powered by Solana and CoinGecko.</p>
     </div>
-    <div id="hero3d" aria-label="3D illustration: funds flow from four sources, become receipt cards and land in a statement">
-      <div class="fall"><div class="fallstack"><div></div><div></div><div style="padding:24px"><b>Freelance Proof</b><p class="small muted">Solana receipt evidence</p></div></div></div>
-    </div>
+    <section class="showcase" aria-label="Interactive sample simulation">
+      <div class="pair"><strong>One payday, 30 days later</strong><small class="tag">Fictional example</small></div>
+      <output id="sampleValue" for="sampleRange"></output>
+      <div class="pair"><span id="sampleGain"></span><small>10 SOL received at $150</small></div>
+      <svg viewBox="0 0 500 156" role="img" aria-label="Dollar value of the selected strategy in mint compared with holding SOL in white and converting everything at the dashed baseline">
+        <defs><linearGradient id="sampleWash" x2="0" y2="1"><stop stop-color="#80f9d3" stop-opacity=".42"/><stop offset="1" stop-color="#80f9d3" stop-opacity="0"/></linearGradient></defs>
+        <path stroke="#ffffff20" d="M0 10H500M0 48H500M0 124H500M100 0V156M200 0V156M300 0V156M400 0V156"/>
+        <path stroke="#ffffff90" stroke-dasharray="4 5" d="M0 86H500"/>
+        <path id="sampleFill" fill="url(#sampleWash)"/>
+        <path id="sampleHold" fill="none" stroke="#bfcfff" stroke-width="2"/>
+        <path id="sampleLine" fill="none" stroke="#80f9d3" stroke-width="4" stroke-linejoin="round"/>
+        <circle id="sampleDot" cx="494" r="5" fill="#80f9d3"/>
+      </svg>
+      <div class="pair"><small>Payday · $1,500</small><small>Hold · $1,800</small></div>
+      <label class="pair" for="sampleRange">Convert to USDC on payday <strong id="samplePercent"></strong></label>
+      <input type="range" min="0" max="100" value="70" id="sampleRange">
+      <div class="pair"><small>Hold all SOL</small><small>Convert all to USDC</small></div>
+      <small style="display:block;margin-top:16px">Assumes $1 USDC and no fees or taxes. SOL ends at $180.</small>
+    </section>
+
   </div>
 </div>
 
@@ -141,7 +154,14 @@ label.f{display:grid;gap:6px;font-size:14px;font-weight:500;color:var(--ink2)}
 </style>
 <section class="band">
   <div class="wrap">
-    <p class="eyebrow">The gap</p>
+    <p class="eyebrow">Income simulations</p>
+    <h2 class="h2">Same income. Different outcomes.</h2>
+    <p class="sub">What if you had converted 70% of each SOL payment to USDC? Move the slider in your workspace to compare strategies using the same reviewed payments.</p>
+    <div class="prob" style="margin-bottom:56px">
+      <div class="card"><h3>Explore what could be.</h3><p>Compare holding SOL with converting some or all of it on payday.</p><br><a class="btn blue" href="/demo/#workspace">Try the simulation</a></div>
+      <div class="card"><h3>Prove what is.</h3><p>Prepare Freelance Proof, Nomad Proof, a Gift Statement or a Full Source-of-Funds report using real receipts.</p><br><a class="btn" href="/demo/#statements">Explore proofs</a></div>
+    </div>
+    <p class="eyebrow">Financial evidence</p>
     <h2 class="h2">A wallet history shows that money moved. A reviewer needs to know why.</h2>
     <p class="sub">Who paid, what it was for, how it was valued, and which receipts count toward the number on the application. Statable puts those answers next to the transactions, with the evidence for each one.</p>
     <!-- BEGIN DEMO HTML -->
@@ -283,15 +303,15 @@ label.f{display:grid;gap:6px;font-size:14px;font-weight:500;color:var(--ink2)}
 </style>
 <section class="band alt">
   <div class="wrap">
-    <p class="eyebrow">Where it goes next</p>
-    <h2 class="h2">From a statement builder to an evidence workflow.</h2>
+    <p class="eyebrow">Your Income Story</p>
+    <h2 class="h2">How steady is your crypto income?</h2>
     <div class="road">
-      <div class="card"><span class="k">First</span><h3>A reusable applicant workspace</h3><p>Verified wallets, reviewed receipts, Saved Payers and records carried across applications. Four statement templates built from the same evidence.</p></div>
-      <div class="card"><span class="k">Then</span><h3>Reviewers request specific evidence</h3><p>Ask for the invoice behind one payment, a payer confirmation, or proof of a second wallet. The applicant chooses what to disclose.</p></div>
-      <div class="card"><span class="k">Later</span><h3>Organizations embed intake</h3><p>Define the evidence you need, invite an applicant into a guided flow, and receive a structured evidence pack.</p></div>
+      <div class="card"><span class="k">01</span><h3>Find your strongest months</h3><p>Compare reviewed earnings month by month and spot gaps in pricing.</p></div>
+      <div class="card"><span class="k">02</span><h3>Measure the effect of SOL prices</h3><p>Compare holding SOL with converting a share of each payment to USDC.</p></div>
+      <div class="card"><span class="k">03</span><h3>Choose what to share</h3><p>Download a percentage-only story card or prepare an income statement with supporting receipts.</p></div>
     </div>
     <div class="final">
-      <div><h2>Your next application deserves better than screenshots of an explorer.</h2><p>Connect a wallet, review a quarter of receipts, and share a statement in one sitting.</p></div>
+      <div><h2>Explore what could be. Prove what is.</h2><p>Review your receipts, compare strategies and prepare your proof.</p></div>
       <a class="btn" href="#connect" data-live-onboarding>Start with Phantom</a>
     </div>
   </div>
@@ -321,7 +341,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 .tabbar a{display:grid;justify-items:center;gap:3px;padding:6px 0;min-height:52px;text-decoration:none;font-size:11.5px;color:var(--ink3);position:relative;border-radius:12px}
 .tabbar a.on{color:var(--ink)}.tabbar a.on svg{color:var(--blue)}.tabbar a .bd{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:var(--warn);color:#fff;font-size:10.5px;display:grid;place-items:center;padding:0 4px}
 .tabbar a.mid svg{width:42px;height:42px;padding:10px;margin-top:-16px;border-radius:14px;background:var(--ink);color:#fff!important;box-shadow:0 6px 16px rgba(13,16,23,.25)}
-.sv{display:none}.sv.on{display:block;animation:vin .4s cubic-bezier(.2,.7,.2,1)}
+.sv{display:none}.sv.on{display:block}
 </style>
 <!-- BEGIN LIVE HTML -->
 <section class="view" data-view="onboarding" id="v-onboarding">
@@ -348,7 +368,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 @media(max-width:760px){.onb-grid{grid-template-columns:1fr}.onb-rail ol{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.onb-rail li{grid-template-columns:1fr;gap:5px;padding:6px}.onb-rail li small{display:none}.onb-number{width:28px}}
 </style>
   <div class="onb">
-    <div class="onb-head"><span class="eyebrow">Live workspace · Solana mainnet</span><h1>Set up your Statable workspace</h1><p>Create a profile, verify the wallet you want to review, and choose a period for your receipts.</p></div>
+    <div class="onb-head"><span class="eyebrow">Live workspace · Solana mainnet</span><h1>Set up your Statable workspace</h1><p>Create a profile, verify the wallet you want to review, and choose a period. Review your income to compare strategies and prepare proof for a reviewer.</p></div>
     <div class="onb-grid">
       <aside class="card onb-rail" aria-label="Onboarding progress"><ol id="onboardingSteps"></ol></aside>
       <div class="card onb-content" id="onboardingContent" aria-live="polite"></div>
@@ -387,6 +407,51 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
   </div>
 </section>
 <!-- END LIVE HTML -->
+<!-- BEGIN DEMO HTML -->
+<section class="view" data-view="tour" id="v-tour">
+<style>
+#v-tour{background:linear-gradient(160deg,#eef2ff,#fff);padding:clamp(18px,5vw,64px) 0;min-height:80vh}
+#v-tour .wrap{max-width:900px}
+#v-tour .line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#v-tour .track{display:flex;gap:6px;margin:18px 0 26px}
+#v-tour .track i{height:5px;border-radius:6px;background:#d7deef;flex:1}
+#v-tour .track .done{background:var(--blue)}
+#v-tour h1{font-size:clamp(30px,4vw,48px);outline:none}
+#v-tour .intro{font-size:18px;color:var(--ink2);margin:14px 0 22px;max-width:66ch}
+#v-tour .scene{padding:clamp(16px,4vw,32px);border-radius:22px;background:#101c49;color:white;overflow-wrap:anywhere}
+#v-tour .figure{font-size:clamp(30px,5vw,52px);letter-spacing:-.04em;color:#96ffda;display:block;margin:6px 0;font-variant-numeric:tabular-nums}
+#v-tour .rule{border-top:1px solid #ffffff40;margin-top:16px;padding-top:16px}
+#v-tour .actions{margin-top:20px}
+#v-tour .choice{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+#v-tour [aria-pressed=true]{background:#96ffda;color:#101c49;border-color:transparent}
+#tourSlider{width:100%;accent-color:#96ffda;min-height:38px;padding:0}
+#v-tour .btn{white-space:normal;text-align:center}
+@media(max-height:900px){
+  #v-tour{padding:18px 0}
+  #v-tour .track{margin:10px 0 14px}
+  #v-tour .scene{padding:18px}
+  #v-tour .figure{font-size:36px;line-height:1.15}
+  #v-tour .rule{margin-top:8px;padding-top:8px}
+  #v-tour .intro{font-size:16px;margin:10px 0 14px;max-width:none}
+  #v-tour h1{font-size:32px}
+  #v-tour .actions{margin-top:12px}
+}
+@media(max-width:560px){
+  #v-tour .actions{display:grid;grid-template-columns:auto minmax(0,1fr)}
+  #v-tour .actions .btn{padding:6px 10px}
+  #v-tour .choice .btn{padding:6px 9px;font-size:14px}
+}
+</style>
+  <div class="wrap">
+    <div class="line"><strong id="tourProgress"></strong><a href="#workspace">Skip to workspace</a></div>
+    <div class="track" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h1 tabindex="-1" id="tourTitle"></h1>
+    <p class="intro" id="tourIntro"></p>
+    <div class="scene" id="tourScene"></div>
+    <div class="line actions"><button class="btn" id="tourBack">Back</button><button class="btn blue" id="tourNext"></button></div>
+  </div>
+</section>
+<!-- END DEMO HTML -->
 <section class="app" id="app">
   <aside class="side" id="side">
     <a class="logo applogo" href="#workspace" aria-label="Statable workspace"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><svg height="20" viewBox="0 -32.5 161.9 33.5" aria-hidden="true"><path transform="scale(0.042)" d="M287 12Q165 12 105.0 -39.0Q45 -90 39 -168L170 -174Q177 -132 203.5 -109.0Q230 -86 288 -86Q333 -86 356.5 -100.5Q380 -115 380 -146Q380 -164 371.5 -176.0Q363 -188 338.5 -197.0Q314 -206 267 -215Q186 -229 140.0 -249.5Q94 -270 75.5 -301.0Q57 -332 57 -378Q57 -452 114.5 -499.0Q172 -546 283 -546Q360 -546 409.5 -521.5Q459 -497 484.5 -456.5Q510 -416 514 -366L384 -360Q382 -398 358.0 -423.0Q334 -448 281 -448Q236 -448 212.5 -430.0Q189 -412 189 -382Q189 -350 211.5 -334.5Q234 -319 294 -309Q376 -297 424.0 -276.0Q472 -255 492.5 -223.5Q513 -192 513 -148Q513 -71 451.5 -29.5Q390 12 287 12ZM802.0 0Q722.0 0 684.5 -36.5Q647.0 -73 647.0 -153V-435H563.0V-534H647.0V-659H775.0V-534H916.0V-435H775.0V-165Q775.0 -127 791.5 -113.0Q808.0 -99 841.0 -99H916.0V0ZM1135.0 12Q1051.0 12 1000.0 -26.0Q949.0 -64 949.0 -134Q949.0 -203 992.0 -242.0Q1035.0 -281 1123.0 -298L1300.0 -333Q1300.0 -447 1197.0 -447Q1151.0 -447 1124.0 -425.5Q1097.0 -404 1088.0 -364L958.0 -370Q974.0 -454 1036.0 -500.0Q1098.0 -546 1197.0 -546Q1311.0 -546 1369.5 -488.5Q1428.0 -431 1428.0 -324V-130Q1428.0 -109 1435.5 -101.0Q1443.0 -93 1458.0 -93H1475.0V0Q1458.0 4 1428.0 4Q1385.0 4 1355.0 -14.0Q1325.0 -32 1317.0 -81V-82Q1297.0 -40 1248.5 -14.0Q1200.0 12 1135.0 12ZM1161.0 -81Q1225.0 -81 1262.5 -118.0Q1300.0 -155 1300.0 -216V-246L1162.0 -218Q1119.0 -209 1100.5 -191.5Q1082.0 -174 1082.0 -146Q1082.0 -81 1161.0 -81ZM1739.0 0Q1659.0 0 1621.5 -36.5Q1584.0 -73 1584.0 -153V-435H1500.0V-534H1584.0V-659H1712.0V-534H1853.0V-435H1712.0V-165Q1712.0 -127 1728.5 -113.0Q1745.0 -99 1778.0 -99H1853.0V0ZM2072.0 12Q1988.0 12 1937.0 -26.0Q1886.0 -64 1886.0 -134Q1886.0 -203 1929.0 -242.0Q1972.0 -281 2060.0 -298L2237.0 -333Q2237.0 -447 2134.0 -447Q2088.0 -447 2061.0 -425.5Q2034.0 -404 2025.0 -364L1895.0 -370Q1911.0 -454 1973.0 -500.0Q2035.0 -546 2134.0 -546Q2248.0 -546 2306.5 -488.5Q2365.0 -431 2365.0 -324V-130Q2365.0 -109 2372.5 -101.0Q2380.0 -93 2395.0 -93H2412.0V0Q2395.0 4 2365.0 4Q2322.0 4 2292.0 -14.0Q2262.0 -32 2254.0 -81V-82Q2234.0 -40 2185.5 -14.0Q2137.0 12 2072.0 12ZM2098.0 -81Q2162.0 -81 2199.5 -118.0Q2237.0 -155 2237.0 -216V-246L2099.0 -218Q2056.0 -209 2037.5 -191.5Q2019.0 -174 2019.0 -146Q2019.0 -81 2098.0 -81ZM2749.0 12Q2693.0 12 2651.0 -12.0Q2609.0 -36 2587.0 -79L2584.0 0H2462.0V-710H2590.0V-458Q2611.0 -494 2652.5 -520.0Q2694.0 -546 2749.0 -546Q2818.0 -546 2868.5 -511.5Q2919.0 -477 2946.5 -414.5Q2974.0 -352 2974.0 -267Q2974.0 -182 2946.5 -119.5Q2919.0 -57 2868.5 -22.5Q2818.0 12 2749.0 12ZM2720.0 -92Q2775.0 -92 2808.0 -138.5Q2841.0 -185 2841.0 -267Q2841.0 -350 2808.5 -396.0Q2776.0 -442 2721.0 -442Q2659.0 -442 2624.5 -396.0Q2590.0 -350 2590.0 -267Q2590.0 -185 2624.5 -138.5Q2659.0 -92 2720.0 -92ZM3176.0 0Q3117.0 0 3082.5 -30.0Q3048.0 -60 3048.0 -126V-710H3176.0V-139Q3176.0 -99 3216.0 -99H3255.0V0ZM3541.0 12Q3461.0 12 3402.0 -22.5Q3343.0 -57 3311.0 -120.0Q3279.0 -183 3279.0 -267Q3279.0 -351 3311.0 -414.0Q3343.0 -477 3401.5 -511.5Q3460.0 -546 3538.0 -546Q3614.0 -546 3671.0 -512.0Q3728.0 -478 3759.5 -414.0Q3791.0 -350 3791.0 -260V-231H3412.0Q3415.0 -161 3450.0 -125.5Q3485.0 -90 3542.0 -90Q3629.0 -90 3653.0 -164L3784.0 -156Q3762.0 -78 3697.5 -33.0Q3633.0 12 3541.0 12ZM3412.0 -317H3659.0Q3654.0 -382 3621.5 -413.5Q3589.0 -445 3538.0 -445Q3486.0 -445 3453.0 -412.0Q3420.0 -379 3412.0 -317Z" fill="currentColor"/></svg></a>
@@ -446,13 +511,93 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 @media(max-width:940px){.wallet-board .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.wallet-split{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.wallet-toolbar,.wallet-panel{padding:14px}.wallet-table th,.wallet-table td{padding:9px 5px}.wallet-amount{white-space:normal;overflow-wrap:anywhere}.wallet-table th{font-size:12px}}
 </style>
-      <div class="ph"><div><p class="faint small" id="workspaceMode"></p><h1 id="workspaceTitle">Wallet overview</h1></div><span class="sp"></span><a class="btn sm" href="#connect">Profile &amp; wallets</a><a class="btn pri sm" href="#statements">Statements</a></div>
+      <div class="ph"><div><p class="faint small" id="workspaceMode"></p><h1 id="workspaceTitle">Wallet overview</h1></div><span class="sp"></span>
+        <!-- BEGIN DEMO HTML --><a class="btn sm" href="#tour">Guided demo</a><!-- END DEMO HTML -->
+        <a class="btn sm" href="#connect">Profile &amp; wallets</a><a class="btn pri sm" href="#statements">Statements</a></div>
       <section class="card panel" id="walletWelcome" hidden><h3>Connect your wallet to see your income</h3><p class="muted">Verify your Solana wallet with Phantom to load incoming payments for review.</p><a class="btn pri" href="#connect">Connect wallet</a></section>
       <section class="card wallet-panel" id="incomeOverview" hidden style="margin-bottom:14px">
-        <h3>Income for the selected period</h3>
+        <h3>Income and proof readiness</h3>
         <p id="incomeCoverage" class="muted small" role="status"></p>
-        <div class="kpis" id="incomeTotals" style="margin-top:12px"></div>
+        <div class="kpis" id="incomeTotals" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,188px),1fr));overflow-wrap:anywhere"></div>
         <div class="wnav"><a class="btn pri" id="incomeStatementAction" href="#statements">Generate Income Statement</a><a class="btn" id="incomeReview" href="#receipts">Review receipts</a><a class="btn" id="incomeScan" href="#connect">Manage receipt scan</a></div>
+      </section>
+      <style>
+        #incomeStory{background:linear-gradient(125deg,#101c49,#1c3580);color:white;padding:clamp(18px,3vw,32px);margin-bottom:16px;overflow-wrap:anywhere}
+        #incomeStory .storyGrid{display:grid;grid-template-columns:1fr 1.1fr;gap:24px;align-items:center}
+        #incomeStory h2{font-size:clamp(22px,3vw,30px)}
+        #storyTotal{display:block;font-size:clamp(28px,4vw,46px);color:#96ffda;letter-spacing:-.04em;margin-top:10px}
+        #incomeStory small{display:block;color:#dce5ff;line-height:1.5;font-size:13px}
+        #storyMonths{max-height:212px;overflow:auto;scrollbar-width:thin;padding-right:5px}
+        #storyMonths div{display:flex;justify-content:space-between;gap:6px;font-size:14px}
+        #storyMonths meter{display:block;width:100%;height:16px;margin:2px 0 10px;background:none;border:0}
+        #storyMonths meter::-webkit-meter-bar{background:#ffffff25;border:none}
+        #storyMonths meter::-webkit-meter-optimum-value{background:#96ffda;border-radius:5px}
+        #storyMonths meter::-moz-meter-bar{background:#96ffda}
+        #storyRange{margin-top:10px}
+        #storyRisk{border-top:1px solid #ffffff38;margin:18px 0 12px;padding-top:14px}
+        #incomeStory .btn{margin:12px 0 6px;white-space:normal}
+        @media(max-width:760px){#incomeStory .storyGrid{grid-template-columns:minmax(0,1fr);gap:14px}}
+      </style>
+      <section class="card" id="incomeStory" hidden aria-labelledby="storyHeading">
+        <div class="storyGrid">
+          <div>
+            <h2 id="storyHeading">Your Income Story</h2>
+            <strong id="storyTotal"></strong>
+            <small id="storyBasis"></small>
+            <p id="storyRange"></p>
+          </div>
+          <div><p id="storyFrequency" style="margin-bottom:12px"></p><div id="storyMonths"></div></div>
+        </div>
+        <p id="storyRisk" aria-live="polite"></p>
+        <button type="button" class="btn" id="storySave">Download story PNG</button>
+        <small id="storyPrivacy">The image shows monthly consistency and percentage changes only. Amounts, dates, wallet addresses and names stay private.</small>
+      </section>
+      <section class="card wallet-panel" id="simulation" hidden style="margin-bottom:14px;background:linear-gradient(115deg,#f2f5ff,white)">
+        <p class="eyebrow">Income simulations</p>
+        <h2>Same income. Different outcomes.</h2>
+        <p id="simScope" class="muted"></p>
+        <div id="simControls" hidden>
+          <div id="closingStory" style="padding:18px;border-radius:16px;background:#101c49;color:white;line-height:1.65;overflow-wrap:anywhere"></div>
+          <style>
+            #simModes{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+            #simModes [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:white}
+            #simPlot{background:white;border:1px solid var(--line);padding:16px;border-radius:16px;margin:16px 0}
+            #simGraph{display:block;width:100%;height:155px;cursor:crosshair;margin:10px 0}
+            #simCursor{width:100%;accent-color:var(--blue);padding:0}
+            #simReadout{font-variant-numeric:tabular-nums;font-size:14px;line-height:1.7}
+            #simPlot small{display:flex;justify-content:space-between;color:var(--ink2)}
+            #simInsight{margin-bottom:14px}
+          </style>
+          <div id="simModes" role="group" aria-label="Conversion strategy">
+            <button class="btn sm" type="button" id="simHold">Holder · 0%</button>
+            <button class="btn sm" type="button" id="simBalanced">Balanced · 70%</button>
+            <button class="btn sm" type="button" id="simSafe">Conservative · 100%</button>
+            <button class="btn sm" type="button" id="simCustom">Custom</button>
+          </div>
+          <label for="simShare">Convert <strong id="simPercent">70%</strong> of each SOL payment to USDC</label>
+          <input id="simShare" type="range" min="0" max="100" value="70" style="display:block;width:100%;accent-color:var(--blue);margin:14px 0;padding:0">
+          <div class="kpis" id="simValues" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))"></div>
+          <p id="simDelta" role="status" style="margin:14px 0"></p>
+          <section style="padding:16px;border-radius:16px;background:white;border:1px solid var(--line);margin-top:16px">
+            <h3>Observed swaps · Estimated outcome</h3>
+            <div id="observedSales" style="margin:10px 0;overflow-wrap:anywhere"></div>
+            <p class="small muted">Assumes reviewed SOL is sold first on Jupiter and USDC proceeds are kept. Uses net wallet changes excluding network fees. Other balances may have funded a sale. This estimate is excluded from proof documents.</p>
+          </section>
+          <div id="simPlot">
+            <h3>Gain or loss vs. converting all SOL</h3>
+            <p id="simReadout"></p>
+            <svg id="simGraph" viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Holding and selected strategy compared with full conversion. Use the date slider to inspect each point."></svg>
+            <small><span id="simStart"></span><span id="simEnd"></span></small>
+            <input id="simCursor" type="range" min="0" aria-label="Inspect historical checkpoint">
+            <p class="small muted" id="simNote"></p>
+            <button type="button" class="btn sm" id="simLoad" hidden>Load more price points</button>
+          </div>
+          <p id="simInsight"></p>
+          <button class="btn sm blue" type="button" id="simDownload">Download recap PNG</button>
+          <p class="small muted" style="margin:8px 0 14px">Share the image yourself. It shows percentages only, with no wallet, dates, names or dollar amounts.</p>
+          <p class="small muted">Hypothetical values assume $1 per USDC and no fees, taxes or later spending. These scenarios never change your receipts or proofs.</p>
+        </div>
+        <div class="wnav"><a class="btn sm" href="#receipts" id="simReview">Review income</a><a class="btn sm" href="#statements">Create proof</a></div>
       </section>
       <details class="card wallet-panel" id="defiOverview" hidden style="margin-bottom:14px">
         <summary><strong>DeFi Positions and Pools</strong></summary>
@@ -476,7 +621,6 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
         <div class="card wallet-panel"><div id="portfolioTrades"></div><button class="btn sm" id="portfolioTradeExport" hidden>Export trade results CSV</button></div>
       </section>
       <div id="demoWorkspace" hidden>
-      <div class="kpis" id="kpis"></div>
       <div class="g2">
         <div class="card panel"><h3>Needs your attention <a href="#receipts">All receipts</a></h3><div id="attn"></div></div>
         <div class="card panel"><h3>How receipts are treated</h3><div class="bars" id="mix"></div><p class="sample" style="margin-top:16px">Sample data from the demo workspace.</p></div>
@@ -543,7 +687,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
             <h2>Connect a Solana wallet</h2>
             <p class="sub2">You will sign a plain message. It does not move funds or grant any permission.</p>
             <div class="wlist">
-              <button class="walbtn" data-wal="Phantom"><span class="lg" style="background:#ab9ff2"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 13.5C4 8 8 4 12.5 4S21 7.5 21 12c0 1-.8 1.5-1.6 1.5H14c-.6 0-1 .5-1 1.2 0 2.7-2 5.3-5 5.3-2.6 0-4-2.6-4-6.5z" fill="#fff"/><circle cx="12" cy="10" r="1.3" fill="#ab9ff2"/><circle cx="16" cy="10" r="1.3" fill="#ab9ff2"/></svg></span><span><b>Phantom</b><small>Supported in the live slice</small></span><em>Recommended</em></button>
+              <button class="walbtn" data-wal="Phantom"><span class="lg" style="background:#ab9ff2"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 13.5C4 8 8 4 12.5 4S21 7.5 21 12c0 1-.8 1.5-1.6 1.5H14c-.6 0-1 .5-1 1.2 0 2.7-2 5.3-5 5.3-2.6 0-4-2.6-4-6.5z" fill="#fff"/><circle cx="12" cy="10" r="1.3" fill="#ab9ff2"/><circle cx="16" cy="10" r="1.3" fill="#ab9ff2"/></svg></span><span><b>Phantom</b><small>Available for live wallets</small></span><em>Recommended</em></button>
               <button class="walbtn" data-wal="Solflare"><span class="lg" style="background:#fc7227"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 3l3 6 6 1-4.5 4.5L18 21l-6-3-6 3 1.5-6.5L3 10l6-1z" fill="#fff"/></svg></span><span><b>Solflare</b><small>Demo only</small></span><em>Demo</em></button>
               <button class="walbtn" data-wal="Backpack"><span class="lg" style="background:#e33e3f"><svg width="18" height="18" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="14" rx="3" fill="#fff"/><path d="M9 7V5a3 3 0 016 0v2" stroke="#fff" stroke-width="2" fill="none"/></svg></span><span><b>Backpack</b><small>Demo only</small></span><em>Demo</em></button>
             </div>
@@ -727,9 +871,28 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
 .verify{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:18px 20px;margin-top:14px}
 .verify .res{font-size:14px}
 @media(max-width:900px){.rk{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tabs{display:flex;width:100%}.tabs button{flex:1;padding:0 8px}.rhead{grid-template-columns:1fr}}
+@media(max-width:900px){
+  .sb,.rhead,.app{grid-template-columns:minmax(0,1fr)}
+  .rvtop{flex-wrap:wrap}
+  #rvTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:18px;gap:4px}
+  #rvTabs button{white-space:normal;min-height:46px;border-radius:14px;line-height:1.2;padding:6px}
+  .tabbar{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .tabbar a{font-size:clamp(10px,2.9vw,11.5px)}
+  #simShare,#simCursor,#sampleRange{min-height:36px;margin-block:4px!important}
+  #simModes button,.wnav .btn,#simDownload,#simLoad{min-height:44px;max-width:100%;white-space:normal;text-align:center}
+  .paper,.rk .kpi,.wallet-panel{overflow-wrap:anywhere}
+}
+@media(max-width:560px){
+  #simModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #simModes button{padding:6px;line-height:1.3}
+  .wnav .btn,.hero .cta .btn{flex:1 1 145px}
+  .paperwrap{padding:6px}
+  .tpl{gap:8px;padding:10px}
+  .showcase .pair{font-size:14px}
+}
 </style>
 <div class="rv"><div class="wrap"><div class="rvtop"><a class="logo" href="#workspace" aria-label="Statable"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><svg height="20" viewBox="0 -32.5 161.9 33.5" aria-hidden="true"><path transform="scale(0.042)" d="M287 12Q165 12 105.0 -39.0Q45 -90 39 -168L170 -174Q177 -132 203.5 -109.0Q230 -86 288 -86Q333 -86 356.5 -100.5Q380 -115 380 -146Q380 -164 371.5 -176.0Q363 -188 338.5 -197.0Q314 -206 267 -215Q186 -229 140.0 -249.5Q94 -270 75.5 -301.0Q57 -332 57 -378Q57 -452 114.5 -499.0Q172 -546 283 -546Q360 -546 409.5 -521.5Q459 -497 484.5 -456.5Q510 -416 514 -366L384 -360Q382 -398 358.0 -423.0Q334 -448 281 -448Q236 -448 212.5 -430.0Q189 -412 189 -382Q189 -350 211.5 -334.5Q234 -319 294 -309Q376 -297 424.0 -276.0Q472 -255 492.5 -223.5Q513 -192 513 -148Q513 -71 451.5 -29.5Q390 12 287 12ZM802.0 0Q722.0 0 684.5 -36.5Q647.0 -73 647.0 -153V-435H563.0V-534H647.0V-659H775.0V-534H916.0V-435H775.0V-165Q775.0 -127 791.5 -113.0Q808.0 -99 841.0 -99H916.0V0ZM1135.0 12Q1051.0 12 1000.0 -26.0Q949.0 -64 949.0 -134Q949.0 -203 992.0 -242.0Q1035.0 -281 1123.0 -298L1300.0 -333Q1300.0 -447 1197.0 -447Q1151.0 -447 1124.0 -425.5Q1097.0 -404 1088.0 -364L958.0 -370Q974.0 -454 1036.0 -500.0Q1098.0 -546 1197.0 -546Q1311.0 -546 1369.5 -488.5Q1428.0 -431 1428.0 -324V-130Q1428.0 -109 1435.5 -101.0Q1443.0 -93 1458.0 -93H1475.0V0Q1458.0 4 1428.0 4Q1385.0 4 1355.0 -14.0Q1325.0 -32 1317.0 -81V-82Q1297.0 -40 1248.5 -14.0Q1200.0 12 1135.0 12ZM1161.0 -81Q1225.0 -81 1262.5 -118.0Q1300.0 -155 1300.0 -216V-246L1162.0 -218Q1119.0 -209 1100.5 -191.5Q1082.0 -174 1082.0 -146Q1082.0 -81 1161.0 -81ZM1739.0 0Q1659.0 0 1621.5 -36.5Q1584.0 -73 1584.0 -153V-435H1500.0V-534H1584.0V-659H1712.0V-534H1853.0V-435H1712.0V-165Q1712.0 -127 1728.5 -113.0Q1745.0 -99 1778.0 -99H1853.0V0ZM2072.0 12Q1988.0 12 1937.0 -26.0Q1886.0 -64 1886.0 -134Q1886.0 -203 1929.0 -242.0Q1972.0 -281 2060.0 -298L2237.0 -333Q2237.0 -447 2134.0 -447Q2088.0 -447 2061.0 -425.5Q2034.0 -404 2025.0 -364L1895.0 -370Q1911.0 -454 1973.0 -500.0Q2035.0 -546 2134.0 -546Q2248.0 -546 2306.5 -488.5Q2365.0 -431 2365.0 -324V-130Q2365.0 -109 2372.5 -101.0Q2380.0 -93 2395.0 -93H2412.0V0Q2395.0 4 2365.0 4Q2322.0 4 2292.0 -14.0Q2262.0 -32 2254.0 -81V-82Q2234.0 -40 2185.5 -14.0Q2137.0 12 2072.0 12ZM2098.0 -81Q2162.0 -81 2199.5 -118.0Q2237.0 -155 2237.0 -216V-246L2099.0 -218Q2056.0 -209 2037.5 -191.5Q2019.0 -174 2019.0 -146Q2019.0 -81 2098.0 -81ZM2749.0 12Q2693.0 12 2651.0 -12.0Q2609.0 -36 2587.0 -79L2584.0 0H2462.0V-710H2590.0V-458Q2611.0 -494 2652.5 -520.0Q2694.0 -546 2749.0 -546Q2818.0 -546 2868.5 -511.5Q2919.0 -477 2946.5 -414.5Q2974.0 -352 2974.0 -267Q2974.0 -182 2946.5 -119.5Q2919.0 -57 2868.5 -22.5Q2818.0 12 2749.0 12ZM2720.0 -92Q2775.0 -92 2808.0 -138.5Q2841.0 -185 2841.0 -267Q2841.0 -350 2808.5 -396.0Q2776.0 -442 2721.0 -442Q2659.0 -442 2624.5 -396.0Q2590.0 -350 2590.0 -267Q2590.0 -185 2624.5 -138.5Q2659.0 -92 2720.0 -92ZM3176.0 0Q3117.0 0 3082.5 -30.0Q3048.0 -60 3048.0 -126V-710H3176.0V-139Q3176.0 -99 3216.0 -99H3255.0V0ZM3541.0 12Q3461.0 12 3402.0 -22.5Q3343.0 -57 3311.0 -120.0Q3279.0 -183 3279.0 -267Q3279.0 -351 3311.0 -414.0Q3343.0 -477 3401.5 -511.5Q3460.0 -546 3538.0 -546Q3614.0 -546 3671.0 -512.0Q3728.0 -478 3759.5 -414.0Q3791.0 -350 3791.0 -260V-231H3412.0Q3415.0 -161 3450.0 -125.5Q3485.0 -90 3542.0 -90Q3629.0 -90 3653.0 -164L3784.0 -156Q3762.0 -78 3697.5 -33.0Q3633.0 12 3541.0 12ZM3412.0 -317H3659.0Q3654.0 -382 3621.5 -413.5Q3589.0 -445 3538.0 -445Q3486.0 -445 3453.0 -412.0Q3420.0 -379 3412.0 -317Z" fill="currentColor"/></svg></a><span style="flex:1"></span><button class="btn sm" id="rvBack">Back</button></div>
-  <div class="rban"><span class="chip ev-ok"><i></i>Shared statement</span><span class="muted">Shared by <b style="color:var(--ink)">Ada Okafor</b> on 4 Dec 2026</span><span class="faint">Link expires in 14 days · revocable by the applicant</span><span class="sp"></span><button class="btn sm" id="rvPdf">Download copy</button></div>
+  <div class="rban"><span class="chip ev-ok"><i></i>Shared statement</span><span class="muted">Shared by <b style="color:var(--ink)">Zek</b> on 4 Dec 2026</span><span class="faint">Link expires in 14 days · revocable by the applicant</span><span class="sp"></span><button class="btn sm" id="rvPdf">Download copy</button></div>
   <div class="rhead"><div><p class="faint small">Source-of-funds evidence for a residency application</p><h1 id="rvTitle">Freelance Proof</h1></div><div class="tabs" id="rvTabs"><button data-t="freelance" class="on">Freelance Proof</button><button data-t="sof">Full Source-of-Funds</button><button data-t="nomad">Nomad Proof</button><button data-t="gift">Gift Statement</button></div></div>
   <div class="rk" id="rvK"></div>
   <div class="legend2"><span class="chip ev-chain"><i></i>Verified onchain fact</span><span class="chip ev-doc"><i></i>Externally or document supported</span><span class="chip ev-decl"><i></i>Applicant declaration</span><span class="chip ev-warn"><i></i>Open question</span></div>
@@ -787,6 +950,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
     <section data-d="overview">
       <p class="eyebrow">Documentation</p>
       <a href="#home">← Statable home</a><h1>Statable docs</h1>
+      <p>In your workspace, review income receipts and compare holding SOL with converting a share of each payment to USDC. Historical prices are daily estimates. Simulated outcomes stay private to the workspace and never appear in your statements.</p>
       <p>Statable helps people explain where the funds in their Solana wallets came from, and turns that explanation into evidence someone else can review. The applicant prepares the statement. The recipient decides whether the evidence meets their requirements.</p>
       <div class="dgrid">
         <button data-go="quickstart"><b>Quickstart</b><span>From wallet to shared statement in five steps.</span></button>
@@ -794,7 +958,7 @@ body.inapp .tabbar{display:grid}body.inapp .toast{bottom:calc(90px + env(safe-ar
         <button data-go="statements-doc"><b>Statements</b><span>Freelance, Nomad, Gift and Full Source-of-Funds.</span></button>
         <button data-go="reviewers"><b>For reviewers</b><span>How to read and recheck a statement.</span></button>
       </div>
-      <div class="call b">Statable is the standalone Consumer Apps entry for the CoinGecko Long Tail hackathon. Gapline and Qwibi are separate products.</div>
+      <div class="call b">Statable is the standalone Consumer Apps entry for the CoinGecko Long Tail hackathon.</div>
     </section>
 
     <section data-d="quickstart">
@@ -857,7 +1021,7 @@ Issued at: 2026-12-04T07:12:09Z</pre></div>
     <section data-d="valuation">
       <h2>Historical valuation</h2>
       <p>CoinGecko supplies historical prices close to the time of receipt, subject to coverage and price granularity. Each valuation shows its source and price timestamp next to the transaction timestamp and the original token amount.</p>
-      <p>If no suitable price exists, the receipt stays visible as <b>unpriced</b> and is left out of fiat totals. The local app currently uses a daily SOL/USD snapshot when one is available.</p>
+      <p>If no suitable price exists, the receipt stays visible as <b>unpriced</b> and is left out of fiat totals. Statable uses daily historical prices when available.</p>
       <div class="code"><button data-copy>Copy</button><pre><span class="c">// Daily SOL/USD price used for a receipt (CoinGecko history endpoint)</span>
 <span class="k">GET</span> https://api.coingecko.com/api/v3/coins/solana/history?date=<span class="s">09-09-2026</span>
 
@@ -883,8 +1047,8 @@ Issued at: 2026-12-04T07:12:09Z</pre></div>
       <table>
         <thead><tr><th>Statement</th><th>What it answers</th><th>Scope</th></tr></thead>
         <tbody>
-          <tr><td><b>Freelance Proof</b></td><td>What did this applicant earn from freelance work in the period?</td><td>MVP</td></tr>
-          <tr><td><b>Full Source-of-Funds</b></td><td>What came into the selected wallets, where from, and how was it treated?</td><td>MVP</td></tr>
+          <tr><td><b>Freelance Proof</b></td><td>What did this applicant earn from freelance work in the period?</td><td>Available</td></tr>
+          <tr><td><b>Full Source-of-Funds</b></td><td>What came into the selected wallets, where from, and how was it treated?</td><td>Available</td></tr>
           <tr><td><b>Nomad Proof</b></td><td>What recurring or documented income supports a remote-work or residency application?</td><td>Available</td></tr>
           <tr><td><b>Gift Statement</b></td><td>What was received as a gift, from whom, and what supports it?</td><td>Available</td></tr>
         </tbody>
@@ -913,11 +1077,10 @@ Issued at: 2026-12-04T07:12:09Z</pre></div>
     </section>
 
     <section data-d="status">
-      <h2>Status and roadmap</h2>
-      <h3>Working in the local app</h3>
-      <ul><li>Separate demo and live workspaces</li><li>Phantom message signing</li><li>Import of an eligible finalized direct SOL transfer by signature</li><li>CoinGecko daily valuation when available</li><li>Receipt correction and reviewer recheck of signature and transaction</li></ul>
-      <h3>Before public preview</h3>
-      <ul><li>Expiring, revocable reviewer links</li><li>Live USDC import, document uploads and broader live tracing</li><li>Full browser walkthrough with a real Phantom wallet and mainnet receipt</li><li>Deployment through GitHub and Vercel</li></ul>
+      <h2>Features and limits</h2>
+      <p>Your Income Story counts calendar months with reviewed earnings, including partial months. Highs and lows compare fully priced earning months. Unscanned activity can change the results.</p>
+      <p>Simulations use daily SOL prices and assume a stable USDC peg. They exclude fees, taxes and spending. The downloadable story omits names, addresses, dates and dollar amounts.</p>
+      <p>Use a verified wallet to review eligible direct payments and a confirmed account to publish expiring, revocable reviewer links.</p>
     </section>
 
 
@@ -981,8 +1144,41 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 .modal.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14.5px;z-index:95;transition:all .3s;pointer-events:none;max-width:calc(100vw - 32px)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+#incomeStory .btn,#v-tour .choice .btn:not([aria-pressed=true]){color:var(--ink)}
+.lrow .t,.payer,.payer .hd>div,.g2>*{min-width:0;overflow-wrap:anywhere}
+.lrow .num{flex:none}
+.payer .hd{flex-wrap:wrap}
+.payer .chip{white-space:normal;max-width:100%}
+#incomeTotals .v,#simValues .v{white-space:normal}
+@media(max-width:760px){
+  .walbtn{flex-wrap:wrap;gap:8px}
+  .walbtn em{margin-left:48px}
+  .walbtn span:nth-child(2){flex:1 1 120px}
+  .doc table{display:block;overflow-x:auto}
+  .doc th,.doc td{padding:8px 6px;overflow-wrap:anywhere}
+  .g2,.pgrid{grid-template-columns:minmax(0,1fr)}
+  .lrow{gap:8px}
+  .lrow .num{white-space:normal;max-width:42%;overflow-wrap:anywhere}
+  .payer{padding:16px;grid-template-columns:minmax(0,1fr)}
+  .payer .hd .chip{flex-basis:100%;justify-content:center}
+  #statementReviewRows table,#statementReviewRows tbody{display:block}
+  #statementReviewRows thead{display:none}
+  #statementReviewRows tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;border-top:1px solid var(--line);padding:14px 0;align-items:center}
+  #statementReviewRows td{display:block;padding:0;border:0;overflow-wrap:anywhere}
+  #statementReviewRows td:nth-child(2){grid-column:1;grid-row:2;font-weight:600}
+  #statementReviewRows td:nth-child(3){grid-column:1;grid-row:3}
+  #statementReviewRows td:nth-child(4){grid-column:2;grid-row:1;text-align:right}
+  #statementReviewRows td:nth-child(5){grid-column:2;grid-row:2;max-width:132px;white-space:normal}
+  #statementReviewRows td:last-child{grid-column:2;grid-row:3;text-align:right}
+  #statementReviewRows button{min-height:40px;white-space:normal}
+  .ph .btn{white-space:normal;text-align:center;padding:6px 8px;min-height:42px}
+  #incomeTotals{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+  #incomeTotals .kpi{padding:10px}
+  #incomeTotals .v{font-size:clamp(15px,4.6vw,20px)}
+  #incomeTotals .d{line-height:1.35}
+}
 </style>
-<footer id="foot" hidden><div class="wrap"><span class="logo" style="color:var(--ink)"><svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><svg height="20" viewBox="0 -32.5 161.9 33.5" aria-hidden="true"><path transform="scale(0.042)" d="M287 12Q165 12 105.0 -39.0Q45 -90 39 -168L170 -174Q177 -132 203.5 -109.0Q230 -86 288 -86Q333 -86 356.5 -100.5Q380 -115 380 -146Q380 -164 371.5 -176.0Q363 -188 338.5 -197.0Q314 -206 267 -215Q186 -229 140.0 -249.5Q94 -270 75.5 -301.0Q57 -332 57 -378Q57 -452 114.5 -499.0Q172 -546 283 -546Q360 -546 409.5 -521.5Q459 -497 484.5 -456.5Q510 -416 514 -366L384 -360Q382 -398 358.0 -423.0Q334 -448 281 -448Q236 -448 212.5 -430.0Q189 -412 189 -382Q189 -350 211.5 -334.5Q234 -319 294 -309Q376 -297 424.0 -276.0Q472 -255 492.5 -223.5Q513 -192 513 -148Q513 -71 451.5 -29.5Q390 12 287 12ZM802.0 0Q722.0 0 684.5 -36.5Q647.0 -73 647.0 -153V-435H563.0V-534H647.0V-659H775.0V-534H916.0V-435H775.0V-165Q775.0 -127 791.5 -113.0Q808.0 -99 841.0 -99H916.0V0ZM1135.0 12Q1051.0 12 1000.0 -26.0Q949.0 -64 949.0 -134Q949.0 -203 992.0 -242.0Q1035.0 -281 1123.0 -298L1300.0 -333Q1300.0 -447 1197.0 -447Q1151.0 -447 1124.0 -425.5Q1097.0 -404 1088.0 -364L958.0 -370Q974.0 -454 1036.0 -500.0Q1098.0 -546 1197.0 -546Q1311.0 -546 1369.5 -488.5Q1428.0 -431 1428.0 -324V-130Q1428.0 -109 1435.5 -101.0Q1443.0 -93 1458.0 -93H1475.0V0Q1458.0 4 1428.0 4Q1385.0 4 1355.0 -14.0Q1325.0 -32 1317.0 -81V-82Q1297.0 -40 1248.5 -14.0Q1200.0 12 1135.0 12ZM1161.0 -81Q1225.0 -81 1262.5 -118.0Q1300.0 -155 1300.0 -216V-246L1162.0 -218Q1119.0 -209 1100.5 -191.5Q1082.0 -174 1082.0 -146Q1082.0 -81 1161.0 -81ZM1739.0 0Q1659.0 0 1621.5 -36.5Q1584.0 -73 1584.0 -153V-435H1500.0V-534H1584.0V-659H1712.0V-534H1853.0V-435H1712.0V-165Q1712.0 -127 1728.5 -113.0Q1745.0 -99 1778.0 -99H1853.0V0ZM2072.0 12Q1988.0 12 1937.0 -26.0Q1886.0 -64 1886.0 -134Q1886.0 -203 1929.0 -242.0Q1972.0 -281 2060.0 -298L2237.0 -333Q2237.0 -447 2134.0 -447Q2088.0 -447 2061.0 -425.5Q2034.0 -404 2025.0 -364L1895.0 -370Q1911.0 -454 1973.0 -500.0Q2035.0 -546 2134.0 -546Q2248.0 -546 2306.5 -488.5Q2365.0 -431 2365.0 -324V-130Q2365.0 -109 2372.5 -101.0Q2380.0 -93 2395.0 -93H2412.0V0Q2395.0 4 2365.0 4Q2322.0 4 2292.0 -14.0Q2262.0 -32 2254.0 -81V-82Q2234.0 -40 2185.5 -14.0Q2137.0 12 2072.0 12ZM2098.0 -81Q2162.0 -81 2199.5 -118.0Q2237.0 -155 2237.0 -216V-246L2099.0 -218Q2056.0 -209 2037.5 -191.5Q2019.0 -174 2019.0 -146Q2019.0 -81 2098.0 -81ZM2749.0 12Q2693.0 12 2651.0 -12.0Q2609.0 -36 2587.0 -79L2584.0 0H2462.0V-710H2590.0V-458Q2611.0 -494 2652.5 -520.0Q2694.0 -546 2749.0 -546Q2818.0 -546 2868.5 -511.5Q2919.0 -477 2946.5 -414.5Q2974.0 -352 2974.0 -267Q2974.0 -182 2946.5 -119.5Q2919.0 -57 2868.5 -22.5Q2818.0 12 2749.0 12ZM2720.0 -92Q2775.0 -92 2808.0 -138.5Q2841.0 -185 2841.0 -267Q2841.0 -350 2808.5 -396.0Q2776.0 -442 2721.0 -442Q2659.0 -442 2624.5 -396.0Q2590.0 -350 2590.0 -267Q2590.0 -185 2624.5 -138.5Q2659.0 -92 2720.0 -92ZM3176.0 0Q3117.0 0 3082.5 -30.0Q3048.0 -60 3048.0 -126V-710H3176.0V-139Q3176.0 -99 3216.0 -99H3255.0V0ZM3541.0 12Q3461.0 12 3402.0 -22.5Q3343.0 -57 3311.0 -120.0Q3279.0 -183 3279.0 -267Q3279.0 -351 3311.0 -414.0Q3343.0 -477 3401.5 -511.5Q3460.0 -546 3538.0 -546Q3614.0 -546 3671.0 -512.0Q3728.0 -478 3759.5 -414.0Q3791.0 -350 3791.0 -260V-231H3412.0Q3415.0 -161 3450.0 -125.5Q3485.0 -90 3542.0 -90Q3629.0 -90 3653.0 -164L3784.0 -156Q3762.0 -78 3697.5 -33.0Q3633.0 12 3541.0 12ZM3412.0 -317H3659.0Q3654.0 -382 3621.5 -413.5Q3589.0 -445 3538.0 -445Q3486.0 -445 3453.0 -412.0Q3420.0 -379 3412.0 -317Z" fill="currentColor"/></svg></span><span>Solana source-of-funds proof</span><a href="#docs">Docs</a><a href="#reviewer">Sample statement</a><a href="#connect">Launch app</a><span style="flex:1"></span><span>Prices by CoinGecko · Built for the Long Tail hackathon</span></div></footer>
+<footer id="foot" hidden><div class="wrap"><span class="logo" style="color:var(--ink)"><svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0d1017"/><path d="M27 14 H20 A5 5 0 0 0 20 24 H28 A5 5 0 0 1 28 34 H15.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.2" cy="14" r="3.4" fill="#2742ff"/></svg><svg height="20" viewBox="0 -32.5 161.9 33.5" aria-hidden="true"><path transform="scale(0.042)" d="M287 12Q165 12 105.0 -39.0Q45 -90 39 -168L170 -174Q177 -132 203.5 -109.0Q230 -86 288 -86Q333 -86 356.5 -100.5Q380 -115 380 -146Q380 -164 371.5 -176.0Q363 -188 338.5 -197.0Q314 -206 267 -215Q186 -229 140.0 -249.5Q94 -270 75.5 -301.0Q57 -332 57 -378Q57 -452 114.5 -499.0Q172 -546 283 -546Q360 -546 409.5 -521.5Q459 -497 484.5 -456.5Q510 -416 514 -366L384 -360Q382 -398 358.0 -423.0Q334 -448 281 -448Q236 -448 212.5 -430.0Q189 -412 189 -382Q189 -350 211.5 -334.5Q234 -319 294 -309Q376 -297 424.0 -276.0Q472 -255 492.5 -223.5Q513 -192 513 -148Q513 -71 451.5 -29.5Q390 12 287 12ZM802.0 0Q722.0 0 684.5 -36.5Q647.0 -73 647.0 -153V-435H563.0V-534H647.0V-659H775.0V-534H916.0V-435H775.0V-165Q775.0 -127 791.5 -113.0Q808.0 -99 841.0 -99H916.0V0ZM1135.0 12Q1051.0 12 1000.0 -26.0Q949.0 -64 949.0 -134Q949.0 -203 992.0 -242.0Q1035.0 -281 1123.0 -298L1300.0 -333Q1300.0 -447 1197.0 -447Q1151.0 -447 1124.0 -425.5Q1097.0 -404 1088.0 -364L958.0 -370Q974.0 -454 1036.0 -500.0Q1098.0 -546 1197.0 -546Q1311.0 -546 1369.5 -488.5Q1428.0 -431 1428.0 -324V-130Q1428.0 -109 1435.5 -101.0Q1443.0 -93 1458.0 -93H1475.0V0Q1458.0 4 1428.0 4Q1385.0 4 1355.0 -14.0Q1325.0 -32 1317.0 -81V-82Q1297.0 -40 1248.5 -14.0Q1200.0 12 1135.0 12ZM1161.0 -81Q1225.0 -81 1262.5 -118.0Q1300.0 -155 1300.0 -216V-246L1162.0 -218Q1119.0 -209 1100.5 -191.5Q1082.0 -174 1082.0 -146Q1082.0 -81 1161.0 -81ZM1739.0 0Q1659.0 0 1621.5 -36.5Q1584.0 -73 1584.0 -153V-435H1500.0V-534H1584.0V-659H1712.0V-534H1853.0V-435H1712.0V-165Q1712.0 -127 1728.5 -113.0Q1745.0 -99 1778.0 -99H1853.0V0ZM2072.0 12Q1988.0 12 1937.0 -26.0Q1886.0 -64 1886.0 -134Q1886.0 -203 1929.0 -242.0Q1972.0 -281 2060.0 -298L2237.0 -333Q2237.0 -447 2134.0 -447Q2088.0 -447 2061.0 -425.5Q2034.0 -404 2025.0 -364L1895.0 -370Q1911.0 -454 1973.0 -500.0Q2035.0 -546 2134.0 -546Q2248.0 -546 2306.5 -488.5Q2365.0 -431 2365.0 -324V-130Q2365.0 -109 2372.5 -101.0Q2380.0 -93 2395.0 -93H2412.0V0Q2395.0 4 2365.0 4Q2322.0 4 2292.0 -14.0Q2262.0 -32 2254.0 -81V-82Q2234.0 -40 2185.5 -14.0Q2137.0 12 2072.0 12ZM2098.0 -81Q2162.0 -81 2199.5 -118.0Q2237.0 -155 2237.0 -216V-246L2099.0 -218Q2056.0 -209 2037.5 -191.5Q2019.0 -174 2019.0 -146Q2019.0 -81 2098.0 -81ZM2749.0 12Q2693.0 12 2651.0 -12.0Q2609.0 -36 2587.0 -79L2584.0 0H2462.0V-710H2590.0V-458Q2611.0 -494 2652.5 -520.0Q2694.0 -546 2749.0 -546Q2818.0 -546 2868.5 -511.5Q2919.0 -477 2946.5 -414.5Q2974.0 -352 2974.0 -267Q2974.0 -182 2946.5 -119.5Q2919.0 -57 2868.5 -22.5Q2818.0 12 2749.0 12ZM2720.0 -92Q2775.0 -92 2808.0 -138.5Q2841.0 -185 2841.0 -267Q2841.0 -350 2808.5 -396.0Q2776.0 -442 2721.0 -442Q2659.0 -442 2624.5 -396.0Q2590.0 -350 2590.0 -267Q2590.0 -185 2624.5 -138.5Q2659.0 -92 2720.0 -92ZM3176.0 0Q3117.0 0 3082.5 -30.0Q3048.0 -60 3048.0 -126V-710H3176.0V-139Q3176.0 -99 3216.0 -99H3255.0V0ZM3541.0 12Q3461.0 12 3402.0 -22.5Q3343.0 -57 3311.0 -120.0Q3279.0 -183 3279.0 -267Q3279.0 -351 3311.0 -414.0Q3343.0 -477 3401.5 -511.5Q3460.0 -546 3538.0 -546Q3614.0 -546 3671.0 -512.0Q3728.0 -478 3759.5 -414.0Q3791.0 -350 3791.0 -260V-231H3412.0Q3415.0 -161 3450.0 -125.5Q3485.0 -90 3542.0 -90Q3629.0 -90 3653.0 -164L3784.0 -156Q3762.0 -78 3697.5 -33.0Q3633.0 12 3541.0 12ZM3412.0 -317H3659.0Q3654.0 -382 3621.5 -413.5Q3589.0 -445 3538.0 -445Q3486.0 -445 3453.0 -412.0Q3420.0 -379 3412.0 -317Z" fill="currentColor"/></svg></span><span>Solana income simulations and proof</span><a href="#docs">Docs</a><a href="#reviewer">Sample statement</a><a href="#connect">Launch app</a><span style="flex:1"></span><span>Prices by CoinGecko · Built for the Long Tail hackathon</span></div></footer>
 
 <nav class="tabbar" id="tabbar" aria-label="App">
 <a href="#workspace" data-r="workspace"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Home</a>
@@ -996,7 +1192,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
 <script src="/wallet.js"></script>
 <script src="/quick-preview/preview.js" defer></script>
 <script src="/account.js"></script>
@@ -1059,7 +1255,7 @@ const R=[
  {id:'r7',date:'2026-09-12',time:'08:40:12',asset:'SOL',amt:40,price:139.85,from:'8gRt…L3dg (your Ledger)',sender:'Own wallet (Ledger)',payer:null,sev:'chain',purpose:'own',count:false,mech:'System transfer',sig:'2PzLm9…Wd8k',recs:[['chain','Control proven for both wallets']],trail:[['Your Ledger wallet','chain'],['Your wallet','chain']],stop:null},
  {id:'r8',date:'2026-09-18',time:'11:15:09',asset:'USDC',amt:1150,price:1,from:'PoOLpy…v9Xe',sender:'Kestrel Agency',payer:'kestrel',sev:'decl',purpose:'client',count:true,open:true,mech:'SPL transfer',sig:'5nRw3c…Qa4t',recs:[['decl','Applicant note: invoice KA-77 paid via agency payout']],trail:[['Unknown origin','warn'],['Pooled payout wallet','warn'],['Your wallet','chain']],stop:'Tracing stops at a pooled payout wallet that pays many recipients. The exact funding origin is unresolved.'},
  {id:'r9',date:'2026-09-24',time:'19:30:44',asset:'ORBT',amt:12000,price:null,from:'OrbDrp…5mQz',sender:'Orbit airdrop distributor',payer:null,sev:'decl',purpose:'reward',count:false,open:true,mech:'SPL transfer',sig:'3uYc6t…Rr9b',recs:[],trail:[['Orbit distributor','decl'],['Your wallet','chain']],stop:null},
- {id:'r10',date:'2026-09-27',time:'13:05:27',asset:'SOL → USDC',amt:10,price:null,conv:'10 SOL to 1,402.10 USDC',from:'Your wallet (Jupiter route)',sender:'Swap',payer:null,sev:'chain',purpose:'swap',count:false,mech:'Swap',sig:'4Ln8Ws…Jk2v',recs:[['chain','Asset conversion, not new funds']],trail:[['Your wallet','chain'],['Your wallet','chain']],stop:null},
+ {id:'r10',date:'2026-09-27',time:'13:05:27',asset:'SOL → USDC',amt:10,usdcReceived:1402.10,price:null,conv:'10 SOL to 1,402.10 USDC',from:'Your wallet (Jupiter route)',sender:'Swap',payer:null,sev:'chain',purpose:'swap',count:false,mech:'Swap',sig:'4Ln8Ws…Jk2v',recs:[['chain','Asset conversion, not new funds']],trail:[['Your wallet','chain'],['Your wallet','chain']],stop:null},
  {id:'r11',date:'2026-09-29',time:'12:10:00',asset:'USDC',amt:300,price:1,from:'GiftD…2Hvu',sender:'Amara Okafor',payer:null,sev:'decl',purpose:'gift',count:false,mech:'SPL transfer',sig:'gift…sample',recs:[['doc','Fictional signed gift declaration']],note:'Applicant declares a gift from their sister for relocation.',trail:[['Declared donor','decl'],['Your wallet','chain']],stop:null}
 ];
 const P={
@@ -1068,13 +1264,68 @@ const P={
  lumen:{name:'Lumen Grants DAO',addr:'LumNtr…G7ra',ev:'doc',evt:'Public treasury listing',past:true,future:true,col:'#0f8a5f'},
  kestrel:{name:'Kestrel Agency',addr:'PoOLpy…v9Xe (shared payout)',ev:'decl',evt:'Identified by applicant',past:false,future:false,col:'#e5481b',shared:true}
 };
+const sampleSolQuotes=[['2026-09-12',139.85],['2026-09-15',153],['2026-09-18',135],['2026-09-21',146],['2026-09-24',159],['2026-09-27',155]];
+function startTour(){
+  const receipt=R.find(r=>r.id==='r6');
+  const scene=$('#tourScene'),back=$('#tourBack'),next=$('#tourNext');
+  const checkpoints=[['18 Sep',sampleSolQuotes.find(([date])=>date==='2026-09-18')[1]],['1 Oct',171]];
+  let share=70,point=0;
+  function step(index){
+    const income=periodRows().filter(inEarnings);
+    const included=income.includes(receipt);
+    $('#tourProgress').textContent='Zek’s story · '+(index+1)+' of 3 · Fictional demo';
+    $$('#v-tour .track i').forEach((bar,i)=>bar.classList.toggle('done',i<=index));
+    const title=$('#tourTitle');
+    title.textContent=['Zek gets paid in SOL.','Same income. Different outcomes.','What can Zek prove?'][index];
+    back.textContent=index?'Back':'Explore freely';
+    back.onclick=()=>{if(index)step(index-1);else location.hash='workspace'};
+    next.textContent=['Compare strategies →','See income proof →','Open income statement →'][index];
+    next.onclick=()=>{
+      if(index<2)return step(index+1);
+      S.tpl='income';
+      location.hash='statements';
+    };
+    const intro=$('#tourIntro');
+    if(index===0){
+      intro.textContent='Zek is a freelance designer. On 9 September, Northwind Labs pays Zek for a project. How risky is holding SOL, and how can Zek document this income for a landlord?';
+      scene.innerHTML='<div class="line"><b>Northwind Labs</b><span>9 Sep 2026 · Solana</span></div><strong class="figure">'+receipt.amt+' SOL</strong>Worth '+usd(receipt.usd)+' at '+usd(receipt.price)+' per SOL.<p class="rule">The transfer shows how much arrived. Zek adds the client name and purpose. In a live wallet, Statable looks up the historical price through CoinGecko.</p>';
+    }else if(index===1){
+      intro.textContent='Try converting part of this payment to USDC on payday. Compare the dip on 18 September with the recovery at quarter close.';
+      scene.innerHTML='<div class="choice"><button class="btn" id="tourDip">18 Sep · Dip</button><button class="btn" id="tourClose">1 Oct · Close</button></div><p id="tourQuote"></p><output class="figure" id="tourValue" for="tourSlider"></output><p id="tourDifference"></p><label class="rule line" for="tourSlider">Convert to USDC on payday <b id="tourShare"></b></label><input id="tourSlider" type="range" min="0" max="100" value="'+share+'"><p class="small">Fictional prices. Assumes $1 per USDC and no fees, taxes or spending.</p>';
+      const slider=$('#tourSlider');
+      function update(){
+        const [day,price]=checkpoints[point];
+        const {held,mixed}=compareIncome([receipt],price,share);
+        const delta=Math.round((mixed-held)*100);
+        $('#tourDip').setAttribute('aria-pressed',String(!point));
+        $('#tourClose').setAttribute('aria-pressed',String(!!point));
+        $('#tourQuote').textContent=day+' · SOL at '+usd(price)+' · Holding all SOL gives '+usd(held);
+        $('#tourValue').textContent=usd(mixed);
+        $('#tourDifference').textContent=delta?usd(Math.abs(delta)/100)+(delta>0?' more':' less')+' than holding all SOL.':'Same value as holding all SOL.';
+        $('#tourShare').textContent=share+'%';
+      }
+      slider.oninput=()=>{share=Number(slider.value);update()};
+      $('#tourDip').onclick=()=>{point=0;update()};
+      $('#tourClose').onclick=()=>{point=1;update()};
+      update();
+    }else{
+      intro.textContent='The statement uses receipt-day values. Moving the slider never changes the amount Zek can document.';
+      scene.innerHTML='<div class="line"><b>Income Statement</b><span>Q3 2026 · Fictional preview</span></div><strong class="figure">'+(income.some(r=>r.usd!=null)?usd(sum(income)):'—')+'</strong><p>'+income.length+' reviewed payments · USD</p>'+
+        income.map(r=>'<div class="line rule"><span>'+esc(r.sender)+' · '+esc(r.date)+'</span><b>'+usd(r.usd)+'</b></div>').join('')+
+        '<p class="rule">'+(included?'The SOL payment contributes '+usd(receipt.usd)+' at receipt.':'The SOL payment is excluded under the current review settings.')+' Hypothetical gains stay out of the statement.</p>';
+    }
+    title.focus({preventScroll:true});
+    window.scrollTo(0,0);
+  }
+  step(0);
+}
 /* END DEMO FIXTURES */
 const S={tpl:'income',wallets:[],signed:false,links:[],imported:false,wstep:0};
 let profileSourceRows=[],profileSourceOwner=null,profileSourcePending=null;
 R.forEach(r=>r.usd=r.price==null?null:+(r.amt*r.price).toFixed(2));
 
 const periodRows=()=>liveProof?R.filter(r=>r.date>=$('#dFrom').value&&r.date<=$('#dTo').value):R;
-const earn=()=>periodRows().filter(r=>r.count&&EARN.has(r.purpose)&&r.usd!=null);
+const earn=()=>periodRows().filter(r=>inEarnings(r)&&r.usd!=null);
 const ext=()=>periodRows().filter(r=>!['own','swap','lp_return'].includes(r.purpose)&&r.usd!=null);
 const sum=a=>a.reduce((s,r)=>s+r.usd,0);
 const openN=()=>R.filter(r=>r.open).length;
@@ -1085,13 +1336,14 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 
 /* ---------- router ---------- */
 const APP=['workspace','connect','receipts','payers','statements'];
-const ROUTES=['home','docs','reviewer',...(!DEMO?['onboarding','quick-preview']:[]),...APP];
+const ROUTES=['home','docs','reviewer',...(!DEMO?['onboarding','quick-preview']:['tour']),...APP];
 let onboardingMode='signup',accountReady=false;
+let currentView=null;
 function show(name){
   if(name.startsWith('reviewer?'))name='reviewer';
   if(!ROUTES.includes(name))name='home';
   if(!DEMO&&!liveProof&&name==='reviewer')name='statements';
-  const bar=$('#bar');bar.style.opacity=1;bar.style.width='70%';
+  const first=currentView===null;
   const go=()=>{
     $$('.view').forEach(v=>v.classList.toggle('on',v.dataset.view===name));
     const inApp=APP.includes(name);
@@ -1100,12 +1352,14 @@ function show(name){
     $$('#nav a,#mnav a').forEach(a=>{const r=a.dataset.r;a.classList.toggle('on',r===name)});
     $$('#side a,#tabbar a').forEach(a=>a.classList.toggle('on',a.dataset.r===name));document.body.classList.toggle('inapp',inApp);
     $('#top').hidden=$('#foot').hidden=name!=='home';
+    document.body.classList.remove('restoring');
+    currentView=name;
     window.scrollTo(0,0);
     render(name);
-    hero.active(name==='home');
+
   };
-  if(document.startViewTransition&&!RM&&document.querySelector(".view.on, .sv.on"))document.startViewTransition(go);else go();
-  setTimeout(()=>{bar.style.width='100%';setTimeout(()=>{bar.style.opacity=0;setTimeout(()=>bar.style.width=0,300)},200)},120);
+  if(first||RM||!document.startViewTransition)go();
+  else document.startViewTransition(go);
 }
 addEventListener('hashchange',()=>{
   if(location.hash.startsWith('#share=')){
@@ -1115,11 +1369,12 @@ addEventListener('hashchange',()=>{
   else if(document.body.dataset.sharedStatement)location.reload();
   else show(location.hash.slice(1));
 });
-addEventListener('scroll',()=>$('#top').classList.toggle('sc',scrollY>8),{passive:true});
+addEventListener('scroll',()=>$('#top')?.classList.toggle('sc',scrollY>8),{passive:true});
 
 function render(n){
   sideWal();$('#ctOpen').textContent=openN();$('#tbOpen').textContent=openN();$('#tbOpen').style.display=openN()?'':'none';
   if(n==='home')homeStmts();
+  if(DEMO&&n==='tour')startTour();
   if(n==='onboarding')renderOnboarding();
   if(n==='workspace')workspace();
   if(n==='connect')wiz();
@@ -1383,7 +1638,7 @@ $('#walletSignOut').onclick=async()=>{
 };
 
 function sideWal(){
-  $('#sideWal').innerHTML=S.signed?`<b>${S.wallets.length} wallet${S.wallets.length>1?'s':''} proven</b><p class="mono faint" style="margin-top:4px">${S.wallets.map(w=>esc(w.a)).join('<br>')}</p>`:`<b>No wallet proven</b><p class="faint" style="margin:4px 0 8px">Demo data is shown until you sign.</p><a class="btn sm blue" href="#connect" style="color:#fff;background:var(--blue);min-height:36px">Connect</a>`;
+  $('#sideWal').innerHTML=S.signed?`<b>${S.wallets.length} wallet${S.wallets.length>1?'s':''} proven</b><p class="mono faint" style="margin-top:4px">${S.wallets.map(w=>esc(w.a)).join('<br>')}</p>`:`<b>Demo mode</b><p class="faint" style="margin:4px 0 8px">Fictional workspace. No signature needed.</p><a class="btn sm blue" href="#connect" style="color:#fff;background:var(--blue);min-height:36px">Connect</a>`;
   if(!DEMO&&!liveProof)$('#sideWal').innerHTML='<b>No wallet connected</b><p class="faint">Connect Phantom to view live balances.</p><a class="btn sm blue" href="#connect">Connect wallet</a>';
   if(liveProof){
     const signOut=document.createElement('button');signOut.className='btn sm';signOut.textContent='Sign out';
@@ -1400,16 +1655,16 @@ function homeStmts(){
   }
   const e=sum(earn()),x=sum(ext());
   $('#homeStmts').innerHTML=`
-  <div class="card stmt"><span class="chip ev-chain"><i></i>MVP</span><div class="tot num">${usd(e)}</div><p class="muted">Freelance Proof · reviewed freelance earnings, Q3 2026</p><ul>${earn().map(r=>`<li><span>${esc(r.sender)}</span><span class="num">${usd(r.usd)}</span></li>`).join('')}</ul></div>
-  <div class="card stmt"><span class="chip ev-chain"><i></i>MVP</span><div class="tot num">${usd(x)}</div><p class="muted">Full Source-of-Funds · all priced external receipts, Q3 2026</p><ul><li><span>Freelance earnings</span><span class="num">${usd(e)}</span></li><li><span>Grant · Lumen Grants DAO</span><span class="num">${usd(5000)}</span></li><li><span>Reimbursement · Acme Studio</span><span class="num">${usd(320)}</span></li><li><span>Gift · Amara Okafor</span><span class="num">${usd(300)}</span></li><li><span>Own-wallet transfer, swap, unpriced reward</span><span class="faint">shown, not totaled</span></li></ul></div>`;
-  $('#homeRecon').innerHTML=`<b>Why the totals differ</b><span class="muted">${usd(x)} external receipts</span><span class="muted">minus ${usd(5000)} grant</span><span class="muted">minus ${usd(320)} reimbursement</span><span><b class="num">= ${usd(e)}</b> freelance earnings</span><span class="sample" style="flex-basis:100%">Sample data from the demo workspace.</span>`;
+  <div class="card stmt"><span class="chip ev-chain"><i></i>Available</span><div class="tot num">${usd(e)}</div><p class="muted">Freelance Proof · reviewed freelance earnings, Q3 2026</p><ul>${earn().map(r=>`<li><span>${esc(r.sender)}</span><span class="num">${usd(r.usd)}</span></li>`).join('')}</ul></div>
+  <div class="card stmt"><span class="chip ev-chain"><i></i>Available</span><div class="tot num">${usd(x)}</div><p class="muted">Full Source-of-Funds · all priced external receipts, Q3 2026</p><ul><li><span>Freelance earnings</span><span class="num">${usd(e)}</span></li><li><span>Grant · Lumen Grants DAO</span><span class="num">${usd(5000)}</span></li><li><span>Reimbursement · Acme Studio</span><span class="num">${usd(320)}</span></li><li><span>Gift · Amara Okafor</span><span class="num">${usd(300)}</span></li><li><span>Own-wallet transfer, swap, unpriced reward</span><span class="faint">shown, not totaled</span></li></ul></div>`;
+  $('#homeRecon').innerHTML=`<b>Why the totals differ</b><span class="muted">${usd(x)} external receipts</span><span class="muted">minus ${usd(x-e)} outside reviewed earnings</span><span><b class="num">= ${usd(e)}</b> freelance earnings</span><span class="sample" style="flex-basis:100%">Sample data from the demo workspace.</span>`;
 }
 const STEPS=[
  ['Prove wallet control','Sign a message with Phantom. It proves control of the address at signing, not legal identity.',`<h4>Signature request</h4><div class="sigbox">Statable wallet control proof<br>Wallet: 9WzDXwBb…AWWM<br>Nonce: 4f1c9a07e2b1<br>Issued at: 2026-12-04T07:12:09Z</div><div class="mini" style="margin-top:14px"><div class="mrow">Phantom<span class="chip ev-chain" style="margin-left:auto"><i></i>Signed</span></div><div class="mrow">Ledger 8gRt…L3dg<span class="chip ev-chain" style="margin-left:auto"><i></i>Signed</span></div></div>`],
  ['Choose period and currency','Pick the wallets and dates for this application. Original token amounts stay next to their historical value.',`<h4>Reporting settings</h4><div class="mini"><div class="mrow">Period<span class="num">1 Jul to 30 Sep 2026</span></div><div class="mrow">Currency<span class="num">USD</span></div><div class="mrow">Prices<span class="num">CoinGecko, daily</span></div><div class="mrow">Wallets<span class="num">2 proven</span></div></div>`],
- ['Review receipts','Correct sender and purpose independently, attach records, confirm what counts toward earnings.',`<h4>10 receipts</h4><div class="mini"><div class="mrow">Acme Studio<span class="chip ev-decl"><i></i>Recurring</span><span class="num">2,400 USDC</span></div><div class="mrow">Acme Studio<span class="chip ev-doc"><i></i>Reimbursement</span><span class="num">320 USDC</span></div><div class="mrow">Northwind Labs<span class="chip ev-doc"><i></i>Client</span><span class="num">18 SOL</span></div><div class="mrow">Orbit airdrop<span class="chip ev-warn"><i></i>Unpriced</span><span class="num">12,000 ORBT</span></div></div>`],
+ ['Review receipts','Correct sender and purpose independently, attach records, confirm what counts toward earnings.',`<h4>11 receipts</h4><div class="mini"><div class="mrow">Acme Studio<span class="chip ev-decl"><i></i>Recurring</span><span class="num">2,400 USDC</span></div><div class="mrow">Acme Studio<span class="chip ev-doc"><i></i>Reimbursement</span><span class="num">320 USDC</span></div><div class="mrow">Northwind Labs<span class="chip ev-doc"><i></i>Client</span><span class="num">18 SOL</span></div><div class="mrow">Orbit airdrop<span class="chip ev-warn"><i></i>Unpriced</span><span class="num">12,000 ORBT</span></div></div>`],
  ['Inspect the source','See the direct sender, the attribution, and the upstream trail up to the point where tracing stops.',`<h4>Kestrel Agency · 1,150 USDC</h4><div class="trail" style="margin:20px 0"><span class="tn stop">Unknown origin</span><span class="tl dash"></span><span class="tn stop">Pooled payout</span><span class="tl"></span><span class="tn">Your wallet</span></div><div class="note">Tracing stops at a pooled payout wallet. The exact funding origin is unresolved, and the reviewer sees that.</div>`],
- ['Generate a statement','Preview exactly what the reviewer will see. Export a PDF or share an expiring reviewer link.',`<h4>Freelance Proof · Q3 2026</h4><div style="font-size:38px;font-weight:600;letter-spacing:-.03em" class="num">$10,911.40</div><div class="mini" style="margin-top:14px"><div class="mrow">5 receipts counted<span class="num">USD</span></div><div class="mrow">5 receipts excluded, with reasons</div><div class="mrow" style="border-color:var(--blue);color:var(--blue)">Reviewer link · expires in 14 days</div></div>`]];
+ ['Generate a statement','Preview exactly what the reviewer will see. Export a PDF or share an expiring reviewer link.',`<h4>Freelance Proof · Q3 2026</h4><div style="font-size:38px;font-weight:600;letter-spacing:-.03em" class="num">$9,761.40</div><div class="mini" style="margin-top:14px"><div class="mrow">4 receipts counted<span class="num">USD</span></div><div class="mrow">7 receipts excluded, with reasons</div><div class="mrow" style="border-color:var(--blue);color:var(--blue)">Reviewer link · expires in 14 days</div></div>`]];
 function howInit(){
   $('#steps').insertAdjacentHTML('beforeend',STEPS.map((s,i)=>`<div class="step" data-i="${i}" tabindex="0"><span class="n">${i+1}</span><div><h3>${s[0]}</h3><p>${s[1]}</p></div></div>`).join(''));
   $('#stage').innerHTML=STEPS.map((s,i)=>`<div class="scr" data-i="${i}">${s[2]}</div>`).join('');
@@ -1421,19 +1676,351 @@ function howInit(){
 }
 
 /* ---------- workspace ---------- */
-function incomeOverview(){
-  if(DEMO||!liveProof)return;
-  const rows=periodRows();
-  const incoming=rows.filter(r=>!['own','swap','lp_return'].includes(r.purpose));
+let activeComparison=null;
+function refreshComparison(){
+  if(!activeComparison)return;
+  const {rows,date,price,version}=activeComparison;
+  if(version!==simulationVersion)return;
+  const box=$('#observedSales');
+  const sol=rows.filter(r=>r.asset==='SOL');
+  let result;
+  if(DEMO){
+    const paid=sol.reduce((total,r)=>total+r.amt,0);
+    const swap=R.find(r=>r.id==='r10');
+    const allocated=Math.min(swap.amt,paid);
+    const proceeds=swap.usdcReceived*(allocated/swap.amt);
+    result={remaining:paid-allocated,proceeds,sales:[{day:swap.date,sol:allocated,amount:proceeds}]};
+  }else{
+    const p=portfolioState;
+    if(!p||p.address!==liveProof?.address||p.busy){
+      box.textContent='Checking wallet activity for SOL sales…';return;
+    }
+    if(p.partial||p.sources.some(s=>!s.done)||!p.sources.length||p.to<date||sol.some(r=>r.date<p.from)){
+      box.textContent='Incomplete wallet history. Refresh or load older activity under Wallet overview to compare sales.';return;
+    }
+    result=incomeSales(sol,[...p.entries.values()],date);
+  }
+  if(result.gap){box.textContent=result.gap;return}
+  const {remaining,proceeds,sales}=result;
+  const share=Number($('#simShare').value);
+  const {mixed}=compareIncome(rows,price,share);
+  const estimated=sum(rows.filter(r=>r.asset==='USDC'))+remaining*price+proceeds;
+  const delta=Math.round(estimated*100)-Math.round(mixed*100);
+  const difference=usd(Math.abs(delta)/100)+(delta>0?' below':' above');
+  box.textContent=(DEMO?'Fictional example · ':'')+usd(estimated)+' estimated at close · '+remaining.toLocaleString('en-US',{maximumFractionDigits:9})+' SOL retained · '+usd(proceeds)+' in allocated proceeds. '+
+    'Converting '+share+'% on payday would finish '+(delta===0?'at the same value.':difference+' this estimate.')+
+    (sales.length?' '+sales.length+(sales.length===1?' matched sale.':' matched sales.'):' No matching SOL sale observed.');
+  for(const sale of sales){
+    const line=document.createElement('div');
+    line.className='small muted';
+    line.textContent=sale.day+' · '+sale.sol.toLocaleString('en-US',{maximumFractionDigits:9})+' SOL → '+sale.amount.toLocaleString('en-US',{maximumFractionDigits:6})+' USDC allocated';
+    box.append(line);
+  }
+}
+function compareIncome(rows,price,share){
+  const sol=rows.filter(r=>r.asset==='SOL');
+  const stable=sum(rows.filter(r=>r.asset==='USDC'));
+  const held=sol.reduce((total,r)=>total+r.amt*price,stable);
+  const converted=stable+sum(sol);
+  return {held,converted,mixed:held+(converted-held)*share/100};
+}
+let simulationVersion=0;
+async function simulation(){
+  const version=++simulationVersion;
+  const panel=$('#simulation'),scope=$('#simScope'),controls=$('#simControls');
+  panel.hidden=!DEMO&&!liveProof;
+  controls.hidden=true;
+  if(panel.hidden)return;
+  const reviewed=periodRows().filter(inEarnings);
+  const end=DEMO?'2026-09-30':$('#dTo').value;
+  const close=Date.parse(end+'T00:00:00Z')+86400000;
+  if(!Number.isFinite(close)){scope.textContent='Choose an end date to compare strategies.';return}
+  const date=new Date(DEMO?close:Math.min(close,Date.now())).toISOString().slice(0,10);
+  const rows=reviewed.filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&r.date<date&&r.amt>0&&Number.isFinite(r.usd)&&(r.usd>0||r.price>0)&&(
+    DEMO?['SOL','USDC'].includes(r.asset):
+    (r.asset==='SOL'&&r.facts?.lamports>0&&!r.facts.mint)||
+    (r.asset==='USDC'&&r.facts?.mint==='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v')
+  ));
+  const summary=period()+' · '+rows.length+' of '+reviewed.length+' reviewed income receipts included (priced SOL and USDC, completed UTC days only). ';
+  $('#simReview').onclick=()=>{if(!DEMO)receiptRange={from:$('#dFrom').value,to:$('#dTo').value}};
+  if(!rows.some(r=>r.asset==='SOL')){
+    scope.textContent=summary+'Include a priced SOL payment to compare strategies.';
+    return;
+  }
+  scope.textContent=summary+'Loading closing SOL value…';
+  const quote=DEMO?{price:171}:await api('price',{coin:'solana',date}).catch(()=>null);
+  if(version!==simulationVersion)return;
+  if(!Number.isFinite(quote?.price)||quote.price<=0){
+    scope.textContent=summary+'No closing SOL quote for '+date+'. Try a completed period with historical pricing.';
+    return;
+  }
+  scope.textContent=summary+(DEMO?'Fictional demo':'CoinGecko daily prices')+' · SOL at '+date+' 00:00 UTC was '+usd(quote.price)+'.';
+  const {held,converted}=compareIncome(rows,quote.price,0);
+  const movement=(Math.round(held*100)-Math.round(converted*100))/100;
+  const winner=movement>0?'Holder led':movement<0?'Conservative led':'All strategies tied';
+  $('#closingStory').innerHTML='<strong style="color:#96ffda">'+winner+'</strong> · '+(movement>0?'+':'')+usd(movement)+' change from holding SOL'+
+    '<br>At receipt <b>'+usd(converted)+'</b> &nbsp; → &nbsp; If held at close <b>'+usd(held)+'</b>'+
+    '<br><small>Simulated SOL and USDC income only. Your actual wallet balance may differ.</small>';
+  activeComparison={rows,date,price:quote.price,version};
+  setupReplay(rows,date,quote.price,version);
+  controls.hidden=false;
+}
+function downloadSimulation(share,change){
+  const canvas=document.createElement('canvas');
+  canvas.width=1200;
+  canvas.height=630;
+  const ctx=canvas.getContext('2d');
+  const wash=ctx.createLinearGradient(0,0,1200,630);
+  wash.addColorStop(0,'#101953');
+  wash.addColorStop(1,'#2742ff');
+  ctx.fillStyle=wash;
+  ctx.fillRect(0,0,1200,630);
+  function line(label,y,size,color='#fff'){
+    ctx.fillStyle=color;
+    ctx.font='600 '+size+'px sans-serif';
+    ctx.fillText(label,70,y,1060);
+  }
+  line('Statable     /     '+(DEMO?'FICTIONAL DEMO':'INCOME SIMULATION'),90,32);
+  line('Same income. Different outcomes.',200,58);
+  line((change>0?'+':'')+change.toFixed(2)+'%',365,118,'#a6f6de');
+  line('vs. holding all SOL across reviewed SOL and USDC income',423,32);
+  line('Strategy   ·   Convert '+share+'% of SOL to USDC on receipt',510,36);
+  line('Hypothetical   /   $1 USDC assumed   /   Excludes fees, taxes and spending',578,24,'#d3dcff');
+  const link=document.createElement('a');
+  link.download='statable-recap.png';
+  link.href=canvas.toDataURL('image/png');
+  link.click();
+}
+
+function setupReplay(rows,date,price,version){
+  const modes=[['#simHold',0],['#simBalanced',70],['#simSafe',100],['#simCustom',null]];
+  const slider=$('#simShare'),cursor=$('#simCursor'),graph=$('#simGraph'),load=$('#simLoad');
+  const quotes=new Map();
+  for(const r of rows){
+    if(r.asset==='SOL'&&r.amt>0)quotes.set(r.date,r.price>0?r.price:r.usd/r.amt);
+  }
+  const start=[...quotes.keys()].sort()[0];
+  if(DEMO){
+    for(const [day,value] of sampleSolQuotes){
+      if(day>start&&day<date&&!quotes.has(day))quotes.set(day,value);
+    }
+  }
+  quotes.set(date,price);
+  const span=Date.parse(date)-Date.parse(start);
+  const extra=new Set();
+  for(let i=1;i<=5;i++){
+    const day=new Date(Date.parse(start)+span*i/6).toISOString().slice(0,10);
+    if(!quotes.has(day))extra.add(day);
+  }
+  load.hidden=DEMO||!extra.size;
+  load.disabled=false;
+  let custom=![0,70,100].includes(Number(slider.value)),missing=0;
+  function checkpoints(){
+    const points=[...quotes.keys()].sort().map(day=>{
+      const {held,converted}=compareIncome(rows.filter(r=>r.date<=day),quotes.get(day),0);
+      return {day,x:(Date.parse(day)-Date.parse(start))/span*600,gain:held-converted};
+    });
+    cursor.max=points.length-1;
+    cursor.value=cursor.max;
+    $('#simStart').textContent=start;
+    $('#simEnd').textContent=date;
+    $('#simNote').textContent=points.length+' sampled dates from the first SOL payment. Lines connect observations. '+(missing?missing+' additional prices unavailable.':'');
+    return points;
+  }
+  let points=checkpoints();
+  load.onclick=async()=>{
+    load.disabled=true;
+    $('#simNote').textContent='Loading additional CoinGecko prices…';
+    for(const day of extra){
+      const q=await api('price',{coin:'solana',date:day}).catch(()=>null);
+      if(version!==simulationVersion)return;
+      if(q?.price>0&&Number.isFinite(q.price))quotes.set(day,q.price);
+      else missing++;
+    }
+    load.hidden=true;
+    points=checkpoints();
+    update();
+  };
+  function draw(){
+    const share=Number(slider.value),ratio=1-share/100;
+    const p=points[Number(cursor.value)];
+    const gains=points.map(item=>item.gain);
+    const low=Math.min(0,...gains),high=Math.max(0,...gains);
+    const y=value=>high===low?80:148-136*(value-low)/(high-low);
+    const path=(factor,color,dash)=>'<polyline fill="none" stroke="'+color+'" stroke-width="3" stroke-dasharray="'+dash+'" vector-effect="non-scaling-stroke" points="'+points.map(item=>item.x+','+y(item.gain*factor)).join(' ')+'"/>';
+    graph.innerHTML='<path stroke="#bbc4d7" d="M0 '+y(0)+'H600 M'+p.x+' 0V160"/>'+
+      path(1,'#147765','6 5')+path(ratio,'#2742ff','none')+
+      '<circle cx="'+p.x+'" cy="'+y(p.gain*ratio)+'" r="5" fill="#2742ff"/>';
+    cursor.setAttribute('aria-valuetext',p.day);
+    $('#simReadout').innerHTML='<b>'+p.day+'</b> &nbsp; <span style="color:#147765">┄ Hold '+usd(p.gain)+'</span> &nbsp; <strong style="color:var(--blue)">━ Your strategy '+usd(p.gain*ratio)+'</strong> · Full conversion $0';
+  }
+  cursor.oninput=draw;
+  graph.onpointermove=e=>{
+    const box=graph.getBoundingClientRect(),x=(e.clientX-box.left)*600/box.width;
+    cursor.value=points.reduce((best,item,i)=>Math.abs(item.x-x)<Math.abs(points[best].x-x)?i:best,0);
+    draw();
+  };
+  graph.onpointerdown=graph.onpointermove;
+  for(const [id,value] of modes){
+    $(id).onclick=()=>{
+      custom=value===null;
+      if(custom)slider.focus();
+      else slider.value=value;
+      update();
+    };
+  }
+  function update(){
+    const share=Number(slider.value);
+    const {held,converted,mixed}=compareIncome(rows,price,share);
+    for(const [id,value] of modes)$(id).setAttribute('aria-pressed',String(custom?value===null:value===share));
+    draw();
+    refreshComparison();
+    updateStoryRisk();
+    $('#simDownload').onclick=()=>downloadSimulation(share,(mixed-held)/held*100);
+    const exposure=held-sum(rows.filter(r=>r.asset==='USDC'));
+    const values=[...quotes.values()];
+    const swing=(Math.max(...values)/Math.min(...values)-1)*100;
+    $('#simInsight').textContent='Across '+values.length+' sampled dates, the highest SOL price was '+swing.toFixed(1)+'% above the lowest. At the closing price, a 10% SOL move would change your simulated balance by '+usd(exposure*(100-share)/1000)+' in either direction, compared with '+usd(exposure/10)+' if you held all SOL.';
+    $('#simPercent').textContent=share+'%';
+    $('#simValues').innerHTML=[['Hold all SOL',held],['Convert '+share+'%',mixed],['Convert all SOL',converted]].map(([label,value],i)=>
+      '<div class="card kpi"><div class="l">'+label+'</div><div class="v num" style="overflow-wrap:anywhere;'+(i===1?'color:var(--blue)':'')+'">'+usd(value)+'</div></div>').join('');
+    const delta=Math.round(mixed*100)-Math.round(held*100);
+    $('#simDelta').textContent=delta===0?'Your strategy matches holding.':'Converting '+share+'% would have left you with '+usd(Math.abs(delta)/100)+(delta>0?' more':' less')+' than holding.';
+  }
+  slider.oninput=()=>{custom=true;update()};
+  update();
+}
+function monthlyStory(rows,from,to){
+  const groups=new Map();
+  if(!from||!to||from>to)return null;
+  const monthIndex=s=>Number(s.slice(0,4))*12+Number(s.slice(5,7));
+  const count=monthIndex(to)-monthIndex(from)+1;
+  const included=rows.filter(r=>r.date>=from&&r.date<=to&&inEarnings(r));
+  let cents=0,gaps=0;
+  for(const r of included){
+    const key=r.date.slice(0,7);
+    const entry=groups.get(key)||{key,cents:0,gaps:0};
+    if(Number.isFinite(r.usd)){
+      const value=Math.round(r.usd*100);
+      entry.cents+=value;
+      cents+=value;
+    }else{entry.gaps++;gaps++}
+    groups.set(key,entry);
+  }
+  const months=[...groups.values()].sort((a,b)=>a.key.localeCompare(b.key));
+  const ranked=months.filter(m=>!m.gaps).sort((a,b)=>b.cents-a.cents);
+  return {months,count,active:months.length,priced:included.length-gaps,gaps,total:cents/100,high:ranked[0],low:ranked.at(-1)};
+}
+function storyMarket(){
+  if(!activeComparison||activeComparison.version!==simulationVersion)return null;
+  const {rows,price}=activeComparison;
+  const share=Number($('#simShare').value);
+  const {held,mixed,converted}=compareIncome(rows,price,share);
+  if(!converted)return null;
+  return {share,hold:(held/converted-1)*100,split:(mixed/converted-1)*100};
+}
+function storyPercent(value){
+  const rounded=Math.round(value*100)/100;
+  return (rounded>0?'+':'')+rounded.toFixed(2)+'%';
+}
+function storyExport(story,market){
+  const canvas=document.createElement('canvas');
+  canvas.width=1200;canvas.height=760;
+  const ctx=canvas.getContext('2d');
+  const bg=ctx.createLinearGradient(0,0,1200,760);
+  bg.addColorStop(0,'#101c49');bg.addColorStop(1,'#2645a9');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,1200,760);
+  function line(text,y,size,color='#fff'){
+    ctx.fillStyle=color;ctx.font='600 '+size+'px sans-serif';
+    ctx.fillText(text,68,y,1064);
+  }
+  line('Statable    /    '+(DEMO?'FICTIONAL DEMO':'REVIEWED INCOME'),82,29);
+  line('My Income Story',176,64);
+  const percent=Number((story.active/story.count*100).toFixed(1));
+  line(percent+'% of months with income',284,64,'#96ffda');
+  ctx.fillStyle='#ffffff30';ctx.fillRect(68,326,1064,16);
+  ctx.fillStyle='#96ffda';ctx.fillRect(68,326,1064*story.active/story.count,16);
+  if(market){
+    line('Simulated change from payday to close',430,34);
+    line('Hold SOL   '+storyPercent(market.hold)+'      /      Convert '+market.share+'%   '+storyPercent(market.split),510,42,'#96ffda');
+    line('Priced SOL and USDC only. Assumes a stable peg and no spending or fees.',572,24);
+  }else{
+    line('Based on reviewed payments in my selected period.',465,34);
+  }
+  line('Reviewed records only. Missing activity may affect these results.',686,24,'#dce5ff');
+  const link=document.createElement('a');
+  link.download='statable-income-story.png';
+  link.href=canvas.toDataURL('image/png');
+  link.click();
+}
+function renderStory(rows,from,to){
+  const story=monthlyStory(rows,from,to);
+  const valid=!!story?.active;
+  $('#incomeStory').hidden=false;
+  $('#storySave').hidden=$('#storyPrivacy').hidden=!valid;
+  $('#storyTotal').textContent=story?.priced?usd(story.total):'—';
+  $('#storyBasis').textContent=valid?'Reviewed income at receipt · '+story.gaps+' unpriced · '+period():'Review a payment and include it as income to start your story.';
+  $('#storyFrequency').textContent=valid?'Income in '+story.active+' of '+story.count+' calendar months':'';
+  $('#storyMonths').replaceChildren();
+  $('#storyRange').textContent='';
+  $('#storyRisk').hidden=!valid;
+  if(!valid)return;
+  const label=m=>new Date(m.key+'-01T00:00:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric',timeZone:'UTC'});
+  const peak=Math.max(1,...story.months.map(m=>m.cents));
+  for(const m of story.months){
+    const row=document.createElement('div'),amount=document.createElement('strong');
+    const meter=document.createElement('meter');
+    row.textContent=label(m);
+    amount.textContent=m.gaps?'Incomplete':usd(m.cents/100);
+    row.append(amount);
+    meter.max=peak/100;meter.value=m.cents/100;meter.setAttribute('aria-label',label(m)+' priced income');
+    $('#storyMonths').append(row,meter);
+  }
+  const {high,low}=story;
+  const names=m=>{
+    const matches=story.months.filter(item=>!item.gaps&&item.cents===m.cents);
+    return matches.length>3?matches.length+' months tied':matches.map(label).join(', ');
+  };
+  $('#storyRange').textContent=!high||high===low?'Two fully priced earning months are needed to compare highs and lows.':
+    high.cents===low.cents?'Fully priced earning months were equal.':
+    'Highest · '+names(high)+'   /   Lowest · '+names(low)+(story.gaps?' (fully priced months only)':'');
+  $('#storySave').onclick=()=>storyExport(story,storyMarket());
+  updateStoryRisk();
+}
+function updateStoryRisk(){
+  const m=storyMarket();
+  $('#storyRisk').textContent=m?'Simulated gains or losses on priced SOL and USDC at close. Hold SOL '+storyPercent(m.hold)+' · Convert '+m.share+'% '+storyPercent(m.split)+' · Convert all 0%.':'Strategy results require priced SOL income and a closing quote. See simulations below for availability.';
+}
+function dashboardSummary(rows,from,to){
   const included=rows.filter(inEarnings);
-  const reviewedValue=items=>items.some(r=>r.usd!=null)?usd(sum(items)):'—';
-  const cover=coverageForDates(period());
-  $('#incomeCoverage').textContent=period()+' · USD · '+cover.label+'. '+cover.detail;
-  const metrics=[
-    ['Incoming receipts',reviewedValue(incoming),incoming.length+' external receipts · '+incoming.filter(r=>r.usd==null).length+' unpriced'],
-    ['Reviewed income',reviewedValue(included),included.length+' confirmed receipts · '+included.filter(r=>r.usd==null).length+' unpriced'],
-    ['Needs review',String(rows.filter(r=>r.open).length),'Review purpose and decide what counts'],
+  const priced=included.filter(r=>Number.isFinite(r.usd));
+  const months=new Set(included.map(r=>r.date.slice(0,7))).size;
+  const monthIndex=date=>Number(date.slice(0,4))*12+Number(date.slice(5,7));
+  const count=from&&to&&from<=to?monthIndex(to)-monthIndex(from)+1:0;
+  const pending=rows.filter(r=>r.open).length;
+  const gaps=included.length-priced.length;
+  return [
+    ['Reviewed income',priced.length?usd(sum(priced)):'—',included.length+' included · '+gaps+' unpriced'],
+    ['Income consistency',count?months+' of '+count:'—','Calendar months with reviewed income'],
+    ['Receipt review',rows.length?(rows.length-pending)+' of '+rows.length:'—',pending+' awaiting a decision'],
+    ['Proof readiness',priced.length+' priced',!included.length?'Include reviewed earnings first':gaps?'Check missing prices':pending?'Check outstanding receipts':'Preview your income statement']
   ];
+}
+function incomeOverview(){
+  $('#incomeStory').hidden=!DEMO&&!liveProof;
+  simulation();
+  if(!DEMO&&!liveProof)return;
+  const rows=periodRows();
+  const from=DEMO?'2026-07-01':$('#dFrom').value;
+  const to=DEMO?'2026-09-30':$('#dTo').value;
+  const cover=DEMO?{label:'Fictional sample',detail:''}:coverageForDates(period());
+  $('#incomeCoverage').textContent=period()+' · USD · '+cover.label+(cover.detail?'. '+cover.detail:'');
+  const incoming=rows.filter(r=>!['own','swap','lp_return'].includes(r.purpose));
+  const priced=incoming.filter(r=>Number.isFinite(r.usd));
+  $('#incomeCoverage').textContent+=' · '+incoming.length+' external receipts · '+(priced.length?usd(sum(priced))+' priced':'no priced receipts')+' · '+(incoming.length-priced.length)+' unpriced';
+  renderStory(rows,from,to);
+  const metrics=dashboardSummary(rows,from,to);
+  $('#incomeScan').hidden=DEMO;
   $('#incomeTotals').innerHTML=metrics.map(([label,value,detail])=>`<div class="card kpi"><div class="l">${label}</div><div class="v num">${value}</div><div class="d">${detail}</div></div>`).join('');
   $('#incomeStatementAction').onclick=()=>{S.tpl='income';if(location.hash==='#statements')builder()};
   $('#incomeReview').onclick=()=>{receiptRange={from:$('#dFrom').value,to:$('#dTo').value}};
@@ -1443,20 +2030,14 @@ function workspace(){
   $('#demoWorkspace').hidden=!DEMO;
   $('#walletWelcome').hidden=DEMO||!!liveProof;
   $('#workspaceTitle').textContent=DEMO?'Demo workspace':'Income Overview';
-  $('#incomeOverview').hidden=DEMO||!liveProof;
+  $('#incomeOverview').hidden=!DEMO&&!liveProof;
   incomeOverview();
   $('#workspaceMode').textContent=DEMO?'Fictional sample data · Q3 2026':'Solana mainnet';
   $('#walletOverview').hidden=!liveProof;
   $('#defiOverview').hidden=DEMO||!liveProof;
-  if(liveProof&&!portfolioState)loadPortfolio(true);
+  if(liveProof&&portfolioState?.address!==liveProof.address)loadPortfolio(true);
   if(!DEMO)return;
-  const e=sum(earn()),x=sum(ext()),rev=R.filter(r=>!r.open).length;
-  $('#kpis').innerHTML=[
-    ['Freelance earnings',usd(e),`${earn().length} receipts counted`],
-    ['External receipts',usd(x),'Priced, excluding own wallets and swaps'],
-    ['Reviewed',`${rev} of ${R.length}`,`${openN()} still need a decision`],
-    ['Open questions',String(R.filter(r=>r.stop||r.usd==null&&r.purpose!=='swap').length),'Unresolved origin or missing price']
-  ].map(k=>`<div class="card kpi"><div class="l">${k[0]}</div><div class="v num">${k[1]}</div><div class="d">${k[2]}</div></div>`).join('');
+  const e=sum(earn()),x=sum(ext());
   const att=R.filter(r=>r.open);
   $('#attn').innerHTML=att.length?att.map(rowLite).join(''):`<p class="muted">Everything is reviewed. <a href="#statements" style="color:var(--blue)">Generate a statement</a></p>`;
   $('#recent').innerHTML=R.slice(-4).reverse().map(rowLite).join('');
@@ -1597,12 +2178,12 @@ async function loadPortfolio(reset){
   if(!proof||portfolioState?.busy)return;
   if(reset||!portfolioState){
     const now=new Date();
-    portfolioState={busy:false,entries:new Map(),sources:[],balance:null,partial:false,years:1,from:portfolioYearStart(now),to:now.toISOString().slice(0,10),
+    portfolioState={address:proof.address,busy:false,entries:new Map(),sources:[],balance:null,partial:false,years:1,from:portfolioYearStart(now),to:now.toISOString().slice(0,10),
       metadata:new Map(),lookedUp:new Set(),visibleCount:20,asOf:now};
   }
   const p=portfolioState;
   const status=$('#portfolioStatus'),older=$('#portfolioOlder'),refresh=$('#overviewRefresh');
-  p.busy=true;older.disabled=true;refresh.disabled=true;status.textContent='Loading finalized Solana activity…';
+  p.busy=true;refreshComparison();older.disabled=true;refresh.disabled=true;status.textContent='Loading finalized Solana activity…';
   try{
     if(reset||!p.sources.length){
       const [balance,...programs]=await Promise.allSettled([api('balances',{address:proof.address}),...['spl','2022'].map(program=>api('token-accounts',{address:proof.address,program}))]);
@@ -1639,6 +2220,7 @@ async function loadPortfolio(reset){
     for(let offset=0;offset<entries.length;offset+=4){
       await Promise.all(entries.slice(offset,offset+4).map(async item=>{
         const tx=await api('transaction',{signature:item.signature}).catch(()=>null);
+        if(p!==portfolioState)return;
         if(!tx)p.partial=true;
         p.entries.set(item.signature,{...item,slot:tx?.slot??item.slot,movement:tx?walletMovement(tx,proof.address):null});
         if(tx&&!tx.meta?.err){
@@ -1652,8 +2234,8 @@ async function loadPortfolio(reset){
     void fillPortfolioNames(p,[...p.entries.values()].flatMap(item=>item.movement?.changes.map(change=>change.mint)||[]));
     const more=p.sources.some(source=>!source.done);
     status.textContent=`${p.entries.size} transactions loaded.`+(imported?` ${imported} new receipts ready for review.`:'')+(p.partial?' Some Solana data could not be retrieved.':'')+(more?' Period still incomplete. Continue scanning for more results.':' Scan finished for discovered accounts.');
-  }catch(error){status.textContent=error.message}
-  finally{p.busy=false;older.disabled=false;refresh.disabled=false;portfolioContent()}
+  }catch(error){p.partial=true;status.textContent=error.message}
+  finally{p.busy=false;refreshComparison();older.disabled=false;refresh.disabled=false;portfolioContent()}
 }
 $('#overviewRefresh').onclick=()=>loadPortfolio(true);
 $('#portfolioOlder').onclick=()=>loadPortfolio(false);
@@ -1701,6 +2283,7 @@ function signFlow(name,addr,cb){
   $('#doSign').onclick=()=>{$('#doSign').textContent='Verifying…';setTimeout(()=>{closeAll();cb(t.slice(11,16)+' UTC');},700)};
 }
 function activateLiveWallet(proof,owner){
+  if(portfolioState?.address!==proof.address)portfolioState=null;
   liveProof=proof;ME=proof.address;walletWorkspaceOwner=owner??null;
   if(owner&&proof.accountId===owner)try{sessionStorage.setItem('statable:income-wallet',JSON.stringify(proof))}catch{}
   R.splice(0);Object.keys(P).forEach(key=>delete P[key]);S.links=[];
@@ -2282,7 +2865,7 @@ function builder(){
     $$('[data-statement-receipt]').forEach(button=>button.onclick=()=>openDrawer(button.dataset.statementReceipt,'statement'));
   }
   $('#tpls').innerHTML=TPL.map(([key,t])=>`<button class="tpl ${S.tpl===key?'on':''}" data-t="${key}" aria-pressed="${S.tpl===key}"><span class="rd"></span><span><b>${t.title}</b><small>${t.description}</small></span></button>`).join('');
-  $$('.tpl').forEach(b=>b.onclick=()=>{S.tpl=b.dataset.t;const pp=$('#paper');pp.classList.add('flip');setTimeout(()=>{builder();pp.classList.remove('flip')},RM?0:220)});
+  $$('.tpl').forEach(b=>b.onclick=()=>{S.tpl=b.dataset.t;const pp=$('#paper');builder();if(!RM){pp.classList.add('flip');setTimeout(()=>pp.classList.remove('flip'),220)}});
   $('#paper').innerHTML=loadingCurrency?'<p class="muted">Loading historical prices...</p>':paperHTML(S.tpl);
   $('#links').innerHTML=S.links.map((l,i)=>`<div class="okrow" style="background:${l.rev?'var(--paper)':'var(--ok-s)'};color:${l.rev?'var(--ink3)':'var(--ok)'};margin-bottom:8px;flex-wrap:wrap"><span class="mono tiny">${esc(l.url)}</span><span class="tiny">${l.rev?'Revoked':`${esc(l.tpl)} · expires in ${l.exp} days`}</span>${l.rev?'':`<button class="btn sm" style="margin-left:auto" data-rev="${i}">Revoke</button>`}</div>`).join('');
   $$('[data-rev]').forEach(b=>b.onclick=async()=>{
@@ -2319,8 +2902,8 @@ function paperHTML(t){
   const currency=reporting.value;
   const focused=isFocused(t);
   const html=focused?focusedPaper(t):renderPaper(t);
-  if(!liveProof&&!focused)return html;
-  let disclosed=focused?html:html.replace('Ada Okafor · wallets','Wallet')
+  if(!liveProof&&!focused)return html.replace('Wallet signatures verified '+new Date().toLocaleDateString('en-GB'),'Fictional demo · simulated wallet control');
+  let disclosed=focused?html:html.replace('Zek · wallets','Wallet')
     .replace('1 Jul to 30 Sep 2026',esc(period()))
     .replace('Wallet signatures verified '+new Date().toLocaleDateString('en-GB'),'Wallet control verified at '+esc(liveProof.issued));
   const rows=statementRows(t);
@@ -2351,8 +2934,8 @@ function renderPaper(t){
   const e=reportTotal(earnings),x=reportTotal(periodRows().filter(r=>!['own','swap','lp_return'].includes(r.purpose)));
   const ex=fl?periodRows().filter(r=>!earnings.includes(r)):[];
   const showA=$('#dAddr').checked,showT=$('#dTrail').checked;
-  const why=r=>r.purpose==='own'?'Own-wallet transfer, both wallets proven':r.purpose==='swap'?'Asset conversion':reportedValue(r)==null?'Unpriced':r.purpose==='grant'?'Grant, not earnings':r.purpose==='reimb'?'Reimbursement':'Not marked as earnings';
-  return `<div class="ph2"><div><p class="faint tiny">Statable · ${statementTemplates[t].title}</p><h2>${income?'Income Statement':fl?'Freelance earnings statement':'Source-of-funds statement'}</h2><p class="tiny muted" style="margin-top:6px">Ada Okafor · wallets ${ME}${S.wallets.length>1?', 8gRt…L3dg':''} · 1 Jul to 30 Sep 2026 · ${currency}</p></div><svg width="44" height="44" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="#2742ff" stroke-width="2"/><path d="M10.5 16.3l3.6 3.6 7.4-7.6" stroke="#2742ff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
+  const why=r=>r.open?'Review pending':r.purpose==='own'?'Own-wallet transfer, both wallets proven':r.purpose==='swap'?'Asset conversion':reportedValue(r)==null?'Unpriced':r.purpose==='grant'?'Grant, not earnings':r.purpose==='reimb'?'Reimbursement':'Not marked as earnings';
+  return `<div class="ph2"><div><p class="faint tiny">Statable · ${statementTemplates[t].title}</p><h2>${income?'Income Statement':fl?'Freelance earnings statement':'Source-of-funds statement'}</h2><p class="tiny muted" style="margin-top:6px">Zek · wallets ${ME}${S.wallets.length>1?', 8gRt…L3dg':''} · 1 Jul to 30 Sep 2026 · ${currency}</p></div><svg width="44" height="44" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="#2742ff" stroke-width="2"/><path d="M10.5 16.3l3.6 3.6 7.4-7.6" stroke="#2742ff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
   <div class="tt"><div><span class="faint tiny">${income?'Reviewed income':fl?'Freelance earnings':'External receipts'}</span><b class="num">${money(fl?e:x)}</b></div><div><span class="faint tiny">${fl?'Receipts counted':'Of which earnings'}</span><b class="num">${fl?earnings.length:money(e)}</b></div><div><span class="faint tiny">Open questions</span><b class="num">${R.filter(r=>r.stop||(reportedValue(r)==null&&r.purpose!=='swap')).length}</b></div></div>
   <table class="pt"><thead><tr><th>Date</th><th>Sender and purpose</th><th>Evidence</th><th class="r">Original</th><th class="r">${currency}</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num">${fdate(r.date)}</td><td><b style="font-weight:500">${esc(r.sender)}</b><br><span class="faint">${esc(PUR[r.purpose])}${showA?` · <span class="mono">${esc(r.from)}</span>`:''}</span>${showT&&r.stop?`<br><span style="color:var(--warn)">Origin unresolved: pooled payout</span>`:''}</td><td>${r.stop?chip('warn','Open'):chip(r.sev,r.sev==='doc'?'Doc':r.sev==='chain'?'Onchain':'Declared')}</td><td class="r num">${orig(r)}</td><td class="r num">${reportedValue(r)==null?'<span class="faint">unpriced</span>':money(reportedValue(r))}${!fl&&(['own','swap','lp_return'].includes(r.purpose))?'<br><span class="faint">not totaled</span>':''}</td></tr>`).join('')}</tbody></table>
   ${fl?`<h4>Excluded from this statement</h4><table><tbody>${ex.map(r=>`<tr><td>${esc(r.sender)}</td><td class="faint">${why(r)}</td><td class="r num">${reportedValue(r)==null?orig(r):money(reportedValue(r))}</td></tr>`).join('')}</tbody></table>`:`<h4>Reconciliation</h4><p class="muted">${money(x)} external receipts, of which ${money(e)} is classified as freelance earnings.</p>`}
@@ -2511,7 +3094,7 @@ function reviewer(){
   $('#rvK').innerHTML=[[focused?statementTemplates[rvt].total:fl?'Freelance earnings':'External receipts',focused?(rows.some(r=>r.usd!=null)?usd(sum(rows)):'—'):usd(fl?e:x)],['Period','Q3 2026'],['Receipts shown',String(rows.length)],['Open questions',String(R.filter(r=>r.stop||(r.usd==null&&r.purpose!=='swap')).length)]].map(k=>`<div class="card kpi"><div class="l">${k[0]}</div><div class="v num">${k[1]}</div></div>`).join('');
   $('#rvBody').innerHTML=rows.map(r=>`<tr class="rw" data-id="${r.id}"><td class="num c-d">${fdate(r.date)}</td><td class="c-w"><span class="who">${esc(r.sender)}<span class="mono">${esc(r.from)}</span></span></td><td class="c-p">${esc(PUR[r.purpose])}</td><td class="hm c-e">${r.stop?chip('warn'):r.usd==null&&r.purpose!=='swap'?chip('warn','Unpriced'):chip(r.sev)}</td><td class="r num c-v">${usd(r.usd)}<br><span class="faint tiny">${orig(r)}</span></td><td class="r c-b"><button class="btn sm">Inspect source</button></td></tr>`).join('');
   $$('#rvBody tr').forEach(t=>t.onclick=()=>openDrawer(t.dataset.id,'ro'));
-  $('#rvEx').innerHTML=fl?`<h3>Why this differs from the Full Source-of-Funds total</h3><p class="muted">${usd(x)} in external receipts includes a ${usd(5000)} grant from Lumen Grants DAO, a ${usd(320)} reimbursement from Acme Studio and a ${usd(300)} gift, which the applicant did not count as earnings. A 40 SOL own-wallet transfer, a swap and an unpriced ORBT reward are shown in the full statement and left out of both totals.</p>`:`<h3>How receipts were treated</h3><p class="muted">Earnings ${usd(e)} · Grant ${usd(5000)} · Reimbursement ${usd(320)} · Gift ${usd(300)}. Own-wallet transfer and swap are visible but not totaled. The ORBT reward has no suitable price and is left out of fiat totals.</p>`;
+  $('#rvEx').innerHTML=fl?`<h3>Why this differs from the Full Source-of-Funds total</h3><p class="muted">${usd(x)} in priced external receipts includes ${usd(x-e)} outside reviewed earnings. Check the full statement for pending reviews, other payment purposes and pricing gaps.</p>`:`<h3>How receipts were treated</h3><p class="muted">Earnings ${usd(e)} · Grant ${usd(5000)} · Reimbursement ${usd(320)} · Gift ${usd(300)}. Own-wallet transfer and swap are visible but not totaled. The ORBT reward has no suitable price and is left out of fiat totals.</p>`;
   if(focused)$('#rvEx').innerHTML=paperHTML(rvt);
   if(liveProof){
     $('#rvK .kpi:nth-child(2) .v').textContent=period();
@@ -2536,7 +3119,7 @@ $('#recheck').onclick=async()=>{
     status.textContent='Wallet-control signature and '+R.length+' imported receipt(s) verified.';
   }catch(error){status.textContent=error.message}
 };
-const DN=[['Getting started',[['overview','Overview'],['quickstart','Quickstart'],['wallet-control','Wallet control']]],['Concepts',[['receipt-model','The receipt model'],['evidence','Evidence types'],['trails','Source trails'],['valuation','Historical valuation'],['payers-doc','Saved Payers']]],['Statements',[['statements-doc','Templates'],['reviewers','For reviewers'],['api','API (planned)']]],['Project',[['status','Status and roadmap'],['brand','Brand and logo'],['faq','FAQ']]]];
+const DN=[['Getting started',[['overview','Overview'],['quickstart','Quickstart'],['wallet-control','Wallet control']]],['Concepts',[['receipt-model','The receipt model'],['evidence','Evidence types'],['trails','Source trails'],['valuation','Historical valuation'],['payers-doc','Saved Payers']]],['Statements',[['statements-doc','Templates'],['reviewers','For reviewers'],['api','API (planned)']]],['Project',[['status','Features and limits'],['brand','Brand and logo'],['faq','FAQ']]]];
 let dio;
 function docsInit(){
   if(!$('#dnav').innerHTML)$('#dnav').innerHTML=DN.map(g=>`<div class="g">${g[0]}</div>`+g[1].map(i=>`<button data-go="${i[0]}">${i[1]}</button>`).join('')).join('');
@@ -2547,79 +3130,36 @@ let lastApp=null;addEventListener('hashchange',e=>{const f=(e.oldURL.split('#')[
 $('#rvBack').onclick=()=>{location.hash=lastApp||'home'};
 $$('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.innerText);b.textContent='Copied'}catch(e){b.textContent='Select to copy'}setTimeout(()=>b.textContent='Copy',1600)});
 
-/* ---------- 3D hero ---------- */
-const hero=(()=>{
-  const box=$('#hero3d');let on=false,run=false,ok=false;
-  const api={active(v){on=v;if(v&&ok&&!run){run=true;requestAnimationFrame(loop)}}};
-  if(!window.THREE){box.classList.add('nogl');return api}
-  const T=THREE;let rd;
-  try{rd=new T.WebGLRenderer({antialias:true,alpha:true});}catch(e){box.classList.add('nogl');return api}
-  ok=true;rd.setPixelRatio(Math.min(devicePixelRatio,2));box.appendChild(rd.domElement);
-  const sc=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.1,100);cam.position.set(0,.4,15);
-  sc.add(new T.HemisphereLight(0xffffff,0xdfe3ea,.95));const dl=new T.DirectionalLight(0xffffff,.7);dl.position.set(4,7,9);sc.add(dl);
-  const root=new T.Group();sc.add(root);
-  const tex=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');fn(x,w,h);const t=new T.CanvasTexture(c);t.anisotropy=rd.capabilities.getMaxAnisotropy();t.userData={c,x,fn};return t};
-  const rr=(x,X,Y,W,H,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath()};
-  const F='Geist, system-ui, sans-serif',FM='"Geist Mono", monospace';
-  let total=0;
-  const drawDoc=(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#0d1017';x.font=`600 54px ${F}`;x.fillText('Freelance Proof',56,104);x.fillStyle='#868c9b';x.font=`400 26px ${F}`;x.fillText('Q3 2026 · USD · 2 wallets proven',56,145);x.fillStyle='#0d1017';x.fillRect(56,172,w-112,4);
-    x.fillStyle='#868c9b';x.font=`400 24px ${F}`;x.fillText('Freelance earnings',56,232);x.fillStyle='#0d1017';x.font=`600 78px ${FM}`;x.fillText('$'+total.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),52,312);
-    const rows=[['Acme Studio','#5b6170','$2,400.00'],['Acme Studio','#5b6170','$2,400.00'],['Acme Studio','#5b6170','$2,400.00'],['Northwind Labs','#a25c00','$2,561.40'],['Kestrel Agency','#e5481b','$1,150.00']];
-    rows.forEach((r,i)=>{const y=380+i*74;x.fillStyle='#e5e7ec';x.fillRect(56,y-40,w-112,2);x.fillStyle=r[1];x.beginPath();x.arc(70,y,9,0,7);x.fill();x.fillStyle='#0d1017';x.font=`500 32px ${F}`;x.fillText(r[0],92,y+11);x.font=`500 32px ${FM}`;x.textAlign='right';x.fillText(r[2],w-56,y+10);x.textAlign='left'});
-    x.fillStyle='#eef0ff';rr(x,56,h-170,w-112,100,18);x.fill();x.fillStyle='#2742ff';x.font=`600 26px ${F}`;x.fillText('✓ Signatures and transactions verified',84,h-110);};
-  const docT=tex(760,1000,drawDoc);
-  const white=new T.MeshStandardMaterial({color:0xffffff,roughness:.6}),edge=new T.MeshStandardMaterial({color:0xe9ecf1,roughness:.7});
-  const docG=new T.Group();root.add(docG);docG.position.set(2.65,.1,0);docG.rotation.set(-.06,-.42,.02);
-  const doc=new T.Mesh(new T.BoxGeometry(3,3.95,.05),[edge,edge,edge,edge,new T.MeshStandardMaterial({map:docT,roughness:.55,emissive:0x2742ff,emissiveIntensity:0}),white]);docG.add(doc);
-  [-.16,-.3].forEach((z,i)=>{const pg=new T.Mesh(new T.BoxGeometry(3,3.95,.04),[edge,edge,edge,edge,white,white]);pg.position.set(.14*(i+1),-.12*(i+1),z);docG.add(pg)});
-  const seal=new T.Mesh(new T.TorusGeometry(.42,.06,16,64),new T.MeshStandardMaterial({color:0x2742ff,metalness:.3,roughness:.3}));seal.position.set(1.45,1.9,.2);docG.add(seal);
-  const sh=new T.Mesh(new T.PlaneGeometry(6,2.2),new T.MeshBasicMaterial({map:tex(256,128,(x,w,h)=>{const g=x.createRadialGradient(w/2,h/2,4,w/2,h/2,w/2);g.addColorStop(0,'rgba(13,16,23,.22)');g.addColorStop(1,'rgba(13,16,23,0)');x.fillStyle=g;x.fillRect(0,0,w,h)}),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set(2.6,-2.3,0);root.add(sh);
-  const SRC=[['Acme Studio','#2742ff','2,400 USDC','Recurring','decl'],['Northwind Labs','#a25c00','18 SOL','Client · signed','doc'],['Lumen Grants DAO','#0f8a5f','5,000 USDC','Grant · listed','doc'],['Pooled payout','#e5481b','1,150 USDC','Origin open','warn']];
-  const end=new T.Vector3(1.35,0,.3),paths=[],parts=[],cards=[];
-  SRC.forEach((s,i)=>{
-    const y=1.9-i*1.27,st=new T.Vector3(-3.9,y,-.6+(i%2)*.6),col=new T.Color(s[1]);
-    const n=new T.Mesh(new T.SphereGeometry(.2,32,32),new T.MeshStandardMaterial({color:col,roughness:.35}));n.position.copy(st);root.add(n);
-    const ring=new T.Mesh(new T.TorusGeometry(.34,.015,8,48),new T.MeshBasicMaterial({color:col,transparent:true,opacity:.35}));ring.position.copy(st);root.add(ring);n.userData.ring=ring;
-    const lbl=new T.Sprite(new T.SpriteMaterial({map:tex(512,96,(x,w,h)=>{x.fillStyle='#0d1017';x.font=`500 40px ${F}`;x.fillText(s[0],8,60)}),transparent:true,depthWrite:false,depthTest:false}));lbl.renderOrder=9;lbl.scale.set(2.2,.41,1);lbl.position.set(st.x+.9,st.y+.42,st.z);root.add(lbl);
-    const c=new T.CubicBezierCurve3(st,new T.Vector3(-2.1,y,0),new T.Vector3(-.3,y*.35,.6),end.clone().add(new T.Vector3(0,y*.18,0)));paths.push(c);
-    const tube=new T.Mesh(new T.TubeGeometry(c,80,.014,8),new T.MeshBasicMaterial({color:s[4]==='warn'?0xffb9a3:0xcdd2dc,transparent:true,opacity:s[4]==='warn'?.9:1}));root.add(tube);
-    if(s[4]==='warn'){const q=new T.Mesh(new T.OctahedronGeometry(.13),new T.MeshStandardMaterial({color:col}));q.position.copy(c.getPoint(.2));root.add(q);n.userData.q=q}
-    for(let k=0;k<3;k++){const p=new T.Mesh(new T.SphereGeometry(.065,16,16),new T.MeshBasicMaterial({color:col}));p.userData={c,t:k/3+i*.11,i};root.add(p);parts.push(p)}
-    const card=new T.Mesh(new T.BoxGeometry(1.6,.82,.035),[edge,edge,edge,edge,new T.MeshStandardMaterial({map:tex(512,264,(x,w,h)=>{x.fillStyle='#fff';rr(x,0,0,w,h,34);x.fill();x.strokeStyle='#e5e7ec';x.lineWidth=4;rr(x,2,2,w-4,h-4,32);x.stroke();x.fillStyle='#868c9b';x.font=`400 30px ${F}`;x.fillText('Receipt',34,58);x.fillStyle='#0d1017';x.font=`600 56px ${FM}`;x.fillText(s[2],34,138);x.fillStyle=s[1]+'22';rr(x,34,168,40+s[3].length*17,54,27);x.fill();x.fillStyle=s[1];x.font=`600 30px ${F}`;x.fillText(s[3],52,206)}),roughness:.5}),white]);
-    const cp=c.getPoint([.42,.6,.4,.58][i]);card.position.set(cp.x,cp.y+.08,cp.z+.5);card.userData={b:card.position.clone(),i};card.rotation.y=.18;root.add(card);cards.push(card);
-  });
-  const amt=[2400,2561.4,0,1150];let flash=0,mx=0,my=0,drag=null,yaw=0;
-  box.addEventListener('pointermove',e=>{const b=box.getBoundingClientRect();mx=(e.clientX-b.left)/b.width-.5;my=(e.clientY-b.top)/b.height-.5;if(drag!==null){yaw+=(e.clientX-drag)*.004;drag=e.clientX}});
-  box.addEventListener('pointerdown',e=>{drag=e.clientX});addEventListener('pointerup',()=>drag=null);
-  const fit=()=>{const w=box.clientWidth,h=box.clientHeight;if(!w)return;rd.setSize(w,h,false);cam.aspect=w/h;cam.aspect=w/h;cam.position.z=Math.max(12.5,(w<620?9.8:9.4)/(.5735*cam.aspect));root.position.x=-.15;cam.updateProjectionMatrix()};
-  const ro=new ResizeObserver(fit);ro.observe(box);
-  const redraw=()=>{const u=docT.userData;u.fn(u.x,760,1000);docT.needsUpdate=true};
-  let last=performance.now(),acc=0;
-  function loop(now){
-    if(!on){run=false;return}
-    const dt=Math.min((now-last)/1000,.05);last=now;acc+=dt;
-    parts.forEach(p=>{const u=p.userData;u.t+=dt*.16;if(u.t>=1){u.t-=1;if(u.i!==2){total+=amt[u.i]/3;if(total>10911.4)total=0;redraw();flash=1}}p.position.copy(u.c.getPoint(u.t));const s=.6+Math.sin(u.t*Math.PI)*.8;p.scale.setScalar(s)});
-    cards.forEach(c=>{const u=c.userData;c.position.y=u.b.y+Math.sin(acc*1.1+u.i*1.4)*.12;c.rotation.x=Math.sin(acc*.8+u.i)*.06});
-    root.children.forEach(o=>{if(o.userData.ring){const s=1+((acc*.6+o.position.y)%1)*.6;o.userData.ring.scale.setScalar(s);o.userData.ring.material.opacity=.4*(1.6-s)}if(o.userData.q)o.userData.q.rotation.y+=dt*2});
-    seal.rotation.z+=dt*.8;seal.rotation.y=Math.sin(acc)*.4;
-    flash*=.92;doc.material[4].emissiveIntensity=flash*.12;
-    docG.position.y=.1+Math.sin(acc*.7)*.06;
-    root.rotation.y+=((mx*.22+yaw)-root.rotation.y)*.05;root.rotation.x+=((my*.1)-root.rotation.x)*.05;
-    rd.render(sc,cam);
-    if(RM){run=false;return}
-    requestAnimationFrame(loop);
+function sampleReplay(){
+  const prices=[150,152,149,143,146,139,134,138,142,141,151,157,153,158,152,149,154,161,168,162,165,171,167,159,162,172,175,169,173,177,180];
+  const slider=$('#sampleRange');
+  const rows=[{asset:'SOL',amt:10,usd:1500}];
+  function line(share){
+    return prices.map((price,i)=>{
+      const value=compareIncome(rows,price,share).mixed;
+      return (i?'L':'M')+(494*i/30)+' '+(86-(value-1500)/4);
+    }).join(' ');
   }
-  (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{total=0;redraw();root.children.forEach(o=>{const m=o.material;[].concat(m||[]).forEach(mm=>{if(mm&&mm.map&&mm.map.userData.fn&&mm.map!==docT){const u=mm.map.userData;u.x.clearRect(0,0,u.c.width,u.c.height);u.fn(u.x,u.c.width,u.c.height);mm.map.needsUpdate=true}})});fit()});
-  fit();
-  return api;
-})();
+  $('#sampleHold').setAttribute('d',line(0));
+  function refresh(){
+    const share=Number(slider.value);
+    const {mixed,converted}=compareIncome(rows,prices.at(-1),share);
+    $('#samplePercent').textContent=share+'%';
+    $('#sampleValue').textContent=usd(mixed);
+    $('#sampleGain').textContent='+'+usd(mixed-converted)+' since payday';
+    const path=line(share);
+    $('#sampleLine').setAttribute('d',path);
+    $('#sampleFill').setAttribute('d',path+' L494 156 H0 Z');
+    $('#sampleDot').setAttribute('cy',86-(mixed-converted)/4);
+  }
+  slider.oninput=refresh;
+  refresh();
+}
+sampleReplay();
 
 if(DEMO){
+  $('#v-reviewer .rban .chip').textContent='Fictional demo statement';
   howInit();
-  const banner=document.createElement('div');
-  banner.style.cssText='position:fixed;right:14px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:65;background:var(--ink);color:white;border-radius:9px;padding:8px 12px;font-size:13px';
-  banner.innerHTML='Demo · fictional data &nbsp; <a href="/" style="color:inherit">Open live Statable</a>';
-  document.body.append(banner);
 }else{
   $('#how').hidden=true;
   for(const link of $$('[data-live-onboarding]')){
@@ -2646,12 +3186,17 @@ else {
   }
   const setup=!DEMO&&/^\/onboarding(?:\/|$)/.test(location.pathname);
   const preview=!DEMO&&/^\/quick-preview(?:\/|$)/.test(location.pathname);
-  show(location.hash.slice(1)||(DEMO?'workspace':setup?'onboarding':preview?'quick-preview':'home'));
+  const initial=location.hash.slice(1)||(DEMO?'workspace':setup?'onboarding':preview?'quick-preview':'home');
+  const restoring=!DEMO&&!location.hash&&!setup&&!preview&&typeof statableAccount!=='undefined'&&statableAccount.hasSavedSession();
+  if(restoring)document.body.classList.add('restoring');
+  else show(initial);
   if(!DEMO&&typeof statableAccount!=='undefined'){
     if(recovery){accountReady=true;openPasswordReset(recovery)}
     else statableAccount.restore().then(async()=>{
       accountReady=true;accountPanel();
-      await enterIncomeWorkspace(!location.hash||['#onboarding','#workspace'].includes(location.hash));
+      await enterIncomeWorkspace((!location.hash&&!preview)||['#onboarding','#workspace'].includes(location.hash));
+    }).finally(()=>{
+      if(restoring&&currentView===null&&!location.hash)show(initial);
     });
   }
 }

@@ -88,7 +88,7 @@ export function createReviewerHandler(directory,now=Date.now,{verify=verifyState
       if(link.expiresAt<=now())return send(410,{status:'expired',error:'This statement link has expired.'});
       const verification={status:'active'};
       if(link.snapshot.version===2){
-        const origin=process.env.STATABLE_PUBLIC_ORIGIN||'https://statable-proof.vercel.app';
+        const origin=process.env.STATABLE_PUBLIC_ORIGIN||'https://statable.scionhub.xyz';
         const share=new URL('/',origin);
         share.hash='share='+id;
         verification.url=share.href;

@@ -11,7 +11,7 @@ export const maxVerifiedReceipts=20;
 export async function fetchFinalizedTransaction(signature,request=fetch){
   const response=await request(process.env.STATABLE_SOLANA_RPC||'https://api.mainnet-beta.solana.com',{
     method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(8000),
-    body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getTransaction',params:[signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:0,commitment:'finalized'}]})
+    body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getTransaction',params:[signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:1,commitment:'finalized'}]})
   });
   if(!response.ok)throw Error('Solana could not verify a transaction. Try again.');
   const data=await response.json();
@@ -25,7 +25,7 @@ export async function verifyStatement(input,{now=Date.now,transaction=fetchFinal
     !Array.isArray(receipts)||!receipts.length||receipts.length>maxVerifiedReceipts){
     throw Error('Select a valid reporting period with 1 to '+maxVerifiedReceipts+' receipts.');
   }
-  const expectedOrigin=process.env.STATABLE_PUBLIC_ORIGIN||'https://statable-proof.vercel.app';
+  const expectedOrigin=process.env.STATABLE_PUBLIC_ORIGIN||'https://statable.scionhub.xyz';
   const localOrigin=!process.env.VERCEL&&/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(proof?.origin||'');
   const issued=Date.parse(proof?.issued);
   if(!proof||!accountId||proof.accountId!==accountId||typeof proof.address!=='string'||!addressPattern.test(proof.address)||

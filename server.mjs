@@ -91,7 +91,7 @@ export async function handleRequest(req, res) {
         upstream = process.env.STATABLE_SOLANA_RPC || 'https://api.mainnet-beta.solana.com';
         options = {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
           jsonrpc: '2.0', id: 1, method: 'getTransaction',
-          params: [signature, {encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'finalized'}],
+          params: [signature, {encoding: 'jsonParsed', maxSupportedTransactionVersion:1, commitment: 'finalized'}],
         })};
       } else if (url.pathname === '/api/history') {
         const address = url.searchParams.get('address') || '';

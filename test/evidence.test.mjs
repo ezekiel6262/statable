@@ -24,7 +24,7 @@ function base58(bytes){
 async function input(){
   const keys=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
   const address=base58(new Uint8Array(await crypto.subtle.exportKey('raw',keys.publicKey)));
-  const proof={address,origin:'https://statable-proof.vercel.app',issued:new Date(time).toISOString(),nonce:crypto.randomUUID(),accountId:'account-id'};
+  const proof={address,origin:'https://statable.scionhub.xyz',issued:new Date(time).toISOString(),nonce:crypto.randomUUID(),accountId:'account-id'};
   const message='Statable wallet control\nOrigin: '+proof.origin+'\nWallet: '+address+'\nStatable account: '+proof.accountId+'\nIssued: '+proof.issued+'\nNonce: '+proof.nonce+'\nThis signature does not authorize a transaction.';
   proof.signature=Buffer.from(await crypto.subtle.sign('Ed25519',keys.privateKey,new TextEncoder().encode(message))).toString('base64');
   const tx={blockTime:time/1000,meta:{err:null},transaction:{message:{instructions:[{

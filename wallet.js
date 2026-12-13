@@ -105,7 +105,7 @@ function walletMovement(tx,address){
  const jupiter='JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4';
  const instructions=message.instructions||[];
  const housekeeping=new Set(['ComputeBudget111111111111111111111111111111','ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL']);
- return {changes,fee,failed:!!meta.err,jupiter:instructions.filter(i=>i.programId===jupiter).length===1&&instructions.every(i=>i.programId===jupiter||housekeeping.has(i.programId))};
+ return {changes,fee,unknownNative:index>=0&&(!Number.isSafeInteger(meta.preBalances?.[index])||!Number.isSafeInteger(meta.postBalances?.[index])),failed:!!meta.err,jupiter:instructions.filter(i=>i.programId===jupiter).length===1&&instructions.every(i=>i.programId===jupiter||housekeeping.has(i.programId))};
 }
 function displayUnits(units,decimals){
  const raw=String(units),negative=raw.startsWith('-');
@@ -116,6 +116,48 @@ function displayUnits(units,decimals){
  return (negative?'-':'')+digits.slice(0,-decimals)+(fraction?'.'+fraction:'');
 }
 const usdcMint='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+// Allocate observed sales to reviewed SOL first. This is a scenario, not lot provenance.
+function incomeSales(receipts,entries,end){
+ const expected=new Map(receipts.map(r=>[r.sig,BigInt(r.facts.lamports)]));
+ const start=receipts.map(r=>r.date).sort()[0];
+ const timeline=[];
+ for(const entry of entries){
+  if(!Number.isSafeInteger(entry.blockTime))return {gap:'Missing transaction time.'};
+  const day=new Date(entry.blockTime*1000).toISOString().slice(0,10);
+  if(day<start||day>=end)continue;
+  const m=entry.movement;
+  if(!m||m.unknownNative)return {gap:'Missing SOL balance data.'};
+  if(m.failed)continue;
+  const native=m.changes.find(c=>c.mint===null);
+  if(!native)continue;
+  if(!Number.isSafeInteger(entry.slot))return {gap:'Missing transaction order.'};
+  timeline.push({...entry,day,units:BigInt(native.units)});
+ }
+ timeline.sort((a,b)=>a.slot-b.slot);
+ let remaining=0n,proceeds=0;
+ const sales=[];
+ for(const [i,item] of timeline.entries()){
+  if(item.slot===timeline[i+1]?.slot)return {gap:'Multiple SOL movements share a slot. Their order is uncertain.'};
+  if(expected.has(item.signature)){
+   if(expected.get(item.signature)!==item.units)return {gap:'A reviewed payment differs from its wallet balance change.'};
+   remaining+=item.units;
+   expected.delete(item.signature);
+  }else if(item.units<0n&&remaining>0n){
+   const m=item.movement;
+   const quote=m.changes.find(c=>c.mint===usdcMint&&c.decimals===6);
+   if(!m.jupiter||m.changes.length!==2||!quote||BigInt(quote.units)<=0n)
+    return {gap:'A SOL transfer or unsupported trade prevents matching sales to income.'};
+   const sold=-item.units;
+   const allocated=sold>remaining?remaining:sold;
+   const amount=Number(quote.units)/1e6*Number(allocated)/Number(sold);
+   proceeds+=amount;
+   remaining-=allocated;
+   sales.push({day:item.day,sol:Number(allocated)/1e9,amount});
+  }
+ }
+ if(expected.size)return {gap:'Some reviewed SOL payments are missing from wallet history.'};
+ return {remaining:Number(remaining)/1e9,proceeds,sales};
+}
 function observedTradeResults(entries){
  const lots=new Map(),results=[];
  const ordered=entries.filter(entry=>entry.movement&&!entry.movement.failed).sort((a,b)=>a.slot-b.slot);
@@ -195,7 +237,7 @@ async function inspectUpstream(receipt,signature,request=api){
  }
  return {observed,checked,unavailable,scanned:entries.length,checkedAt:new Date().toISOString()};
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={parseAnyReceipt,verifyProof,signaturePattern,addressPattern,walletMovement,displayUnits,observedTradeResults,usdcMint,portfolioYearStart,portfolioPage};
+if(typeof module!=='undefined'&&module.exports)module.exports={incomeSales,parseAnyReceipt,verifyProof,signaturePattern,addressPattern,walletMovement,displayUnits,observedTradeResults,usdcMint,portfolioYearStart,portfolioPage};
 async function importReceipt(signature){
  if(!proof)throw Error('Sign a wallet-control message first.');
  if(!signaturePattern.test(signature))throw Error('Enter a valid transaction signature.');

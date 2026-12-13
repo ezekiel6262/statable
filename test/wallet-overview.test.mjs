@@ -51,3 +51,25 @@ test('initial portfolio year stops at the boundary without skipping the first ol
   assert.deepEqual(previous.entries,[older]);
   assert.equal(previous.exhausted,true);
 });
+
+test('income sales allocate only reviewed SOL available at each sale, prorating excess',()=>{
+  const payment={date:'2026-01-01',sig:'pay',facts:{lamports:2e9}};
+  const entry=(slot,signature,sol,usdc=0)=>({
+    signature,slot,blockTime:Date.parse('2026-01-01')/1000+slot,
+    movement:{jupiter:!!usdc,changes:[{mint:null,units:String(sol*1e9)},...(usdc?[{mint:usdcMint,decimals:6,units:String(usdc*1e6)}]:[])]}
+  });
+  const run=entries=>wallet.incomeSales([payment],entries,'2026-01-02');
+  const pay=entry(1,'pay',2),sale=entry(2,'swap',-0.5,65);
+  const partial=run([sale,pay,entry(86400,'later',-1)]);
+  assert.equal(partial.remaining,1.5);
+  assert.equal(partial.proceeds,65);
+  const full=run([entry(0,'before',-2,220),pay,sale,entry(3,'large',-3,450)]);
+  assert.equal(full.remaining,0);
+  assert.equal(full.proceeds,290);
+  assert.equal(full.sales.length,2);
+  assert.match(run([sale]).gap,/missing/);
+  assert.match(run([pay,entry(2,'send',-1)]).gap,/transfer/);
+  assert.match(run([pay,entry(1,'same',-1,100)]).gap,/slot/);
+  assert.match(run([pay,{...sale,movement:null}]).gap,/Missing/);
+  assert.match(run([pay,{...sale,movement:{...sale.movement,jupiter:false}}]).gap,/unsupported/);
+});

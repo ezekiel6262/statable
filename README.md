@@ -1,12 +1,37 @@
 # Statable
 
+**Your crypto income has a bigger story.**
+
+Statable is a consumer finance app that helps crypto earners understand and prove their income. Using Solana transaction history and CoinGecko market data, Statable lets users reconstruct their earnings, simulate alternative financial decisions, measure the impact of volatility, and generate verifiable financial evidence for real-world applications.
+
+## Your Income Story
+
+The dashboard charts priced, reviewed income by month and flags missing quotes. Consistency counts calendar months with reviewed income across the selected period, including partial months. The highest and lowest earning months exclude months with missing prices and months without reviewed payments. Incomplete scans can change these results.
+
+Choose a conversion strategy and download the story PNG. The image contains consistency and simulated returns as percentages. Names, amounts, dates and addresses stay out of the export.
+
+## Same income. Different outcomes.
+
+Compare holding SOL with converting any percentage of each reviewed SOL payment to USDC. The simulation uses receipt-day USD values and the CoinGecko SOL quote at the end of the last completed UTC day in the period. Reviewed USDC income stays at its receipt value. The model assumes a $1 peg and excludes fees, taxes, spending, unpriced receipts and other tokens. Hypothetical balances stay out of reports.
+
+Select Holder (0%), Balanced (70%), Conservative (100%) or Custom. Scrub the chart to inspect gains and losses against full conversion at each SOL receipt date and at the close. Load up to five additional daily CoinGecko prices for the live chart. The observed price range depends on the sampled dates. The 10% sensitivity example is hypothetical.
+
+The observed swaps comparison uses finalized wallet activity. For supported Jupiter sales with exactly two net changes (native SOL out and USDC in), it allocates reviewed SOL first and prorates the proceeds of larger sales. It assumes proceeds are retained and ignores network fees. The estimate cannot establish which SOL funded a sale or reconstruct the actual wallet balance. Incomplete scans, missing receipts, ambiguous ordering and unsupported outflows can prevent comparison. Estimates stay out of proof documents and recap images.
+
+Download a PNG locally to share the strategy and percentage difference from holding. The card omits amounts, dates and wallet identifiers. Demo prices and outcomes are fictional.
+
+## Explore what could be. Prove what is.
+
 Statable turns reviewed Solana receipts into Freelance Proof, Nomad Proof, Gift Statement, or Full Source-of-Funds for an application reviewer. The evidence records what happened onchain, the applicant's explanation, and the USD valuation or price gap.
 
-[Production](https://statable-proof.vercel.app/) · [Live onboarding](https://statable-proof.vercel.app/onboarding/) · [Demo workspace](https://statable-proof.vercel.app/demo/) · [Sample reviewer view](https://statable-proof.vercel.app/demo/#reviewer) · [Demo video](https://statable-proof.vercel.app/demovideo)
+[Production](https://statable.scionhub.xyz/) · [Live onboarding](https://statable.scionhub.xyz/onboarding/) · [Demo workspace](https://statable.scionhub.xyz/demo/) · [Sample reviewer view](https://statable.scionhub.xyz/demo/#reviewer) · [Demo video](https://statable.scionhub.xyz/demovideo)
 
 ## Judge walkthrough
 
-1. Open the separate demo workspace. Compare the four statement templates and inspect the pooled payout and own-wallet transfer. Sample names, payments, valuations, and signatures are fictional. The live workspace starts empty.
+[Follow Zek’s guided demo](https://statable.scionhub.xyz/demo/#tour). Compare Zek’s 18 SOL payment at two prices, adjust the USDC share and open the income statement to check what counts. All data is fictional. No registration or wallet connection is required.
+
+
+1. Open the separate demo workspace and move the conversion slider from 0% to 70% to 100%. Compare the four statement templates and inspect the pooled payout and own-wallet transfer. Sample names, payments, valuations, and signatures are fictional. The live workspace starts empty.
 2. Open live onboarding, create or sign into an account, and verify your wallet with a Phantom message signature. Choose a period and decide whether to open Overview or scan for finalized direct SOL, SPL, or Token-2022 receipts. No transfer is required.
 3. In Receipts, browse a preset or custom date range and scan that range if more history is needed. In Statements, use Prepare freelance income to confirm the payer, explain the purpose, and explicitly include eligible payments. Preview the disclosure and check scan coverage before exporting the PDF.
 4. For Nomad Proof, review recurring receipts and compare priced totals by month. For Gift Statement, mark reviewed gifts and use the receipt note for the donor relationship, purpose, or declaration reference. Donor names and payment purposes are applicant declarations. Live exports can include applicant notes when records are disclosed.
