@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>
+if (location.hostname === 'statable-proof.vercel.app') {
+  const target = new URL(location.href);
+  target.hostname = 'statable.scionhub.xyz';
+  location.replace(target.href);
+}
+</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Follow Zek’s 18 SOL payday through a dip, a rebound and a rental application.">
