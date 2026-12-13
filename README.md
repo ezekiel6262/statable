@@ -22,6 +22,9 @@ Statable turns reviewed Solana receipts into Freelance Proof, Nomad Proof, Gift 
 
 ## Judge walkthrough
 
+[Follow Ada’s guided demo](https://statable-proof.vercel.app/demo/#tour). Compare her 18 SOL payment at two prices, adjust the USDC share and open the income statement to check what counts. All data is fictional. No registration or wallet connection is required.
+
+
 1. Open the separate demo workspace and move the conversion slider from 0% to 70% to 100%. Compare the four statement templates and inspect the pooled payout and own-wallet transfer. Sample names, payments, valuations, and signatures are fictional. The live workspace starts empty.
 2. Open live onboarding, create or sign into an account, and verify your wallet with a Phantom message signature. Choose a period and decide whether to open Overview or scan for finalized direct SOL, SPL, or Token-2022 receipts. No transfer is required.
 3. In Receipts, browse a preset or custom date range and scan that range if more history is needed. In Statements, use Prepare freelance income to confirm the payer, explain the purpose, and explicitly include eligible payments. Preview the disclosure and check scan coverage before exporting the PDF.

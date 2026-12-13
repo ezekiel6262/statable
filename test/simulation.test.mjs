@@ -108,3 +108,35 @@ test('dashboard distinguishes missing prices, outstanding decisions and months a
   assert.match(metrics[3][2],/missing prices/);
   assert.equal(summary([],'','')[0][1],'—');
 });
+
+test('guided demo keeps hypothetical results out of the reviewed income statement',async()=>{
+  const html=await renderUi(true);
+  const live=await renderUi(false);
+  assert.match(live,/href="\/demo\/#tour"/);
+  assert.doesNotMatch(live,/function startTour|id="v-tour"/);
+  const dom={};
+  const $=id=>dom[id]??={focus(){},setAttribute(){}};
+  const location={};
+  new Function('$','location',`
+    const DEMO=true,liveProof=null,usd=n=>n.toFixed(2),esc=s=>s,$$=()=>[],window={scrollTo(){}};
+    ${html.match(/const EARN=.*;/)[0]}
+    ${html.match(/const inEarnings=.*;/)[0]}
+    ${html.slice(html.indexOf('const R=['),html.indexOf('const openN='))}
+    ${html.slice(html.indexOf('function compareIncome'),html.indexOf('let simulationVersion'))}
+    startTour();
+  `)($,location);
+  const next=()=>$('#tourNext').onclick();
+  assert.match($('#tourScene').innerHTML,/2561.40/);
+  next();
+  assert.equal($('#tourValue').textContent,'2521.98');
+  $('#tourClose').onclick();
+  assert.equal($('#tourValue').textContent,'2716.38');
+  $('#tourSlider').value=0;
+  $('#tourSlider').oninput();
+  assert.equal($('#tourValue').textContent,'3078.00');
+  next();
+  assert.match($('#tourScene').innerHTML,/9761.40/);
+  assert.doesNotMatch($('#tourScene').innerHTML,/3078.00/);
+  next();
+  assert.equal(location.hash,'statements');
+});
