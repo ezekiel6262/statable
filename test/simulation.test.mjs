@@ -72,3 +72,38 @@ test('fictional replay and percentage-only recap use the demo data without netwo
   assert.match(labels.join(' '),/FICTIONAL DEMO/);
   assert.doesNotMatch(labels.join(' '),/Acme|Northwind|2026|361.62|2400|3078/);
 });
+
+test('homepage slider compares one sample payday without wallet access',async()=>{
+  const html=await renderUi(false);
+  const dom={'#sampleRange':{value:'70'}};
+  const $=id=>dom[id]??={setAttribute(k,v){this[k]=v}};
+  new Function('$',`
+    const usd=String;
+    ${html.match(/const sum=a=>a.reduce.*;/)[0]}
+    ${html.slice(html.indexOf('function compareIncome'),html.indexOf('let simulationVersion'))}
+    ${html.slice(html.indexOf('function sampleReplay'),html.indexOf('sampleReplay();')+15)}
+  `)($);
+  assert.equal($('#sampleValue').textContent,'1590');
+  for(const [share,value] of [[0,1800],[100,1500]]){
+    $('#sampleRange').value=share;
+    $('#sampleRange').oninput();
+    assert.equal($('#sampleValue').textContent,String(value));
+    assert.equal($('#sampleDot').cy,86-(value-1500)/4);
+  }
+});
+
+test('dashboard distinguishes missing prices, outstanding decisions and months across years',async()=>{
+  const html=await renderUi(false);
+  const summary=new Function(`
+    const usd=String,EARN=new Set(['client']);
+    ${html.match(/const sum=a=>a.reduce.*;/)[0]}
+    ${html.match(/const inEarnings=.*;/)[0]}
+    ${html.slice(html.indexOf('function dashboardSummary'),html.indexOf('function incomeOverview'))}
+    return dashboardSummary;
+  `)();
+  const row={purpose:'client',count:true,date:'2025-12-10',usd:100};
+  const metrics=summary([row,{...row,date:'2026-02-02',usd:null},{...row,open:true}],'2025-12-01','2026-02-28');
+  assert.deepEqual(metrics.map(m=>m[1]),['100','2 of 3','2 of 3','1 priced']);
+  assert.match(metrics[3][2],/missing prices/);
+  assert.equal(summary([],'','')[0][1],'—');
+});
