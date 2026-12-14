@@ -32,7 +32,7 @@ Statable turns reviewed Solana receipts into Freelance Proof, Nomad Proof, Gift 
 
 
 1. Open the separate demo workspace and move the conversion slider from 0% to 70% to 100%. Compare the four statement templates and inspect the pooled payout and own-wallet transfer. Sample names, payments, valuations, and signatures are fictional. The live workspace starts empty.
-2. Open live onboarding, create or sign into an account, and verify your wallet with a Phantom message signature. Choose a period and decide whether to open Overview or scan for finalized direct SOL, SPL, or Token-2022 receipts. No transfer is required.
+2. [Explore income as a guest](https://statable.scionhub.xyz/quick-preview/). Paste a public Solana address or sign a wallet-control message with Phantom. Guest reviews last until reload or exit. Public-address drafts explicitly mark ownership as unverified. No email or transfer is required.
 3. In Receipts, browse a preset or custom date range and scan that range if more history is needed. In Statements, use Prepare freelance income to confirm the payer, explain the purpose, and explicitly include eligible payments. Preview the disclosure and check scan coverage before exporting the PDF.
 4. For Nomad Proof, review recurring receipts and compare priced totals by month. For Gift Statement, mark reviewed gifts and use the receipt note for the donor relationship, purpose, or declaration reference. Donor names and payment purposes are applicant declarations. Live exports can include applicant notes when records are disclosed.
 5. Sign in with a confirmed Statable account to publish a reviewer link. Open it in another browser, inspect the evidence, then revoke the link and reload the reviewer page.

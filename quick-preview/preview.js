@@ -56,6 +56,11 @@ form?.addEventListener('submit',async event=>{
   const cutoff = Math.floor(Date.now()/86400000)*86400-(Number(form.elements.days.value)-1)*86400;
   result.hidden = true;
   try { decode58(address); } catch { statusLine.textContent = 'Enter a valid public Solana address.'; return; }
+  if (button?.value === 'explore' || !button) {
+    try { enterGuestWallet({address,readOnly:true},Number(form.elements.days.value),currency); }
+    catch (error) { statusLine.textContent = error.message; }
+    return;
+  }
   button.disabled = true;
   statusLine.textContent = 'Checking recent Solana activity and available historical prices…';
   try {
@@ -81,10 +86,8 @@ form?.addEventListener('submit',async event=>{
       : 'No supported incoming receipts found in this preview';
     document.querySelector('#coverage').textContent = 'Checked '+checked+' recent transactions. This scan covers up to 24 transactions across the wallet and up to eight token accounts.'+
       (failures?' Some lookups failed. Receipts may be missing.':'');
-    const from = new Date(cutoff*1000).toISOString().slice(0,10);
-    const to = new Date().toISOString().slice(0,10);
     document.querySelector('#continue').onclick = ()=>{
-      try { sessionStorage.setItem('statable:preview-period',JSON.stringify({address,from,to,currency})); } catch {}
+      enterGuestWallet({address,readOnly:true},Number(form.elements.days.value),currency);
     };
     statusLine.textContent = 'Preview ready.';
     result.hidden = false;
@@ -94,3 +97,17 @@ form?.addEventListener('submit',async event=>{
     button.disabled = false;
   }
 });
+
+const guestPhantom = document.querySelector('#guestPhantom');
+if (guestPhantom) guestPhantom.onclick = async () => {
+  guestPhantom.disabled = true;
+  statusLine.textContent = 'Approve the wallet control message in Phantom.';
+  try {
+    const signed = await linkWallet();
+    enterGuestWallet(signed,Number(form.elements.days.value),form.elements.currency.value);
+  } catch (error) {
+    statusLine.textContent = error.message;
+  } finally {
+    guestPhantom.disabled = false;
+  }
+};

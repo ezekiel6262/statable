@@ -45,3 +45,25 @@ test('preview submits the selected currency and distinguishes failed scans from 
   assert.match(nodes['#status'].textContent,/No transactions could be retrieved/);
   assert.equal(event.submitter.disabled,false);
 });
+
+test('public and Phantom guests enter the workspace without an account or a preliminary scan',async()=>{
+  const source=await readFile(new URL('../quick-preview/preview.js',import.meta.url),'utf8');
+  const calls=[];
+  let submit;
+  const form={elements:{address:{value:'public'},days:{value:'90'},currency:{value:'EUR'}},
+    addEventListener(type,handler){submit=handler}};
+  const nodes={'#preview-form':form};
+  const document={querySelector:id=>nodes[id]??={}};
+  const signed={address:'connected',signature:'test'};
+  new Function('document','enterGuestWallet','linkWallet',`
+    const decode58=value=>{if(value==='bad')throw Error()},fillStatementCurrencies=()=>{};
+    ${source}
+  `)(document,(...args)=>calls.push(args),async()=>signed);
+  const event={preventDefault(){},submitter:{value:'explore'}};
+  await submit(event);
+  form.elements.address.value='bad';
+  await submit(event);
+  assert.match(nodes['#status'].textContent,/valid public Solana address/);
+  await nodes['#guestPhantom'].onclick();
+  assert.deepEqual(calls,[[{address:'public',readOnly:true},90,'EUR'],[signed,90,'EUR']]);
+});
