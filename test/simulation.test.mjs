@@ -99,14 +99,14 @@ test('dashboard distinguishes missing prices, outstanding decisions and months a
     const usd=String,EARN=new Set(['client']);
     ${html.match(/const sum=a=>a.reduce.*;/)[0]}
     ${html.match(/const inEarnings=.*;/)[0]}
-    ${html.slice(html.indexOf('function dashboardSummary'),html.indexOf('function incomeOverview'))}
+    ${html.slice(html.indexOf('function isPendingPayment'),html.indexOf('function incomeOverview'))}
     return dashboardSummary;
   `)();
   const row={purpose:'client',count:true,date:'2025-12-10',usd:100};
   const metrics=summary([row,{...row,date:'2026-02-02',usd:null},{...row,open:true}],'2025-12-01','2026-02-28');
   assert.deepEqual(metrics.map(m=>m[1]),['100','2 of 3','2 of 3','1 priced']);
   assert.match(metrics[3][2],/missing prices/);
-  assert.equal(summary([],'','')[0][1],'—');
+  assert.equal(summary([],'','')[0][1],'0');
 });
 
 test('guided demo keeps hypothetical results out of the reviewed income statement',async()=>{
@@ -180,4 +180,27 @@ test('income story export shares only aggregate percentages',async()=>{
   assert.match(text,/50% of months/);
   assert.match(text,/5.29%.*70%.*1.59%/);
   assert.doesNotMatch(text,/Zek|9761|2026|\$/);
+});
+
+test('incoming preview shows pending transfers without adding them to reviewed income',async()=>{
+  const html=await renderUi(false);
+  const {monthlyStory,isPendingPayment,dashboardSummary}=new Function(`
+    const usd=String,EARN=new Set(['client']);
+    ${html.match(/const sum=a=>a.reduce.*;/)[0]}
+    ${html.match(/const inEarnings=.*;/)[0]}
+    ${html.slice(html.indexOf('function monthlyStory'),html.indexOf('function storyMarket'))}
+    ${html.slice(html.indexOf('function isPendingPayment'),html.indexOf('function incomeOverview'))}
+    return {monthlyStory,isPendingPayment,dashboardSummary};
+  `)();
+  const from='2026-09-16',to='2026-12-14';
+  const row={date:to,purpose:'unknown',open:true,usd:6.28};
+  const rows=[row,{...row,usd:null},{...row,purpose:'own'},{...row,purpose:'swap'}];
+  assert.equal(monthlyStory(rows,from,to).active,0);
+  const preview=monthlyStory(rows,from,to,isPendingPayment);
+  assert.equal(preview.total,6.28);
+  assert.equal(preview.gaps,1);
+  assert.equal(dashboardSummary(rows,from,to)[0][1],'6.28');
+  rows.push({...row,open:false,purpose:'client',count:true,usd:4});
+  assert.equal(monthlyStory(rows,from,to).total,4);
+  assert.equal(dashboardSummary(rows,from,to)[0][1],'4');
 });
